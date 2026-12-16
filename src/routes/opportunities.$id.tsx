@@ -31,7 +31,7 @@ type Tab = (typeof TABS)[number];
 export const Route = createFileRoute("/opportunities/$id")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TABS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
   loader: ({ params }) => { const o = getOpportunity(params.id); if (!o && !/^[mv]-/.test(params.id)) throw notFound(); return o ?? null; },
-  head: ({ loaderData }) => loaderData ? pageHead(`${loaderData.title} at ${loaderData.company}`, loaderData.description) : { meta: [{ title: "Unavailable · NextIntern" }, { name: "robots", content: "noindex" }] },
+  head: ({ loaderData }) => loaderData ? pageHead(`${loaderData.title} at ${loaderData.company}`, loaderData.description) : { meta: [{ title: "Unavailable · Nxtintern" }, { name: "robots", content: "noindex" }] },
   component: () => <RequireStudent><DetailGate /></RequireStudent>,
 });
 
@@ -274,7 +274,7 @@ function Overview({ o, matches, rounds, go }: { o: Opportunity; matches: Materia
       {(matches.length > 0 || rounds > 0) && (
         <button onClick={() => go("prepare")} className="flex w-full items-center gap-4 rounded-2xl border bg-secondary/40 p-4 text-left transition-colors hover:border-teal-deep">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy text-primary-foreground"><BookOpenCheck className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold">Prepare for this role inside NxtIntern</span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">Prepare for this role inside Nxtintern</span>
             <span className="block text-sm text-muted-foreground">{[matches.length && `${matches.length} prep ${matches.length === 1 ? "material" : "materials"}`, rounds && `${rounds} interview ${rounds === 1 ? "round" : "rounds"}`].filter(Boolean).join(" · ")}</span></span>
           <ArrowRight className="h-5 w-5 text-muted-foreground" />
         </button>

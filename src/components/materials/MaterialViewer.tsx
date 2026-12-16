@@ -102,7 +102,7 @@ export function MaterialViewer({ m, onClose, context, admin, draft, onSwitch }: 
                   {err && (
                     <div className="absolute inset-0 grid place-items-center bg-background p-6 text-center">
                       <div className="max-w-sm space-y-2"><p className="font-display text-lg font-semibold">This material couldn't open</p>
-                        <p className="text-sm text-muted-foreground">{admin ? "The file isn't in this browser any more. Upload it again from Edit." : "Try again in a moment. If it keeps happening, tell the NxtIntern team from Report a problem on the listing."}</p></div>
+                        <p className="text-sm text-muted-foreground">{admin ? "The file isn't in this browser any more. Upload it again from Edit." : "Try again in a moment. If it keeps happening, tell the Nxtintern team from Report a problem on the listing."}</p></div>
                     </div>
                   )}
                 </div>

@@ -106,7 +106,7 @@ export function InternshipCard({ i, rule, locked, approved, who }: { i: CreditIn
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
             <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5"><ModeIcon className="h-3.5 w-3.5" />{i.mode}</span>
             <span className={cn("rounded-full px-2 py-0.5", i.forCredit ? "bg-accent text-teal-deep" : "bg-secondary text-muted-foreground")}>{i.forCredit ? "Counts for credit" : "On your record only"}</span>
-            {fromOpp && <span className="rounded-full bg-navy/10 px-2 py-0.5 text-navy">Found on NxtIntern</span>}
+            {fromOpp && <span className="rounded-full bg-navy/10 px-2 py-0.5 text-navy">Found on Nxtintern</span>}
             {i.noc && <span className={cn("rounded-full px-2 py-0.5", i.noc.state === "issued" ? "bg-accent text-teal-deep" : i.noc.state === "declined" ? "bg-coral/15 text-coral-deep" : "bg-gold/25")}>NOC {i.noc.state}</span>}
           </div>
         </div>

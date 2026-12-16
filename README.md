@@ -1,4 +1,4 @@
-# Nextintern Student Hub
+# Nxtintern Student Hub
 
 We have to develop the release 1, from the uploaded document (NextIntern Feature List.pdf).
 

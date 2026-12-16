@@ -116,7 +116,7 @@ function LostView({ lost, onClose }: { lost: ReturnType<typeof useLost>; onClose
         <header className="space-y-4">
           <div>
             <p className="font-display text-3xl font-bold leading-tight sm:text-4xl">You lost <span className="text-coral-deep tabular">{lost.items.length}</span> opportunities in the last {LOST_DAYS} days.</p>
-            <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">Each one was open to a {who} student on NxtIntern, and each closed before you applied.</p>
+            <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">Each one was open to a {who} student on Nxtintern, and each closed before you applied.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat value={lost.worth ? inrShort(lost.worth) : "—"} label="in stipends and prizes" hot />

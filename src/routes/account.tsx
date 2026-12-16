@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { joinCollege, previewCode } from "@/lib/college-join";
 
 export const Route = createFileRoute("/account")({
-  head: () => pageHead("Profile and settings", "Your NextIntern account, WhatsApp and email alerts."),
+  head: () => pageHead("Profile and settings", "Your Nxtintern account, WhatsApp and email alerts."),
   component: () => <RequireStudent><Account /></RequireStudent>,
 });
 
@@ -79,7 +79,7 @@ function Account() {
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => toast.success(`Test message sent to ${student!.mobile} (demo)`)}><Send className="h-4 w-4" />Send me a test</Button>
             </div>
             <div className="mx-auto max-w-sm rounded-[2rem] border-4 border-navy/80 bg-[#efe7dd] p-3 shadow-lift">
-              <div className="mb-3 flex items-center gap-2 rounded-2xl bg-teal-deep px-3 py-2 text-primary-foreground"><span className="grid h-8 w-8 place-items-center rounded-full bg-card font-display text-xs font-bold text-teal-deep">NI</span><span className="text-sm font-semibold">NxtIntern</span></div>
+              <div className="mb-3 flex items-center gap-2 rounded-2xl bg-teal-deep px-3 py-2 text-primary-foreground"><span className="grid h-8 w-8 place-items-center rounded-full bg-card font-display text-xs font-bold text-teal-deep">NI</span><span className="text-sm font-semibold">Nxtintern</span></div>
               {msgs.length === 0 ? <p className="p-4 text-center text-sm text-muted-foreground">Turn on a reminder type to see a preview.</p> : (
                 <ul className="space-y-2.5">
                   {msgs.map((m) => (

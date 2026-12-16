@@ -18,6 +18,7 @@ import { EntityDialog } from "@/components/EntityDialog";
 import { COLLEGE_FIELDS } from "@/lib/admin-fields";
 import { accountsStore, adminAudit, collegesStore, couponsStore, rosterStore, uid } from "@/lib/demo-stores";
 import { makeCode, parseEmails } from "@/lib/college-tagging";
+import { currentCollegeId } from "@/lib/brand-migration";
 import { PRESETS, bucket, pointsIn, rangeFor, total, type RangePreset } from "@/lib/analytics";
 import type { Coupon } from "@/lib/seed";
 import { pageHead } from "@/lib/head";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/admin/colleges_/$id")({
 
 function CollegePage() {
   const { id } = Route.useParams();
-  const colleges = collegesStore.use(); const c = colleges.find((x) => x.id === id);
+  const colleges = collegesStore.use(); const c = colleges.find((x) => x.id === currentCollegeId(id));
   const accounts = accountsStore.use();
   const [edit, setEdit] = useState(false);
   if (!c) return <Panel><p className="text-sm">College not found. <Link to="/admin/colleges" className="text-primary underline">Back to colleges</Link></p></Panel>;

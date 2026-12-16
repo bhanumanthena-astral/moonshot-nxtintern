@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { storyCompleteness } from "@/lib/story";
 
-const KEY = "nextintern-student";
+const KEY = "nxtintern-student";
 // Riya's journey runs on live uploads: shortlisted at Visa, Codechef Starters saved.
 const VISA = "visa-software-engineering-intern-4de0";
 const CODECHEF = "codechef-starters-270-16f8";
@@ -43,6 +43,27 @@ describe("default presentation student", () => {
     expect(reloaded.getState().student?.mobile).toBe("+91 90000 12345");
     expect(reloaded.getState().appStatus[VISA]).toBe("offer");
     expect(reloaded.getState().saved).not.toContain(CODECHEF);
+  });
+
+  it("moves the saved student to the renamed app without resetting their work", async () => {
+    const { getState } = await import("@/lib/store");
+    const state = getState();
+    localStorage.clear();
+    localStorage.setItem("nextintern-student", JSON.stringify({
+      ...state,
+      student: { ...state.student, name: "Asha", college: "NextIntern University" },
+      saved: [VISA],
+      prepNotes: { [VISA]: "My NextIntern notes" },
+    }));
+    vi.resetModules();
+    const reloaded = await import("@/lib/store");
+    expect(reloaded.getState()).toMatchObject({
+      student: { name: "Asha", college: "Nxtintern University" },
+      saved: [VISA],
+      prepNotes: { [VISA]: "My NextIntern notes" },
+    });
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "{}").student.college).toBe("Nxtintern University");
+    expect(localStorage.getItem("nextintern-student")).toBeNull();
   });
 
   it("preserves an explicit logout across reloads", async () => {

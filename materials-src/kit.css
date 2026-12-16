@@ -1,4 +1,4 @@
-/* NxtIntern Labs template. NxtIntern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
+/* Nxtintern Labs template. Nxtintern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
    matching the material's card in the app). The machine pins beside the article; every step reads as a card. */
 :root{color-scheme:light;
 --canvas:#f6f7fb;--white:#fff;--ink:#1b2440;--ink-2:#4b556b;--ink-3:#8790a5;--line:#e2e6ef;--line-2:#d3d9e5;--fill:#f1f3f8;

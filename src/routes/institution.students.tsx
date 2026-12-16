@@ -40,7 +40,7 @@ function Students() {
 
   return (
     <>
-      <PageTitle title="Students" desc="Every SRM student on NextIntern with their saves, applications and results">
+      <PageTitle title="Students" desc="Every SRM student on Nxtintern with their saves, applications and results">
         {sel.size > 0 && <Button variant="outline" onClick={() => exportStudents(all.filter((r) => sel.has(r.id)), "selected")}><Download className="mr-1 h-4 w-4" />Export {sel.size} selected</Button>}
         <Button onClick={() => exportStudents(rows, dirty ? "filtered" : "all")}><Download className="mr-1 h-4 w-4" />Export {rows.length} to Excel</Button>
       </PageTitle>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Custom line icons drawn for NextIntern (24px grid, 1.75 stroke, currentColor). */
+/** Custom line icons drawn for Nxtintern (24px grid, 1.75 stroke, currentColor). */
 const P: Record<string, ReactNode> = {
   saved: <><path d="M7 3.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V4.5a1 1 0 0 1 1-1Z" /><path d="M9.5 8h5" /></>,
   applied: <><path d="M8 11V4.5h8V11" /><path d="M10.5 7.5h3" /><path d="M3.5 10.5h4.5l1.5 2.5h5l1.5-2.5h4.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" /></>,

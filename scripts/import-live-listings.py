@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn NxtIntern bulk-upload CSVs into the demo's live listings.
+"""Turn Nxtintern bulk-upload CSVs into the demo's live listings.
 
 Usage: python3 scripts/import-live-listings.py <folder with nxtintern-upload-*.csv> [posted YYYY-MM-DD]
 

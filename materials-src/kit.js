@@ -1,4 +1,4 @@
-/* NxtIntern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
+/* Nxtintern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
    explainer, scroll sync with Back/Next steps, missions (shown in the panel too), interview drill, tooltips and a finish card. */
 window.Lab = (() => {
   const $ = (id) => document.getElementById(id);

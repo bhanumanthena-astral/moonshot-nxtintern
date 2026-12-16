@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { joinCollege, previewCode, rosterBatch } from "@/lib/college-join";
+import { INDEPENDENT } from "@/lib/college-tagging";
 import { actions, type Student } from "@/lib/store";
 import { EMPTY_STORY, fillFromResume, missingItems, storyCompleteness, type StudentStory } from "@/lib/story";
 import { homeBuild } from "@/lib/home-build";
 
 export interface AuthIntent { mode: "signup" | "login"; email?: string; code?: string; google?: boolean }
-const BLANK: Student = { email: "", name: "", college: "NextIntern University", branch: "Computer Science", year: 2, semester: 3, mobile: "", interests: [] };
+const BLANK: Student = { email: "", name: "", college: INDEPENDENT, branch: "Computer Science", year: 2, semester: 3, mobile: "", interests: [] };
 const guessName = (email: string) => (email.split("@")[0] ?? "").split(/[._\d]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 const GoogleG = () => (

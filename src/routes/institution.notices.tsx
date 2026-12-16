@@ -51,7 +51,7 @@ function Notices() {
           {seen.map((n) => { const mine = n.audience === INST_COLLEGE_NAME; return (
             <div key={n.id} className="flex items-start gap-3 rounded-xl border bg-card p-3">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{n.kind}</Badge><Badge variant="outline">{mine ? (n.by ?? "Super Admin") + " · SRM only" : "NextIntern · all students"}</Badge><span className="text-muted-foreground">{new Date(n.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</span></div>
+                <div className="flex flex-wrap items-center gap-2 text-xs"><Badge variant="secondary">{n.kind}</Badge><Badge variant="outline">{mine ? (n.by ?? "Super Admin") + " · SRM only" : "Nxtintern · all students"}</Badge><span className="text-muted-foreground">{new Date(n.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</span></div>
                 <p className="mt-1 font-semibold">{n.title}</p><p className="text-sm text-muted-foreground">{n.body}</p>
                 {n.opportunityId && <Link to="/opportunities/$id" params={{ id: n.opportunityId }} className="text-sm text-primary">Open linked opportunity →</Link>}
               </div>

@@ -126,7 +126,7 @@ function MyStory() {
               {x.k === "documents" && <Documents story={story} put={put} />}
             </Card>
           ))}
-          <p className="flex items-start gap-2 rounded-2xl bg-accent/60 p-4 text-sm text-accent-foreground"><Info className="mt-0.5 h-4 w-4 shrink-0" />Your future NextIntern assistant will use these details to fill applications for you, only when you ask.</p>
+          <p className="flex items-start gap-2 rounded-2xl bg-accent/60 p-4 text-sm text-accent-foreground"><Info className="mt-0.5 h-4 w-4 shrink-0" />Your future Nxtintern assistant will use these details to fill applications for you, only when you ask.</p>
         </div>
       </div>
     </div>

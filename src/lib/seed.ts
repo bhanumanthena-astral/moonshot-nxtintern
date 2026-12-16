@@ -1,4 +1,5 @@
 import { BRANCHES, CATEGORIES, type Category, type Mode } from "./data";
+import { INDEPENDENT, INDEPENDENT_ID } from "./college-tagging";
 import type { ListingDetails } from "./details";
 import { QUEUE_DETAILS, type QueuePage } from "./queue-details";
 
@@ -128,7 +129,7 @@ export const TOP_VALUE = [
 // ---------------- Super Admin ----------------
 export interface College { id: string; name: string; city: string; state: string; plan: "Pilot" | "Paid" | "Free"; students: number; active: boolean; domain: string; batches?: string[] }
 export const COLLEGES_SEED: College[] = [
-  { id: "nextintern", name: "NextIntern University", city: "Online", state: "India", plan: "Free", students: 2140, active: true, domain: "nextintern.in" },
+  { id: INDEPENDENT_ID, name: INDEPENDENT, city: "Online", state: "India", plan: "Free", students: 2140, active: true, domain: "nxtintern.in" },
   { id: "srmap", name: "SRM University", city: "Amaravati", state: "Andhra Pradesh", plan: "Pilot", students: 6147, active: true, domain: "srmap.edu.in", batches: ["CSE-A 2027", "CSE-B 2027", "ECE 2027", "MBA 2026"] },
   { id: "vit", name: "VIT Vellore", city: "Vellore", state: "Tamil Nadu", plan: "Free", students: 1210, active: true, domain: "vitstudent.ac.in" },
   { id: "psg", name: "PSG College of Technology", city: "Coimbatore", state: "Tamil Nadu", plan: "Free", students: 640, active: true, domain: "psgtech.ac.in" },
@@ -137,7 +138,7 @@ export const COLLEGES_SEED: College[] = [
 ];
 export interface Account { id: string; name: string; email: string; role: "Validator" | "Institution admin"; college?: string | undefined; active: boolean; lastActive: string }
 export const ACCOUNTS_SEED: Account[] = [
-  ...VALIDATORS.map((n, i) => ({ id: `v${i}`, name: n, email: n.toLowerCase().replace(" ", ".") + "@nextintern.com", role: "Validator" as const, active: i !== 3, lastActive: iso(-i * 0.3) })),
+  ...VALIDATORS.map((n, i) => ({ id: `v${i}`, name: n, email: n.toLowerCase().replace(" ", ".") + "@nxtintern.com", role: "Validator" as const, active: i !== 3, lastActive: iso(-i * 0.3) })),
   { id: "i1", name: "Dr. Satish Kumar", email: "dean.placements@srmap.edu.in", role: "Institution admin", college: "SRM University", active: true, lastActive: iso(-0.2) },
   { id: "i2", name: "Prof. Anitha R", email: "hod.cse@srmap.edu.in", role: "Institution admin", college: "SRM University", active: true, lastActive: iso(-1.1) },
   { id: "i3", name: "Ramesh Babu", email: "tpo@psgtech.ac.in", role: "Institution admin", college: "PSG College of Technology", active: true, lastActive: iso(-3) },
@@ -228,6 +229,6 @@ export interface DigestTemplate { audience?: string | undefined; id: string; nam
 export const TEMPLATES_SEED: DigestTemplate[] = [
   { id: "t1", name: "Weekly email digest", channel: "Email", frequency: "Weekly", sendTime: "08:00", day: "Monday", subject: "{{count_new}} new opportunities for you this week", body: "Hi {{first_name}},\n\nClosing soon:\n{{closing_list}}\n\nNew this week:\n{{new_list}}\n\nOpen your dashboard: {{dashboard_link}}", enabled: true, lastSent: iso(-2), recipients: 6412, openRate: 0.41 },
   { id: "t2", name: "Daily closing-soon email", channel: "Email", frequency: "Daily", sendTime: "07:30", subject: "⏰ {{count_closing}} deadlines in the next 48 hours", body: "Hi {{first_name}}, these close soon:\n{{closing_list}}\n\n{{dashboard_link}}", enabled: true, lastSent: iso(-0.4), recipients: 2210, openRate: 0.37 },
-  { id: "t3", name: "WhatsApp weekly", channel: "WhatsApp", frequency: "Weekly", sendTime: "18:00", day: "Sunday", subject: "", body: "🎯 NextIntern: {{count_new}} new + {{count_closing}} closing this week. See them: {{dashboard_link}}", enabled: false, lastSent: iso(-9), recipients: 3105, openRate: 0.68 },
+  { id: "t3", name: "WhatsApp weekly", channel: "WhatsApp", frequency: "Weekly", sendTime: "18:00", day: "Sunday", subject: "", body: "🎯 Nxtintern: {{count_new}} new + {{count_closing}} closing this week. See them: {{dashboard_link}}", enabled: false, lastSent: iso(-9), recipients: 3105, openRate: 0.68 },
 ];
 export { BRANCHES };

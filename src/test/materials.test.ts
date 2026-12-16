@@ -30,7 +30,7 @@ describe("which materials show on a listing", () => {
   });
 });
 
-describe("NxtIntern Labs", () => {
+describe("Nxtintern Labs", () => {
   const labs = DEMO_MATERIALS.filter((m) => m.id.startsWith("lab-"));
   it("ships twelve labs, each pinned only to real listings", () => {
     expect(labs).toHaveLength(12);
@@ -70,6 +70,7 @@ describe("NxtIntern Labs", () => {
     for (const m of DEMO_MATERIALS) {
       const html = readFileSync(`public${m.file.url}`, "utf8");
       expect(html).toContain('<header class="hero">');
+      expect(html).toContain("Nxtintern Lab");
       expect(html).toContain('id="explainText"');
       expect(html).not.toMatch(/<script[^>]+src=/);
     }

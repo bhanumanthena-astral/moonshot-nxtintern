@@ -85,9 +85,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NextIntern" },
+      { title: "Nxtintern" },
       { name: "description", content: "Verified internships, hackathons and contests for students." },
-      { property: "og:title", content: "NextIntern" },
+      { property: "og:title", content: "Nxtintern" },
       { property: "og:description", content: "Verified internships, hackathons and contests for students." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

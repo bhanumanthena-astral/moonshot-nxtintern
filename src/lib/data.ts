@@ -1,4 +1,5 @@
 import { LISTING_DETAILS, OFFICIAL_URLS } from "./listing-details";
+import { INDEPENDENT } from "./college-tagging";
 import type { ListingDetails } from "./details";
 import LIVE from "./live-listings.json";
 
@@ -48,7 +49,7 @@ export const CATEGORIES: Category[] = ["Internship", "Hackathon", "Coding contes
 export const MODES: Mode[] = ["Remote", "On-site", "Hybrid"];
 export const BRANCHES = ["Computer Science", "Electronics", "Mechanical", "Civil", "Electrical", "Information Technology", "Chemical", "Business"];
 export const COLLEGES = [
-  "NextIntern University",
+  INDEPENDENT,
   "IIT Madras",
   "NIT Trichy",
   "BITS Pilani",

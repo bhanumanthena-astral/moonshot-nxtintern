@@ -16,7 +16,7 @@ import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/")({
-  head: () => pageHead("Platform analytics", "Sign-ups, Apply clicks, posting volume and colleges across NextIntern, for any date range."),
+  head: () => pageHead("Platform analytics", "Sign-ups, Apply clicks, posting volume and colleges across Nxtintern, for any date range."),
   component: Analytics,
 });
 
@@ -60,7 +60,7 @@ function Analytics() {
   });
   const exportCsv = () => {
     const csv = ["date,signups,active,clicks,saves,posted,closed", ...cur.map((p) => [p.date, p.signups, p.active, p.clicks, p.saves, p.posted, p.closed].join(","))].join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `nextintern-${r.from}-to-${r.to}.csv`; a.click(); toast.success(`Exported ${cur.length} days`);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `nxtintern-${r.from}-to-${r.to}.csv`; a.click(); toast.success(`Exported ${cur.length} days`);
   };
 
   return (

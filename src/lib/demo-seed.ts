@@ -9,7 +9,7 @@ const DAY = 86400000;
 /**
  * [opportunity id, status or "saved", days since saved, days since status changed].
  * Every listing here is a live upload (real company, real apply link), except the two closed ones she let slip.
- * Days are counted back from today and never go before the listing went up on NxtIntern.
+ * Days are counted back from today and never go before the listing went up on Nxtintern.
  */
 export const DEMO_TRACK: [string, AppStatus | "saved", number, number][] = [
   // To apply: deadlines spread over the coming weeks, so something is always closing soon.
@@ -34,7 +34,7 @@ export const DEMO_STUDENT: Student = {
 };
 
 export function demoTracking(student: Student | null, now = Date.now()): Partial<State> {
-  // Never before the listing went up on NxtIntern (live uploads carry their own posting dates).
+  // Never before the listing went up on Nxtintern (live uploads carry their own posting dates).
   const ago = (id: string, d: number) => new Date(Math.max(now - d * DAY - 3 * 3600000, +new Date(getOpportunity(id)!.postedAt) + 2 * 3600000)).toISOString();
   // A later upload can drop a listing; keep only the ones that still exist.
   const track = DEMO_TRACK.filter(([id]) => !!getOpportunity(id));

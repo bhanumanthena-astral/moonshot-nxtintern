@@ -25,7 +25,7 @@ import type { Placed } from "@/lib/data";
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): { col?: string; followups?: string; auth?: "signup" | "login" } => ({ ...(s["auth"] === "signup" || s["auth"] === "login" ? { auth: s["auth"] } : {}), ...(typeof s["col"] === "string" ? { col: s["col"] } : {}), ...(s["followups"] != null ? { followups: String(s["followups"]) } : {}) }),
-  head: () => pageHead("NextIntern — internships sorted by deadline", "Every internship, hackathon and contest for students, sorted by when it closes. Sign up with your email or college code."),
+  head: () => pageHead("Internships sorted by deadline", "Every internship, hackathon and contest for students, sorted by when it closes. Sign up with your email or college code."),
   component: HomeOrLanding,
 });
 
@@ -47,7 +47,7 @@ function HomeOrLanding() {
   }, []);
   const close = () => { setIntent(null); if (auth) navigate({ search: (p) => { const { auth: _a, ...rest } = p; return rest; }, replace: true }); };
   const sheet = <AuthSheet intent={intent} onClose={close} />;
-  if (hydrated && !student) return <><iframe title="NextIntern" src="/landing/index.html" className="fixed inset-0 z-[45] h-full w-full border-0 bg-background" />{sheet}</>;
+  if (hydrated && !student) return <><iframe title="Nxtintern" src="/landing/index.html" className="fixed inset-0 z-[45] h-full w-full border-0 bg-background" />{sheet}</>;
   return <RequireStudent><Dashboard /></RequireStudent>;
 }
 

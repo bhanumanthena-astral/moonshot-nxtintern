@@ -56,7 +56,7 @@ export interface CreditInternship {
   mentorEmail: string;
   /** Counts towards the credit. Extra internships can stay on the record without counting. */
   forCredit: boolean;
-  /** The NxtIntern listing it came from, when there is one. */
+  /** The Nxtintern listing it came from, when there is one. */
   fromOppId?: string | undefined;
   entries: LogEntry[];
   docs: Partial<Record<DocKind, { name: string; at: string }>>;
@@ -337,7 +337,7 @@ export function demoCreditFile(now = Date.now()): CreditFile {
 export interface CohortRecord {
   studentId: string; name: string; rollNo: string; dept: string; year: number; live?: boolean | undefined;
   status: CreditStatus; target: number; credits: number; hours: number;
-  org?: string | undefined; role?: string | undefined; mode?: Mode | undefined; foundOnNxtIntern: boolean;
+  org?: string | undefined; role?: string | undefined; mode?: Mode | undefined; foundOnNxtintern: boolean;
   docs: DocKind[]; mentorOk: boolean; submittedAt?: string | undefined; reviewedAt?: string | undefined; note?: string | undefined;
   nocRequested?: { org: string; role: string; at: string; internshipId: string } | undefined;
 }
@@ -385,7 +385,7 @@ export function seedRecord(st: CohortStudent, rule: CreditRule, now = Date.now()
   const nocAsk = status === "planned" && pick && pick.mode !== "On campus" && r("noc") < 0.45;
   return {
     studentId: st.id, name: st.name, rollNo: st.rollNo, dept: st.dept, year: st.year, status, target: rule.hours, credits: rule.credits, hours,
-    org: pick?.org, role: pick?.role, mode: pick?.mode, foundOnNxtIntern: !!pick && pick.mode !== "On campus" && r("nxt") < 0.42,
+    org: pick?.org, role: pick?.role, mode: pick?.mode, foundOnNxtintern: !!pick && pick.mode !== "On campus" && r("nxt") < 0.42,
     docs, mentorOk,
     submittedAt: status === "approved" || status === "submitted" || status === "changes" ? daysAgo("sub", 40) : undefined,
     reviewedAt: status === "approved" || status === "changes" ? daysAgo("rev", 12) : undefined,
@@ -411,7 +411,7 @@ export function liveRecord(st: CohortStudent, f: CreditFile, rule: CreditRule): 
   return {
     studentId: st.id, name: st.name, rollNo: st.rollNo, dept: st.dept, year: st.year, live: true,
     status: creditStatus(f, rule), target: rule.hours, credits: rule.credits, hours: creditHours(f, rule),
-    org: list.map((i) => i.org).join(" + ") || undefined, role: main?.role, mode: main?.mode, foundOnNxtIntern: list.some((i) => !!i.fromOppId),
+    org: list.map((i) => i.org).join(" + ") || undefined, role: main?.role, mode: main?.mode, foundOnNxtintern: list.some((i) => !!i.fromOppId),
     docs: rule.docs.filter((d) => list.length > 0 && list.every((i) => i.docs[d])), mentorOk: list.length > 0 && list.every(mentorCovers),
     submittedAt: f.submittedAt, reviewedAt: f.review?.at, note: f.review?.decision === "changes" ? f.review.note : undefined,
     nocRequested: pendingNoc ? { org: pendingNoc.org, role: pendingNoc.role, at: pendingNoc.noc!.at, internshipId: pendingNoc.id } : undefined,
@@ -449,5 +449,5 @@ export function topOrgs(list: CohortRecord[], n = 8) {
 export function modeSplit(list: CohortRecord[]) {
   const withOrg = list.filter((r) => r.mode);
   const by = (m: Mode) => withOrg.filter((r) => r.mode === m).length;
-  return { total: withOrg.length, onCampus: by("On campus"), company: by("Company"), remote: by("Remote"), viaNxtIntern: withOrg.filter((r) => r.foundOnNxtIntern).length };
+  return { total: withOrg.length, onCampus: by("On campus"), company: by("Company"), remote: by("Remote"), viaNxtintern: withOrg.filter((r) => r.foundOnNxtintern).length };
 }

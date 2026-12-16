@@ -1,6 +1,6 @@
 """Builds each lab in labs/ into one self-contained page, public/materials/<file>.txt.
 
-Every NxtIntern material uses this one template: NxtIntern's dotted canvas, a navy hero that blends into the
+Every Nxtintern material uses this one template: Nxtintern's dotted canvas, a navy hero that blends into the
 lab's theme colour, the article as step cards on the left and the machine with its control panel on the right
 (on top on phones). See TEMPLATE.md for how to write a new lab.
 
@@ -54,7 +54,7 @@ def build(src: pathlib.Path) -> pathlib.Path:
 </head>
 <body data-theme="{theme}">
 <header class="hero"><div class="hero-in">
-  <div class="crumbs"><span class="brand"><i></i>NxtIntern Lab</span>{chips}</div>
+  <div class="crumbs"><span class="brand"><i></i>Nxtintern Lab</span>{chips}</div>
   <div><h1>{meta['h1']}</h1><p class="lede">{meta['lede']}</p></div>
   <ol class="how">{how}</ol>
   <nav class="toc" id="toc" aria-label="Parts of this lab"></nav>
@@ -73,7 +73,7 @@ def build(src: pathlib.Path) -> pathlib.Path:
 </aside>
 <article class="prose">
 {body.strip()}
-<footer class="end">NxtIntern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
+<footer class="end">Nxtintern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
 </article>
 </div>
 <script>
@@ -84,7 +84,8 @@ def build(src: pathlib.Path) -> pathlib.Path:
 """
     # HTML saved as .txt: the live host rewrites .html and folder addresses to ones that return a 404.
     out = OUT / f"{meta['file']}.txt"
-    out.write_text(page)
+    # Keep byte sizes consistent with the library metadata on Windows, too.
+    out.write_bytes(page.encode("utf-8"))
     return out
 
 if __name__ == "__main__":

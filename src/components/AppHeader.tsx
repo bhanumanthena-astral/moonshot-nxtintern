@@ -26,9 +26,9 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 border-b glass">
       <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2 justify-self-start font-display text-lg font-bold tracking-tight">
-          <img src="/favicon.png" alt="NextIntern" width={32} height={32} className="h-8 w-8 object-contain" />
-          <span className="hidden sm:inline">NextIntern<span className="text-primary">.</span></span>
+        <Link to="/" aria-label="Nxtintern home" className="flex min-w-0 shrink-0 items-center gap-2 justify-self-start font-display text-lg font-bold tracking-tight">
+          <img src="/favicon.png" alt="Nxtintern" width={32} height={32} className="h-8 w-8 object-contain" />
+          <span className="hidden sm:inline">Nxtintern<span className="text-primary">.</span></span>
         </Link>
         {isStudent && student ? (
           <nav aria-label="Student" className="hidden items-center gap-1 rounded-full border bg-card/70 p-1 shadow-sm lg:flex">

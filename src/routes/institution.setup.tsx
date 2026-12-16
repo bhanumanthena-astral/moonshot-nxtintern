@@ -7,7 +7,7 @@ import { INST_COLLEGE_ID } from "@/lib/institution";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/institution/setup")({
-  head: () => pageHead("Institution setup", "SRM University student email list, sign-up codes and admins, managed by NextIntern."),
+  head: () => pageHead("Institution setup", "SRM University student email list, sign-up codes and admins, managed by Nxtintern."),
   component: Setup,
 });
 
@@ -18,7 +18,7 @@ function Setup() {
   const admins = accountsStore.use().filter((a) => a.role === "Institution admin" && a.college === c?.name);
   return (
     <>
-      <PageTitle title="Setup" desc="How students get linked to your college. Changes are made by NextIntern Super Admin.">
+      <PageTitle title="Setup" desc="How students get linked to your college. Changes are made by Nxtintern Super Admin.">
         <Link to="/admin/colleges/$id" params={{ id: INST_COLLEGE_ID }} className="text-sm font-medium text-primary">Open in Super Admin →</Link>
       </PageTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

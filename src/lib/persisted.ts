@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { parseStored } from "./brand-migration";
 
 /** Tiny localStorage-backed store for demo data; replace with backend calls later. */
 /** `migrate` runs once on the saved value when the page loads, e.g. to add items shipped after it was saved. */
@@ -12,7 +13,7 @@ export function createPersisted<T>(key: string, seed: T, migrate?: (saved: T) =>
     try {
       const raw = localStorage.getItem(key);
       if (!raw) return;
-      const saved = JSON.parse(raw) as T;
+      const saved = parseStored<T>(key, raw);
       state = migrate ? migrate(saved) : saved;
       if (state !== saved) localStorage.setItem(key, JSON.stringify(state));
     } catch {

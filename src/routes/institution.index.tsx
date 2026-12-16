@@ -61,7 +61,7 @@ function Overview() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Live opportunities" value={open.length} hint="Same list students see" />
-        <Stat label="Students on NextIntern" value={rows.length} hint={<Link to="/institution/students" className="text-primary">View students →</Link>} />
+        <Stat label="Students on Nxtintern" value={rows.length} hint={<Link to="/institution/students" className="text-primary">View students →</Link>} />
         <Stat label="New sign-ups" value={cur.signups} hint={<Delta d={delta(cur.signups, prev.signups)} />} />
         <Stat label="Active students" value={cur.active} hint={<Delta d={delta(cur.active, prev.active)} />} />
         <Stat label="Apply clicks" value={cur.clicks} tone="success" hint={<Delta d={delta(cur.clicks, prev.clicks)} />} />

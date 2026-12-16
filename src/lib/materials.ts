@@ -145,14 +145,14 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "How marketplace payments work end to end: escrow-style holds, payouts, refunds and webhooks with Razorpay Route, played on a money machine where each coin is ₹100.",
     skills: ["Python"], keywords: ["payments", "payment", "fintech", "upi", "razorpay", "webhooks", "backend"], oppIds: ["fampay-security-engineer-intern-e233", "kotak-mahindra-management-trainee-sde1-digital-ba-68fb", "coinbase-forward-deployed-engineer-intern-h-c345"],
     file: { name: "paying-gig-workers.html", size: 150722, url: "/materials/paying-gig-workers.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-09"), opens: 97,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-09"), opens: 97,
   },
   {
     id: "pr-threshold", title: "Precision, recall and the decision threshold", kind: "interactive", minutes: 14, accent: "teal",
     summary: "Drag the threshold of a fraud model across 200 payments and watch the confusion matrix, precision, recall, F1 and the accuracy trap move with you.",
     skills: ["Machine learning", "Statistics"], keywords: ["ml", "machine learning", "ai", "data science", "model"], oppIds: ["enterpret-machine-learning-intern-2707", "apple-machine-learning-and-artificial-in-5c4d", "karya-research-engineering-intern-ai-eva-38f4", "teleperformance-data-science-intern-0d8e"],
     file: { name: "precision-recall.html", size: 79528, url: "/materials/precision-recall.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-11"), opens: 214,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-11"), opens: 214,
   },
   {
     id: "bigo-patterns", title: "Big-O and the patterns behind coding rounds", kind: "interactive", minutes: 15, accent: "coral",
@@ -160,14 +160,14 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Data structures and algorithms"], keywords: ["software engineering", "software engineer", "sde", "software development", "coding", "developer"],
     oppIds: ["visa-software-engineering-intern-4de0", "amazon-software-engineering-intern-0a3c", "wayground-software-engineer-intern-5038", "hevo-data-associate-software-development-eng-61b0", "codeforces-good-bye-2026-74e2"],
     file: { name: "big-o-patterns.html", size: 80109, url: "/materials/big-o-patterns.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-12"), opens: 389,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-12"), opens: 389,
   },  {
     id: "lab-hash-map", title: "Inside a hash map: the bucket machine", kind: "interactive", minutes: 15, accent: "navy",
     summary: "Drop keys into a hash wheel and watch collisions, chains, load factor and resizing. Ends with the Two Sum and O(1) questions coding rounds love.",
     skills: ["Data structures and algorithms"], keywords: ["hashing", "hash map", "software engineering", "sde", "coding", "developer"],
     oppIds: ["visa-software-engineering-intern-4de0", "amazon-software-engineering-intern-0a3c", "apple-software-engineer-intern-core-os-8685", "thales-software-intern-bb1d", "codechef-starters-270-16f8", "leetcode-weekly-contest-533-7de9"],
     file: { name: "lab-hash-map.html", size: 84451, url: "/materials/lab-hash-map.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 146,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-13"), opens: 146,
   },
   {
     id: "lab-traffic", title: "Keeping a service up: load balancers, queues and caches", kind: "interactive", minutes: 18, accent: "teal",
@@ -175,7 +175,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Cloud", "Networking"], keywords: ["backend", "sre", "devops", "microservices", "latency", "scalability", "reliability", "system design"],
     oppIds: ["enterpret-software-engineering-intern-backen-7c01", "hevo-data-associate-software-development-eng-61b0", "merkle-science-software-engineer-intern-backend-2d00", "interview-kickstart-intern-software-development-engine-6811", "pointo-software-development-engineer-back-c900"],
     file: { name: "lab-traffic.html", size: 83383, url: "/materials/lab-traffic.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 118,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-13"), opens: 118,
   },
   {
     id: "lab-sql-joins", title: "SQL joins and GROUP BY, by hand", kind: "interactive", minutes: 15, accent: "gold",
@@ -183,7 +183,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["SQL"], keywords: ["analyst", "analytics", "business analyst", "dashboard", "sql", "reporting"],
     oppIds: ["teleperformance-intern-data-engineer-4702", "comprinno-data-science-intern-ca2d", "motorola-solutions-business-analyst-intern-7359", "sas-technical-intern-ai-industrial-ana-b32d"],
     file: { name: "lab-sql-joins.html", size: 80620, url: "/materials/lab-sql-joins.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 203,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-13"), opens: 203,
   },
   {
     id: "lab-gradient-descent", title: "Gradient descent: roll the ball downhill", kind: "interactive", minutes: 16, accent: "coral",
@@ -191,7 +191,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Machine learning", "PyTorch"], keywords: ["ml", "machine learning", "model training", "deep learning", "data science", "neural"],
     oppIds: ["enterpret-machine-learning-intern-2707", "apple-machine-learning-and-artificial-in-5c4d", "valeo-intern-ai-d138", "motorola-solutions-genai-machine-learning-intern-ce6a"],
     file: { name: "lab-gradient-descent.html", size: 80951, url: "/materials/lab-gradient-descent.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 131,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-14"), opens: 131,
   },
   {
     id: "lab-llm-agent", title: "Inside an LLM app: sampling, retrieval and agent loops", kind: "interactive", minutes: 18, accent: "navy",
@@ -199,7 +199,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["NLP and generative AI"], keywords: ["ai agent", "agents", "agentic", "llm", "generative ai", "genai", "chatbot", "rag"],
     oppIds: ["interview-kickstart-intern-agentic-ai-540a", "karya-research-engineering-intern-ai-eva-38f4", "atlassian-codegeist-2026-build-with-context-eaa8", "cognizant-open-agentic-web-challenge-f92d", "twilio-twilio-voice-ai-hackathon-c790"],
     file: { name: "lab-llm-agent.html", size: 88778, url: "/materials/lab-llm-agent.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 227,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-14"), opens: 227,
   },
   {
     id: "lab-ab-test", title: "A/B testing: run an experiment without fooling yourself", kind: "interactive", minutes: 15, accent: "teal",
@@ -207,7 +207,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Statistics"], keywords: ["product", "experiment", "experimentation", "growth", "a/b", "conversion"],
     oppIds: ["workato-intern-product-management-1696", "rubrik-product-management-intern-265c", "zanskar-intern-product-management-5716", "ketto-product-intern-6bc7"],
     file: { name: "lab-ab-test.html", size: 80658, url: "/materials/lab-ab-test.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 88,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-14"), opens: 88,
   },
   {
     id: "lab-logic-gates", title: "From logic gates to a 4-bit adder", kind: "interactive", minutes: 16, accent: "gold",
@@ -215,7 +215,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Digital electronics", "Verilog"], keywords: ["vlsi", "hardware", "soc", "fpga", "chip", "electronics"],
     oppIds: ["marvell-analog-design-intern-e29b", "thales-hardware-intern-446d", "apple-software-engineering-intern-ai-too-8b50", "kaleideo-electronics-hardware-intern-d2df"],
     file: { name: "lab-logic-gates.html", size: 82047, url: "/materials/lab-logic-gates.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 64,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-14"), opens: 64,
   },
   {
     id: "lab-signals", title: "Sending bits over the air: modulation, noise and SNR", kind: "interactive", minutes: 16, accent: "coral",
@@ -223,7 +223,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["MATLAB"], keywords: ["5g", "6g", "telecom", "rf", "wireless", "signal", "communication"],
     oppIds: ["marvell-solutions-intern-systems-modeling-d3e2", "thales-embedded-software-intern-73ec", "analog-devices-design-evaluation-intern-c6a2", "kla-intern-co-op-technical-dd4e"],
     file: { name: "lab-signals.html", size: 79593, url: "/materials/lab-signals.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 57,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-14"), opens: 57,
   },
   {
     id: "lab-hiring-pipeline", title: "The hiring funnel: fill 10 roles on time", kind: "interactive", minutes: 14, accent: "teal",
@@ -231,7 +231,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: [], keywords: ["talent acquisition", "recruiting", "recruitment", "hiring", "sourcing", "hr"],
     oppIds: ["paytm-talent-acquisition-intern-product-d93a", "paytm-talent-acquisition-intern-0cdb", "fampay-people-operations-intern-8580", "zeta-intern-people-partner-edd5", "ketto-intern-talent-acquisition-ac0e"],
     file: { name: "lab-hiring-pipeline.html", size: 80270, url: "/materials/lab-hiring-pipeline.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 29,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-15"), opens: 29,
   },
   {
     id: "lab-gratuity-valuation", title: "Valuing a gratuity promise: the actuarial balance", kind: "interactive", minutes: 18, accent: "navy",
@@ -239,7 +239,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: [], keywords: ["actuarial", "actuary", "valuation", "pension", "gratuity", "insurance", "retirement"],
     oppIds: ["unilever-finance-intern-group-reporting-acc-f61c", "sprinto-finance-intern-remote-7b3a", "span-intern-finance-6a9b"],
     file: { name: "lab-gratuity-valuation.html", size: 79570, url: "/materials/lab-gratuity-valuation.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 34,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-15"), opens: 34,
   },
   {
     id: "lab-order-book", title: "Inside an exchange: the limit order book", kind: "interactive", minutes: 15, accent: "gold",
@@ -247,7 +247,7 @@ export const DEMO_MATERIALS: Material[] = [
     skills: [], keywords: ["trading", "exchange", "markets", "clearing", "low latency", "fintech"],
     oppIds: ["kotak-mahindra-management-trainee-treasury-forex-8a5a", "kotak-mahindra-management-trainee-risk-analyst-su-9e04", "coinbase-forward-deployed-engineer-intern-h-c345"],
     file: { name: "lab-order-book.html", size: 80160, url: "/materials/lab-order-book.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 72,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-15"), opens: 72,
   },
   {
     id: "lab-git", title: "Git on rails: branches, merges, rebases and pull requests", kind: "interactive", minutes: 14, accent: "coral",
@@ -255,6 +255,6 @@ export const DEMO_MATERIALS: Material[] = [
     skills: ["Git"], keywords: ["open source", "git", "github", "hackathon", "pull request", "ci/cd"],
     oppIds: ["winter-of-code-6-0-winter-of-code-6-0-1598", "elite-coders-global-open-source-competition-eli-62ff", "atlassian-codegeist-2026-build-with-context-eaa8", "odoo-odoo-x-gitam-visakhapatnam-hackath-4a44"],
     file: { name: "lab-git.html", size: 83933, url: "/materials/lab-git.txt" },
-    status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 161,
+    status: "published", addedBy: "Nxtintern content team", addedAt: at("2026-12-15"), opens: 161,
   },
 ];

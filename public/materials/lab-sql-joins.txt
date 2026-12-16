@@ -7,7 +7,7 @@
 <meta name="description" content="Feed two tables through a join press: inner, left, right, full and anti joins, then sort the result into GROUP BY bins and filter with HAVING. For analyst and data interviews.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* NxtIntern Labs template. NxtIntern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
+/* Nxtintern Labs template. Nxtintern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
    matching the material's card in the app). The machine pins beside the article; every step reads as a card. */
 :root{color-scheme:light;
 --canvas:#f6f7fb;--white:#fff;--ink:#1b2440;--ink-2:#4b556b;--ink-3:#8790a5;--line:#e2e6ef;--line-2:#d3d9e5;--fill:#f1f3f8;
@@ -306,7 +306,7 @@ details.dev .db .done-tick input{accent-color:var(--accent);width:18px;height:18
 @media (max-width:960px){details.dev .db{padding:0 14px 14px}}
 </style>
 <script>
-/* NxtIntern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
+/* Nxtintern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
    explainer, scroll sync with Back/Next steps, missions (shown in the panel too), interview drill, tooltips and a finish card. */
 window.Lab = (() => {
   const $ = (id) => document.getElementById(id);
@@ -644,7 +644,7 @@ window.Lab = (() => {
 </head>
 <body data-theme="gold">
 <header class="hero"><div class="hero-in">
-  <div class="crumbs"><span class="brand"><i></i>NxtIntern Lab</span><span>Analyst and data rounds</span><span>SQL</span><span>15 min</span></div>
+  <div class="crumbs"><span class="brand"><i></i>Nxtintern Lab</span><span>Analyst and data rounds</span><span>SQL</span><span>15 min</span></div>
   <div><h1>SQL <em>joins</em> you can watch happen</h1><p class="lede">Almost every analyst screen has a join question, and most mistakes come from not picturing which rows survive. Run the press on the right with each join type, watch NULLs appear, then group and filter the result.</p></div>
   <ol class="how"><li><span class="ico">1</span><span><b>Read one step at a time</b>Each step explains one idea in plain words.</span></li><li><span class="ico">2</span><span><b>Play with the machine</b>Press Try it, move the sliders and watch what changes.</span></li><li><span class="ico">3</span><span><b>Finish the missions</b>Then practise the interview questions and keep the cheat sheet.</span></li></ol>
   <nav class="toc" id="toc" aria-label="Parts of this lab"></nav>
@@ -756,7 +756,7 @@ GROUP BY c.city;</pre></div>
     <div><dt>Window functions</dt><dd>Aggregate without collapsing rows: SUM(amount) OVER (PARTITION BY city), ROW_NUMBER() for "top 1 per group".</dd></div>
   </dl>
 </section>
-<footer class="end">NxtIntern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
+<footer class="end">Nxtintern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
 </article>
 </div>
 <script>

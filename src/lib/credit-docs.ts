@@ -11,7 +11,7 @@ const STYLE = `body{font:14px/1.5 system-ui,sans-serif;margin:40px;color:#111;ma
 table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3}.n{text-align:right;white-space:nowrap}
 .foot{margin-top:24px;color:#555;font-size:12px}.sign{margin-top:48px;display:flex;gap:80px}.sign div{border-top:1px solid #333;padding-top:4px;min-width:200px}.ok{color:#0a6b55}.no{color:#b3261e}
 .demo{position:fixed;top:12px;right:12px;font-size:11px;color:#888;border:1px solid #ccc;padding:2px 8px;border-radius:99px}`;
-const page = (title: string, body: string) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}</style></head><body><span class="demo">Sample from the NxtIntern demo</span>${body}<script>window.onload=()=>window.print()</script></body></html>`;
+const page = (title: string, body: string) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}</style></head><body><span class="demo">Sample from the Nxtintern demo</span>${body}<script>window.onload=()=>window.print()</script></body></html>`;
 
 export interface Who { name: string; rollNo: string; programme: string; year: number; college: string }
 
@@ -32,7 +32,7 @@ export function summaryHtml(who: Who, f: CreditFile, rule: CreditRule) {
 <p>Requirement: ${rule.hours} hours after Semester ${rule.afterSemester} for ${rule.credits} credits · Total logged: <b>${creditHours(f, rule)} hours</b>${f.submittedAt ? ` · Submitted ${esc(fmtDay(f.submittedAt))}` : ""}</p>${decision}
 ${parts}
 <div class="sign"><div>Student</div><div>Mentor</div><div>Placement cell</div></div>
-<p class="foot">Logged by the student on NxtIntern and checked by the college's placement cell.</p>`);
+<p class="foot">Logged by the student on Nxtintern and checked by the college's placement cell.</p>`);
 }
 
 /** The No Objection Certificate the placement cell issues for an outside internship. */

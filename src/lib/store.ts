@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { LEGACY_STUDENT_KEY, parseStored } from "./brand-migration";
 import type { StudentStory } from "@/lib/story";
 import { DEMO_STUDENT, demoExtras, demoTracking, showcaseStory } from "@/lib/demo-seed";
 import type { SeniorAsk } from "@/lib/seniors";
@@ -55,7 +56,7 @@ export interface State {
 }
 export type AppStatus = "applied" | "not-yet" | "shortlisted" | "interview" | "offer" | "rejected";
 
-const KEY = "nextintern-student";
+const KEY = "nxtintern-student";
 const DEMO_DEFAULT_VERSION = 8; // 8: Riya's journey runs on the live uploads of 16 Dec 2026
 const initial: State = { student: null, saved: [], followed: [], clicks: [], digest: { email: true, whatsapp: false, frequency: "weekly" }, savedAt: {}, appStatus: {}, statusAt: {}, lastVisit: 0, noticeRead: [], noticeOpen: true, demoPicks: false, visitDays: [] };
 let state: State = initial;
@@ -65,7 +66,17 @@ const subs = new Set<() => void>();
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
-  try { const raw = localStorage.getItem(KEY); if (raw) state = { ...initial, ...JSON.parse(raw.replaceAll("SRM University AP", "SRM University")) }; } catch {}
+  try {
+    const current = localStorage.getItem(KEY);
+    const raw = current ?? localStorage.getItem(LEGACY_STUDENT_KEY);
+    if (raw) {
+      state = { ...initial, ...parseStored<State>(KEY, raw.replaceAll("SRM University AP", "SRM University")) };
+      if (current === null) {
+        localStorage.setItem(KEY, JSON.stringify(state));
+        localStorage.removeItem(LEGACY_STUDENT_KEY);
+      }
+    }
+  } catch {}
   if (state.demoDefaultVersion !== DEMO_DEFAULT_VERSION) {
     const student = { ...DEMO_STUDENT };
     state = { ...initial, student, ...demoTracking(student), ...demoExtras(), story: showcaseStory(student), demoDefaultVersion: DEMO_DEFAULT_VERSION };

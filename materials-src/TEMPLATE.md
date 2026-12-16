@@ -1,10 +1,10 @@
-# NxtIntern Labs: how to make a new prep material
+# Nxtintern Labs: how to make a new prep material
 
 Every built-in material uses one template, so a student who has done one lab already knows how the next one works.
 
 - **Hero:** a navy header that blends into the lab's theme colour, with "how this lab works" and a strip of steps.
 - **Article:** step cards on the left.
-- **Machine:** on the right, on NxtIntern's dotted canvas, with a control panel under it. On phones the machine sits on top.
+- **Machine:** on the right, on Nxtintern's dotted canvas, with a control panel under it. On phones the machine sits on top.
 - **Built in:** missions, an interview drill, a cheat sheet and a finish card.
 
 ## Make one

@@ -32,7 +32,7 @@ export default tseslint.config(
             {
               name: "lucide-react",
               importNames: ["Sparkle", "Sparkles", "SparkleIcon", "SparklesIcon", "LucideSparkle", "LucideSparkles", "WandSparkles", "WandSparklesIcon", "Wand2", "Wand2Icon", "Stars"],
-              message: "The sparkle icon is not used anywhere in NextIntern. Pick an icon that says what the thing is (Target, BadgeCheck, Info, Sprout...).",
+              message: "The sparkle icon is not used anywhere in Nxtintern. Pick an icon that says what the thing is (Target, BadgeCheck, Info, Sprout...).",
             },
           ],
         },

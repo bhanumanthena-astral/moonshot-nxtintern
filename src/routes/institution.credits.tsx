@@ -159,7 +159,7 @@ function Credits() {
               {[["On campus", mix.onCampus], ["Companies", mix.company], ["Remote", mix.remote]].map(([l, n]) => <div key={l} className="rounded-lg bg-secondary p-2"><div className="font-display text-lg font-bold tabular">{mix.total ? Math.round(((n as number) / mix.total) * 100) : 0}%</div><div className="text-xs text-muted-foreground">{l}</div></div>)}
             </div>
             <ol className="space-y-1.5">{orgs.map((o, idx) => <li key={o.org} className="flex items-center gap-2 text-sm"><span className="w-4 text-xs text-muted-foreground tabular">{idx + 1}</span><span className="min-w-0 flex-1 truncate">{o.org}</span><span className="font-semibold tabular">{o.count}</span></li>)}</ol>
-            <p className="mt-3 text-xs text-muted-foreground">{mix.total ? Math.round((mix.viaNxtIntern / mix.total) * 100) : 0}% of internships outside the campus were found on NxtIntern.</p>
+            <p className="mt-3 text-xs text-muted-foreground">{mix.total ? Math.round((mix.viaNxtintern / mix.total) * 100) : 0}% of internships outside the campus were found on Nxtintern.</p>
           </Panel>
         </div>
       </div>

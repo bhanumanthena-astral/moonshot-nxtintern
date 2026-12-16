@@ -19,7 +19,7 @@ export const Route = createFileRoute("/admin/digests")({
   component: Digests,
 });
 
-const SAMPLE: Record<string, string> = { first_name: "Asha", count_new: "18", count_closing: "6", closing_list: "• Google STEP Intern (today)\n• Smart India Hackathon (2 days)", new_list: "• Flipkart GRiD 7.0\n• ETHIndia 2026", dashboard_link: "nextintern.com/dashboard" };
+const SAMPLE: Record<string, string> = { first_name: "Asha", count_new: "18", count_closing: "6", closing_list: "• Google STEP Intern (today)\n• Smart India Hackathon (2 days)", new_list: "• Flipkart GRiD 7.0\n• ETHIndia 2026", dashboard_link: "nxtintern.com/dashboard" };
 const render = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => SAMPLE[k] ?? `{{${k}}}`);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -59,7 +59,7 @@ function Digests() {
             <p className="text-xs text-muted-foreground">Variables: {Object.keys(SAMPLE).map((k) => `{{${k}}}`).join(" ")}</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => { templatesStore.set((s) => s.map((x) => x.id === draft.id ? draft : x)); adminAudit("Updated digest template", draft.name); toast.success("Template saved"); }}>Save</Button>
-              <Button variant="outline" onClick={() => toast.success("Test sent to admin@nextintern.com")}>Send test</Button>
+              <Button variant="outline" onClick={() => toast.success("Test sent to admin@nxtintern.com")}>Send test</Button>
               <Button variant="outline" onClick={() => { templatesStore.set((s) => s.map((x) => x.id === draft.id ? { ...x, lastSent: new Date().toISOString() } : x)); adminAudit("Sent digest", `${draft.name} — ${draft.recipients.toLocaleString("en-IN")} students`); toast.success(`Sending to ${draft.recipients.toLocaleString("en-IN")} students`); }}><Send className="mr-1 h-4 w-4" />Send now</Button>
             </div>
           </div>
