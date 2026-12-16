@@ -56,6 +56,16 @@ describe("NxtIntern Labs", () => {
     expect(out[1]!.title).toBe("Edited by admin");
     expect(refreshBuiltIns(DEMO_MATERIALS)).toBe(DEMO_MATERIALS);
   });
+  it("points every built-in at a folder page, since the live host breaks plain .html addresses", () => {
+    for (const m of DEMO_MATERIALS) expect(m.file.url).toMatch(/^\/materials\/[\w-]+\/index\.html$/);
+  });
+  it("moves edited built-ins to the file's new address, and leaves replaced files alone", () => {
+    const edited = { ...DEMO_MATERIALS[1]!, title: "Edited by admin", updatedAt: "2026-12-14T10:00:00.000Z" };
+    const moved = refreshBuiltIns([{ ...edited, file: { ...edited.file, url: "/materials/precision-recall.html" } }]);
+    expect(moved).toEqual([edited]);
+    const replaced = [{ ...edited, file: { name: "mine.html", size: 10 } }];
+    expect(refreshBuiltIns(replaced)).toBe(replaced);
+  });
   it("every built-in uses the lab template", () => {
     for (const m of DEMO_MATERIALS) {
       const html = readFileSync(`public${m.file.url}`, "utf8");
