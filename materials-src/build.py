@@ -1,4 +1,4 @@
-"""Builds each lab in labs/ into one self-contained page, public/materials/<file>/index.html.
+"""Builds each lab in labs/ into one self-contained page, public/materials/<file>.txt.
 
 Every NxtIntern material uses this one template: NxtIntern's dotted canvas, a navy hero that blends into the
 lab's theme colour, the article as step cards on the left and the machine with its control panel on the right
@@ -82,9 +82,8 @@ def build(src: pathlib.Path) -> pathlib.Path:
 </body>
 </html>
 """
-    # A folder page, not <file>.html: the live host redirects .html addresses to ones that return a 404.
-    out = OUT / meta["file"] / "index.html"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    # HTML saved as .txt: the live host rewrites .html and folder addresses to ones that return a 404.
+    out = OUT / f"{meta['file']}.txt"
     out.write_text(page)
     return out
 

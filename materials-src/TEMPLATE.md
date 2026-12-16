@@ -10,7 +10,7 @@ Every built-in material uses one template, so a student who has done one lab alr
 ## Make one
 
 1. Copy `labs/_template.html` to `labs/NN-topic.html` and fill it in. Files starting with `_` are not built.
-2. Run `python3 materials-src/build.py NN-topic`. It writes `public/materials/<file>/index.html`, a self-contained page with no outside libraries, so it works inside the platform's sandboxed viewer.
+2. Run `python3 materials-src/build.py NN-topic`. It writes `public/materials/<file>.txt`, a self-contained HTML page (saved as .txt because the live host breaks .html addresses) with no outside libraries, so it works inside the platform's sandboxed viewer.
 3. Add the material to `DEMO_MATERIALS` in `src/lib/materials.ts`:
    - Set `accent` to the same colour as `theme`.
    - Record the built file's size. A test checks it.

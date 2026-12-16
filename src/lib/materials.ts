@@ -137,20 +137,21 @@ export function refreshBuiltIns(saved: Material[], builtIns: Material[] = DEMO_M
   });
   return changed ? out : saved;
 }
-// Files are folder pages (name/index.html): the live host redirects name.html to name, which then returns a 404.
+// Built pages ship as .txt: the live host rewrites .html and folder addresses to ones that return a 404, but serves
+// other files as they are. The viewer reads the text and renders it in its sandboxed frame.
 export const DEMO_MATERIALS: Material[] = [
   {
     id: "gig-payments", title: "Paying gig workers through your app", kind: "interactive", minutes: 25, accent: "navy",
     summary: "How marketplace payments work end to end: escrow-style holds, payouts, refunds and webhooks with Razorpay Route, played on a money machine where each coin is ₹100.",
     skills: ["Python"], keywords: ["payments", "payment", "fintech", "upi", "razorpay", "webhooks", "backend"], oppIds: ["fampay-security-engineer-intern-e233", "kotak-mahindra-management-trainee-sde1-digital-ba-68fb", "coinbase-forward-deployed-engineer-intern-h-c345"],
-    file: { name: "paying-gig-workers.html", size: 150722, url: "/materials/paying-gig-workers/index.html" },
+    file: { name: "paying-gig-workers.html", size: 150722, url: "/materials/paying-gig-workers.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-09"), opens: 97,
   },
   {
     id: "pr-threshold", title: "Precision, recall and the decision threshold", kind: "interactive", minutes: 14, accent: "teal",
     summary: "Drag the threshold of a fraud model across 200 payments and watch the confusion matrix, precision, recall, F1 and the accuracy trap move with you.",
     skills: ["Machine learning", "Statistics"], keywords: ["ml", "machine learning", "ai", "data science", "model"], oppIds: ["enterpret-machine-learning-intern-2707", "apple-machine-learning-and-artificial-in-5c4d", "karya-research-engineering-intern-ai-eva-38f4", "teleperformance-data-science-intern-0d8e"],
-    file: { name: "precision-recall.html", size: 79528, url: "/materials/precision-recall/index.html" },
+    file: { name: "precision-recall.html", size: 79528, url: "/materials/precision-recall.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-11"), opens: 214,
   },
   {
@@ -158,14 +159,14 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Race six complexities against a one-second judge limit, read the constraint to pick your approach, and step through binary search.",
     skills: ["Data structures and algorithms"], keywords: ["software engineering", "software engineer", "sde", "software development", "coding", "developer"],
     oppIds: ["visa-software-engineering-intern-4de0", "amazon-software-engineering-intern-0a3c", "wayground-software-engineer-intern-5038", "hevo-data-associate-software-development-eng-61b0", "codeforces-good-bye-2026-74e2"],
-    file: { name: "big-o-patterns.html", size: 80109, url: "/materials/big-o-patterns/index.html" },
+    file: { name: "big-o-patterns.html", size: 80109, url: "/materials/big-o-patterns.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-12"), opens: 389,
   },  {
     id: "lab-hash-map", title: "Inside a hash map: the bucket machine", kind: "interactive", minutes: 15, accent: "navy",
     summary: "Drop keys into a hash wheel and watch collisions, chains, load factor and resizing. Ends with the Two Sum and O(1) questions coding rounds love.",
     skills: ["Data structures and algorithms"], keywords: ["hashing", "hash map", "software engineering", "sde", "coding", "developer"],
     oppIds: ["visa-software-engineering-intern-4de0", "amazon-software-engineering-intern-0a3c", "apple-software-engineer-intern-core-os-8685", "thales-software-intern-bb1d", "codechef-starters-270-16f8", "leetcode-weekly-contest-533-7de9"],
-    file: { name: "lab-hash-map.html", size: 84451, url: "/materials/lab-hash-map/index.html" },
+    file: { name: "lab-hash-map.html", size: 84451, url: "/materials/lab-hash-map.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 146,
   },
   {
@@ -173,7 +174,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Pour requests into servers, watch queues and p95 latency explode near full load, then fix it with more servers, a cache and health checks.",
     skills: ["Cloud", "Networking"], keywords: ["backend", "sre", "devops", "microservices", "latency", "scalability", "reliability", "system design"],
     oppIds: ["enterpret-software-engineering-intern-backen-7c01", "hevo-data-associate-software-development-eng-61b0", "merkle-science-software-engineer-intern-backend-2d00", "interview-kickstart-intern-software-development-engine-6811", "pointo-software-development-engineer-back-c900"],
-    file: { name: "lab-traffic.html", size: 83383, url: "/materials/lab-traffic/index.html" },
+    file: { name: "lab-traffic.html", size: 83383, url: "/materials/lab-traffic.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 118,
   },
   {
@@ -181,7 +182,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Run inner, left, full and anti joins through a press, watch NULLs appear, then group and filter the result with GROUP BY and HAVING.",
     skills: ["SQL"], keywords: ["analyst", "analytics", "business analyst", "dashboard", "sql", "reporting"],
     oppIds: ["teleperformance-intern-data-engineer-4702", "comprinno-data-science-intern-ca2d", "motorola-solutions-business-analyst-intern-7359", "sas-technical-intern-ai-industrial-ana-b32d"],
-    file: { name: "lab-sql-joins.html", size: 80620, url: "/materials/lab-sql-joins/index.html" },
+    file: { name: "lab-sql-joins.html", size: 80620, url: "/materials/lab-sql-joins.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-13"), opens: 203,
   },
   {
@@ -189,7 +190,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Drop a ball on a loss landscape and train it: learning rate, divergence, ravines, momentum, local minima and mini-batch noise.",
     skills: ["Machine learning", "PyTorch"], keywords: ["ml", "machine learning", "model training", "deep learning", "data science", "neural"],
     oppIds: ["enterpret-machine-learning-intern-2707", "apple-machine-learning-and-artificial-in-5c4d", "valeo-intern-ai-d138", "motorola-solutions-genai-machine-learning-intern-ce6a"],
-    file: { name: "lab-gradient-descent.html", size: 80951, url: "/materials/lab-gradient-descent/index.html" },
+    file: { name: "lab-gradient-descent.html", size: 80951, url: "/materials/lab-gradient-descent.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 131,
   },
   {
@@ -197,7 +198,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Spin the next-token wheel with temperature and top-p, retrieve documents for RAG, and watch an agent loop call tools, retry and hand over.",
     skills: ["NLP and generative AI"], keywords: ["ai agent", "agents", "agentic", "llm", "generative ai", "genai", "chatbot", "rag"],
     oppIds: ["interview-kickstart-intern-agentic-ai-540a", "karya-research-engineering-intern-ai-eva-38f4", "atlassian-codegeist-2026-build-with-context-eaa8", "cognizant-open-agentic-web-challenge-f92d", "twilio-twilio-voice-ai-hackathon-c790"],
-    file: { name: "lab-llm-agent.html", size: 88778, url: "/materials/lab-llm-agent/index.html" },
+    file: { name: "lab-llm-agent.html", size: 88778, url: "/materials/lab-llm-agent.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 227,
   },
   {
@@ -205,7 +206,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Two visitor dispensers, live confidence intervals and a p-value meter: sample size, peeking and broken splits, with the product interview answers.",
     skills: ["Statistics"], keywords: ["product", "experiment", "experimentation", "growth", "a/b", "conversion"],
     oppIds: ["workato-intern-product-management-1696", "rubrik-product-management-intern-265c", "zanskar-intern-product-management-5716", "ketto-product-intern-6bc7"],
-    file: { name: "lab-ab-test.html", size: 80658, url: "/materials/lab-ab-test/index.html" },
+    file: { name: "lab-ab-test.html", size: 80658, url: "/materials/lab-ab-test.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 88,
   },
   {
@@ -213,7 +214,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Flip switches on real gate symbols, build a full adder, watch the carry ripple through four stages and see why it sets the clock. Verilog included.",
     skills: ["Digital electronics", "Verilog"], keywords: ["vlsi", "hardware", "soc", "fpga", "chip", "electronics"],
     oppIds: ["marvell-analog-design-intern-e29b", "thales-hardware-intern-446d", "apple-software-engineering-intern-ai-too-8b50", "kaleideo-electronics-hardware-intern-d2df"],
-    file: { name: "lab-logic-gates.html", size: 82047, url: "/materials/lab-logic-gates/index.html" },
+    file: { name: "lab-logic-gates.html", size: 82047, url: "/materials/lab-logic-gates.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 64,
   },
   {
@@ -221,7 +222,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "An oscilloscope and a constellation side by side: BPSK, QPSK and 16-QAM, signal-to-noise ratio, bit errors and Shannon's limit.",
     skills: ["MATLAB"], keywords: ["5g", "6g", "telecom", "rf", "wireless", "signal", "communication"],
     oppIds: ["marvell-solutions-intern-systems-modeling-d3e2", "thales-embedded-software-intern-73ec", "analog-devices-design-evaluation-intern-c6a2", "kla-intern-co-op-technical-dd4e"],
-    file: { name: "lab-signals.html", size: 79593, url: "/materials/lab-signals/index.html" },
+    file: { name: "lab-signals.html", size: 79593, url: "/materials/lab-signals.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-14"), opens: 57,
   },
   {
@@ -229,7 +230,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Run a hiring drive through screening, interviews and offers. Change the channel, interview slots and offer speed and watch time to hire and cost per hire move.",
     skills: [], keywords: ["talent acquisition", "recruiting", "recruitment", "hiring", "sourcing", "hr"],
     oppIds: ["paytm-talent-acquisition-intern-product-d93a", "paytm-talent-acquisition-intern-0cdb", "fampay-people-operations-intern-8580", "zeta-intern-people-partner-edd5", "ketto-intern-talent-acquisition-ac0e"],
-    file: { name: "lab-hiring-pipeline.html", size: 80270, url: "/materials/lab-hiring-pipeline/index.html" },
+    file: { name: "lab-hiring-pipeline.html", size: 80270, url: "/materials/lab-hiring-pipeline.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 29,
   },
   {
@@ -237,7 +238,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Project a gratuity, discount it back on a conveyor, apply attrition and the projected unit credit method, then weigh it against plan assets.",
     skills: [], keywords: ["actuarial", "actuary", "valuation", "pension", "gratuity", "insurance", "retirement"],
     oppIds: ["unilever-finance-intern-group-reporting-acc-f61c", "sprinto-finance-intern-remote-7b3a", "span-intern-finance-6a9b"],
-    file: { name: "lab-gratuity-valuation.html", size: 79570, url: "/materials/lab-gratuity-valuation/index.html" },
+    file: { name: "lab-gratuity-valuation.html", size: 79570, url: "/materials/lab-gratuity-valuation.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 34,
   },
   {
@@ -245,7 +246,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Send market and limit orders into a live price ladder: price-time priority, spread, slippage in thin books, and the data structures inside a matching engine.",
     skills: [], keywords: ["trading", "exchange", "markets", "clearing", "low latency", "fintech"],
     oppIds: ["kotak-mahindra-management-trainee-treasury-forex-8a5a", "kotak-mahindra-management-trainee-risk-analyst-su-9e04", "coinbase-forward-deployed-engineer-intern-h-c345"],
-    file: { name: "lab-order-book.html", size: 80160, url: "/materials/lab-order-book/index.html" },
+    file: { name: "lab-order-book.html", size: 80160, url: "/materials/lab-order-book.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 72,
   },
   {
@@ -253,7 +254,7 @@ export const DEMO_MATERIALS: Material[] = [
     summary: "Drive commits along branch tracks, merge and rebase, hit a real conflict and resolve it, then take a pull request through CI and review.",
     skills: ["Git"], keywords: ["open source", "git", "github", "hackathon", "pull request", "ci/cd"],
     oppIds: ["winter-of-code-6-0-winter-of-code-6-0-1598", "elite-coders-global-open-source-competition-eli-62ff", "atlassian-codegeist-2026-build-with-context-eaa8", "odoo-odoo-x-gitam-visakhapatnam-hackath-4a44"],
-    file: { name: "lab-git.html", size: 83933, url: "/materials/lab-git/index.html" },
+    file: { name: "lab-git.html", size: 83933, url: "/materials/lab-git.txt" },
     status: "published", addedBy: "NxtIntern content team", addedAt: at("2026-12-15"), opens: 161,
   },
 ];
