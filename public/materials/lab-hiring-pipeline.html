@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The hiring funnel: fill 10 roles on time</title>
+<meta name="description" content="Run a hiring drive through screening, interviews and offers. Change the sourcing channel, interview capacity and offer speed, then watch time to hire, cost per hire and the bottleneck move. For talent acquisition and HR internships.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* NxtIntern Labs template. NxtIntern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
+   matching the material's card in the app). The machine pins beside the article; every step reads as a card. */
+:root{color-scheme:light;
+--canvas:#f6f7fb;--white:#fff;--ink:#1b2440;--ink-2:#4b556b;--ink-3:#8790a5;--line:#e2e6ef;--line-2:#d3d9e5;--fill:#f1f3f8;
+--blue:#3478e5;--gold-d:#d48f0a;--ochre:#d48f0a;--red:#e8553e;--green:#12936f;--dot:rgba(84,96,128,.2);
+--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--sans:"Inter",ui-sans-serif,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+--shadow:0 1px 2px rgba(27,36,64,.06),0 6px 18px -8px rgba(27,36,64,.14);--lift:0 22px 44px -22px rgba(27,36,64,.34);
+--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#0f8a7e;--step:var(--accent)}
+body[data-theme=teal]{--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#11806f}
+body[data-theme=navy]{--accent:#3557d0;--accent-soft:#e7ecfc;--accent-ink:#233a99;--hero2:#2f4cb5}
+body[data-theme=coral]{--accent:#e4553d;--accent-soft:#fdebe6;--accent-ink:#ae3825;--hero2:#c8462f}
+body[data-theme=gold]{--accent:#c27f0c;--accent-soft:#fbf0d9;--accent-ink:#875804;--hero2:#b4760e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:18px;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16.5px/1.68 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;background-color:var(--canvas);
+background-image:radial-gradient(var(--dot) 1px,transparent 1.25px);background-size:24px 24px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;color:#fff;background:linear-gradient(118deg,#141b33 0%,#1b2440 38%,var(--hero2) 130%);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 55%);mask-image:linear-gradient(100deg,transparent 0%,#000 55%)}
+.hero::after{content:"";position:absolute;right:-12%;top:-40%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hero2) 70%,transparent),transparent);opacity:.55}
+.hero-in{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:30px max(4vw,16px) 26px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 44px;align-items:end}
+.crumbs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 12.5px/1 var(--sans)}
+.crumbs span{padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.crumbs .brand{background:#fff;color:var(--ink);border-color:#fff;font-weight:700;letter-spacing:.01em}
+.crumbs .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:0}
+.hero h1{font:700 clamp(34px,4.4vw,56px)/1.03 var(--display);letter-spacing:-.02em;margin:6px 0 12px;max-width:18ch;text-wrap:balance}
+.hero h1 em,.prose h2 em,.bench .fig b em{font-style:normal;color:var(--accent)}
+.hero h1 em{color:#fff;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--accent) 75%,transparent) 62%);padding:0 .06em}
+.lede{max-width:58ch;color:rgba(255,255,255,.84);margin:0;font-size:17.5px;line-height:1.6}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.how li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:14.5px;line-height:1.4;color:rgba(255,255,255,.86)}
+.how li b{color:#fff;display:block;font-weight:600}
+.how .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff;color:var(--accent);font:700 15px/1 var(--display)}
+.toc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.toc a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;font:500 13px/1 var(--sans);transition:background .2s}
+.toc a:hover{background:rgba(255,255,255,.18)}
+.toc a i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 var(--sans);font-style:normal;background:rgba(255,255,255,.16)}
+.toc a.seen i{background:#fff;color:var(--accent)}
+.toc a.on{background:#fff;color:var(--ink)}.toc a.on i{background:var(--accent);color:#fff}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:0 clamp(20px,2.6vw,40px);max-width:1500px;margin:0 auto;padding:6px max(4vw,16px) 70px;align-items:start}
+.prose{grid-column:1;grid-row:1;max-width:700px;padding-top:12px}
+.rig{grid-column:2;grid-row:1;position:sticky;top:14px;display:flex;flex-direction:column;gap:12px;padding-top:18px}
+
+/* ---------- bench ---------- */
+.bench{position:relative;height:clamp(420px,calc(100vh - var(--ph,380px) - 58px),600px);border-radius:22px;border:1px solid var(--line);background-color:#fff;overflow:hidden;box-shadow:var(--lift);
+background-image:radial-gradient(rgba(84,96,128,.17) 1px,transparent 1.25px);background-size:20px 20px}
+.bench::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 -40px 60px -50px color-mix(in srgb,var(--accent) 40%,transparent)}
+.bench canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.bench .fig{position:absolute;left:16px;top:14px;font:600 11px/1.4 var(--sans);color:var(--ink-3);pointer-events:none;max-width:40%;letter-spacing:.03em;text-transform:uppercase}
+.bench .fig b{display:block;font:700 21px/1.08 var(--display);letter-spacing:-.01em;color:var(--ink);margin-top:4px;text-transform:none}
+.bench .status{display:block;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;text-transform:none;letter-spacing:0;font:500 12px/1.4 var(--sans);color:var(--ink-2);background:rgba(255,255,255,.92);border:1px solid var(--line);padding:4px 9px;border-radius:999px;box-shadow:var(--shadow)}
+.bench .status:empty{display:none}
+.toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,24px);opacity:0;background:var(--ink);color:#fff;font:600 13px/1.3 var(--sans);padding:10px 16px;border-radius:999px;transition:.4s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:90%;text-align:center;box-shadow:var(--lift)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.win{background:var(--accent)}
+.confetti{position:absolute;left:50%;bottom:40px;width:9px;height:9px;border-radius:2px;pointer-events:none;animation:pop 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes pop{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+
+/* ---------- panel ---------- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 16px 12px;box-shadow:var(--shadow)}
+.phead{display:flex;align-items:center;gap:12px}
+.pstep{flex:none;font:600 12px/1 var(--sans);color:#fff;background:var(--accent);padding:7px 10px;border-radius:999px;white-space:nowrap}
+.pname{font:700 19px/1.15 var(--display);letter-spacing:-.01em;flex:1}
+.pnav{display:flex;gap:6px;flex:none}
+.pnav button{border:1px solid var(--line-2);background:#fff;border-radius:999px;height:34px;padding:0 13px;cursor:pointer;font:600 13px/1 var(--sans);color:var(--ink);transition:.2s}
+.pnav button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.pnav .next{background:var(--ink);border-color:var(--ink);color:#fff}
+.pnav .next:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.pnav .ctl-toggle{display:none}
+.explain{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin:12px 0 4px;padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:14.5px;line-height:1.5;color:var(--ink)}
+.explain .bulb{width:26px;height:26px;border-radius:8px;background:#fff;display:grid;place-items:center;color:var(--accent)}
+.explain .bulb svg{width:15px;height:15px}
+.explain b{color:var(--accent-ink)}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px 18px;align-items:center;margin:12px 0 2px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.ctl .lab{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ink)}
+.ctl output{font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--accent-ink);min-width:44px;text-align:right}
+.ctl.segw{grid-template-columns:auto minmax(0,1fr)}
+.ctl.textw{grid-template-columns:auto minmax(0,1fr)}
+.q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--fill);color:var(--ink-3);font:700 10px/1 var(--sans);font-style:normal;cursor:help;border:1px solid var(--line-2)}
+.q:hover,.q:focus-visible{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.seg button{background:transparent;border:0;padding:6px 10px;cursor:pointer;font:500 12.5px/1.1 var(--sans);color:var(--ink-2);min-height:30px;border-radius:9px;transition:.15s}
+.seg button:hover{color:var(--ink);background:#fff}
+.seg button.on{background:#fff;color:var(--accent-ink);font-weight:600;box-shadow:0 1px 3px rgba(27,36,64,.16)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.btn{background:#fff;border:1px solid var(--line-2);padding:8px 14px;cursor:pointer;font:600 13px/1.1 var(--sans);min-height:36px;border-radius:999px;color:var(--ink);transition:.18s}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.ctl input[type=text]{height:34px;border:1px solid var(--line-2);border-radius:10px;background:#fff;padding:0 10px;font:500 13.5px var(--sans);width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;margin:0;cursor:pointer;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) 0 var(--fill,50%),var(--line) var(--fill,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgba(27,36,64,.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.ro{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.ro div{padding:8px 10px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.ro dt{font:500 11px/1.25 var(--sans);color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.ro dt .q{width:14px;height:14px;font-size:9px}
+.ro dd{margin:4px 0 0;font:700 15px/1.2 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.ro dd.on{color:var(--blue)}.ro dd.hot{color:var(--red)}.ro dd.ok{color:var(--green)}
+.mission{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 12px;border-radius:14px;border:1.5px dashed var(--line-2);font-size:13.5px;line-height:1.4;cursor:pointer;transition:.2s}
+.mission:hover{border-color:var(--accent)}
+.mission .mdots{display:flex;gap:4px;flex:none}
+.mission .mdots i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.mission .mdots i.done{background:var(--accent)}
+.mission .mtext{flex:1}
+.mission .mtext b{font-weight:600}
+.mission .mtext span{color:var(--ink-2)}
+.mission.all{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.follow{display:flex;align-items:center;gap:7px;font:500 12px/1 var(--sans);cursor:pointer;justify-content:flex-end;color:var(--ink-3);margin-top:8px}
+.follow input{accent-color:var(--accent)}
+
+/* ---------- article ---------- */
+.ch{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 28px 22px;margin:16px 0;box-shadow:var(--shadow);transition:box-shadow .3s,border-color .3s}
+.ch.active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}
+.kicker{display:flex;align-items:center;gap:8px;margin-bottom:12px;font:600 12px/1 var(--sans);color:var(--ink-2)}
+.kicker .stepno{background:var(--ink);color:#fff;padding:6px 10px;border-radius:999px}
+.ch.active .kicker .stepno{background:var(--accent)}
+.kicker .topic{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:var(--fill);border:1px solid var(--line)}
+.kicker i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.prose h2{font:700 clamp(25px,2.6vw,31px)/1.14 var(--display);letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+.prose h3{font:600 16.5px/1.3 var(--sans);margin:20px 0 8px}
+.prose p{margin:0 0 14px}
+.prose ul,.prose ol{padding-left:1.3em;margin:0 0 14px}
+.prose li{margin:0 0 7px}
+.prose li::marker{color:var(--accent);font-weight:700}
+.prose b{font-weight:650;color:var(--ink)}
+.prose code{font:500 .86em var(--mono);background:var(--fill);border:1px solid var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.gist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;font-size:16px;line-height:1.5;padding:11px 14px;border-radius:14px;background:var(--accent-soft);margin:0 0 16px!important;color:var(--ink)}
+.gist::before{content:"In short";font:700 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:#fff;padding:5px 8px;border-radius:999px;align-self:center}
+dfn{font-style:normal;font-weight:600;text-decoration:underline dotted color-mix(in srgb,var(--accent) 80%,transparent);text-decoration-thickness:2px;text-underline-offset:4px;cursor:help}
+.tip{position:fixed;z-index:50;max-width:290px;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font:500 13.5px/1.45 var(--sans);box-shadow:var(--lift);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.tip.on{opacity:1;transform:none}
+.tip b{color:color-mix(in srgb,var(--accent) 35%,#fff)}
+.codebox{margin:14px 0 18px;border-radius:16px;overflow:hidden;background:#141a2e;box-shadow:var(--shadow)}
+.codebox .cap{padding:9px 14px;font:500 11.5px/1 var(--mono);color:#9aa4bf;background:#1b2238;display:flex;gap:7px;align-items:center}
+.codebox .cap::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:13px 0 0 #3a4360,26px 0 0 #3a4360;margin-right:26px}
+.codebox pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13px/1.6 var(--mono);color:#e6eaf5}
+.try{margin:16px 0 6px;padding:13px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.try-h{display:flex;align-items:center;gap:8px;font:700 13px/1 var(--sans);color:var(--accent-ink);margin-bottom:10px}
+.try-h svg{width:16px;height:16px}
+.try-h span{font-weight:500;color:var(--ink-3)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.show{display:inline-flex;align-items:center;gap:7px;background:var(--accent);border-color:var(--accent);color:#fff}
+.show:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.show::before{content:"";width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.show+.show{background:#fff;color:var(--accent-ink);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.show+.show:hover{background:var(--accent-soft)}
+details.notice{margin:10px 0 4px;border-radius:14px;border:1px solid var(--line);background:#fff;overflow:hidden}
+details.notice summary{list-style:none;cursor:pointer;padding:10px 14px;font:600 13.5px/1.3 var(--sans);display:flex;align-items:center;gap:8px;color:var(--ink)}
+details.notice summary::-webkit-details-marker{display:none}
+details.notice summary::before{content:"";width:22px;height:22px;flex:none;border-radius:7px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2440' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/14px no-repeat}
+details.notice summary::after{content:"Show";margin-left:auto;font-weight:500;font-size:12.5px;color:var(--ink-3)}
+details.notice[open] summary::after{content:"Hide"}
+details.notice[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.notice .nb{padding:0 14px 12px 44px;font-size:15px;color:var(--ink-2)}
+details.notice .nb p:last-child,details.notice .nb ul:last-child{margin-bottom:0}
+.callbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;border-radius:14px;padding:12px 14px;background:#fff4f1;border:1px solid #f6d3cb;margin:14px 0 18px;font-size:15px}
+.callbox::before{content:"!";width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 13px/1 var(--sans)}
+.callbox b{color:#b23a26}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--sans);color:var(--ink-2);background:var(--fill)}
+
+.exp{list-style:none;padding:0;margin:14px 0 6px;display:grid;gap:8px}
+.exp li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;padding:13px 14px;margin:0;border-radius:16px;border:1px solid var(--line);background:#fff;transition:.3s}
+.exp .tick{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2);color:var(--ink-2);transition:.3s}
+.exp li.done{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.exp li.done .tick{background:var(--accent);border-color:var(--accent);color:#fff}
+.exp li.next{border:1.5px dashed var(--accent)}
+.exp .what{font-weight:600;display:block}
+.exp .hint{display:block;font-size:14px;color:var(--ink-2);font-weight:400;margin-top:2px}
+.exp .state{font:600 11.5px/1 var(--sans);color:var(--ink-3);padding:6px 9px;border-radius:999px;background:var(--fill)}
+.exp li.done .state{color:#fff;background:var(--accent)}
+.exp-prog,.drill-prog{display:flex;align-items:center;gap:10px;font:600 13px/1 var(--sans);color:var(--ink-2);margin:6px 0 14px}
+.bar{flex:1;max-width:220px;height:8px;border-radius:8px;background:var(--fill);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:var(--p,0%);background:var(--accent);border-radius:8px;transition:width .5s}
+
+.drill{display:grid;gap:10px;margin:12px 0 8px}
+.card{border:1px solid var(--line);background:#fff;padding:16px 18px;border-radius:18px;transition:.25s}
+.card .qnum{font:700 11.5px/1 var(--sans);color:var(--accent-ink);letter-spacing:.03em;margin-bottom:8px}
+.card .qq{font:600 19px/1.3 var(--display);letter-spacing:-.01em}
+.card .a{display:none;color:var(--ink-2);font-size:15.5px;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill)}
+.card.open .a{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.card .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.card .say{font-size:12.5px;color:var(--ink-3)}
+.card.got{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.card.got .qnum::after{content:"  ·  You had this";color:var(--accent)}
+
+.cheat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.cheat div{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fff;border-top:3px solid var(--accent)}
+.cheat dt{font:700 14px/1.3 var(--sans);margin-bottom:3px}
+.cheat dd{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+.finish{text-align:center;background:linear-gradient(140deg,#1b2440,var(--hero2));color:#fff;border:0}
+.finish h2{color:#fff;margin-bottom:6px}
+.finish p{color:rgba(255,255,255,.85)}
+.finish .score{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.finish .score span{padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600}
+.finish .btn{background:#fff;border-color:#fff}
+.small{font-size:13px;color:var(--ink-3)}
+footer.end{margin-top:20px;font-size:13px;color:var(--ink-3);text-align:center}
+
+@media (max-height:820px) and (min-width:961px){.explain{font-size:13.5px;padding:9px 11px}.ro dd{font-size:14px}.pnav .ctl-toggle{display:inline-block}.ctrlbox{display:none}.rig.ctl-open .ctrlbox{display:block}.follow{display:none}}
+[hidden]{display:none!important}
+@media (max-width:960px){
+  .hero-in{grid-template-columns:minmax(0,1fr);padding:20px 14px 18px;gap:12px}
+  .hero h1{font-size:clamp(30px,8vw,40px)}
+  .lede{font-size:16px}
+  .how{display:none}
+  .toc{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px}
+  .toc a{flex:none}
+  .wrap{grid-template-columns:minmax(0,1fr);padding:0 12px 60px}
+  .rig{grid-column:1;grid-row:1;position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 10px 8px;gap:6px;background:rgba(246,247,251,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .prose{grid-row:2;padding-top:4px}
+  html{scroll-padding-top:calc(34vh + 150px)}
+  .bench{height:34vh;min-height:220px;border-radius:16px}
+  .bench .fig b{font-size:16px}
+  .bench .status{display:none}
+  .bench .fig{max-width:62%}
+  .panel{padding:8px 10px;border-radius:16px}
+  .pstep{padding:6px 8px;font-size:11px}
+  .pname{font-size:15px}
+  .pnav .prev{display:none}
+  .pnav .ctl-toggle{display:inline-block}
+  .pnav button{height:32px;padding:0 11px;font-size:12.5px}
+  .explain{margin:7px 0 2px;padding:7px 10px;font-size:13px;grid-template-columns:20px minmax(0,1fr);gap:8px}
+  .explain .bulb{width:20px;height:20px;border-radius:6px}
+  .explain .bulb svg{width:12px;height:12px}
+  .explain span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .ctrlbox{display:none}
+  .rig.ctl-open .ctrlbox{display:block;max-height:38vh;overflow-y:auto}
+  .ctrls{grid-template-columns:minmax(0,1fr);gap:8px}
+  .ro{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 0;gap:4px}
+  .ro div{padding:5px 8px;border-radius:10px}
+  .ro div:nth-child(n+4){display:none}
+  .ro dd{font-size:13px;margin-top:2px}
+  .ro dt{font-size:10px}
+  .mission,.follow{display:none}
+  .ch{padding:20px 18px 18px;border-radius:18px;margin:12px 0}
+  .prose h2{font-size:24px}
+  .cheat{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){table{font-size:13.5px}body{font-size:16px}}
+@media print{.rig,.hero::before,.hero::after,.try,details.notice{display:none}.wrap{display:block}.hero{background:#1b2440}}
+
+/* ---------- in-article widgets (forms, calculators), developer step lists, checklists ---------- */
+.widget{margin:16px 0;border:1.5px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:18px;background:#fff;overflow:hidden}
+.widget .wh{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--accent-soft);font:700 14px/1.2 var(--sans);color:var(--accent-ink)}
+.widget .wh b{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+.widget .wb{padding:14px;display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 12px}
+.field{display:grid;gap:5px;font:600 12.5px/1.3 var(--sans);color:var(--ink-2)}
+.field input,.field select{height:38px;border:1px solid var(--line-2);border-radius:10px;padding:0 11px;font:500 14.5px var(--sans);color:var(--ink);background:#fff;width:100%}
+.field input:focus{outline:2.5px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.field input.bad{border-color:var(--red);background:#fff6f4}
+.wout{margin:0;padding:12px 14px;border-radius:12px;background:#141a2e;color:#e6eaf5;font:400 12.5px/1.55 var(--mono);overflow-x:auto;max-height:280px}
+.wres{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14.5px;line-height:1.45}
+.wres::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:var(--ink-3)}
+.wres.ok{background:#e9f7f1}.wres.ok::before{background:var(--green)}
+.wres.hot{background:#fff1ee}.wres.hot::before{background:var(--red)}
+.wres.wait{background:#fdf5e4}.wres.wait::before{background:var(--gold-d);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.wrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wnote{font-size:13px;color:var(--ink-3);margin:0}
+.codebig{font:700 30px/1 var(--mono);letter-spacing:.3em;color:var(--accent-ink)}
+.devs{display:grid;gap:8px;margin:14px 0}
+details.dev{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+details.dev[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.dev summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px}
+details.dev summary::-webkit-details-marker{display:none}
+details.dev .dn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2)}
+details.dev.done .dn{background:var(--accent);border-color:var(--accent);color:#fff}
+details.dev .dt{font-weight:650;line-height:1.3}
+details.dev .dt small{display:block;font:500 12px/1.4 var(--mono);color:var(--ink-3);margin-top:3px}
+details.dev summary::after{content:"+";font:600 20px/1 var(--sans);color:var(--ink-3)}
+details.dev[open] summary::after{content:"–"}
+details.dev .db{padding:0 16px 14px 58px}
+details.dev .db .done-tick{display:inline-flex;gap:8px;align-items:center;font:600 13.5px var(--sans);cursor:pointer;margin-top:6px}
+details.dev .db .done-tick input{accent-color:var(--accent);width:18px;height:18px}
+.checklist{list-style:none;padding:0;display:grid;gap:6px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;line-height:1.45}
+.checklist input{accent-color:var(--accent);width:18px;height:18px;margin-top:2px;flex:none}
+.checklist label:has(input:checked){background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.sources li{margin-bottom:4px}
+.sources a,.prose a{color:var(--accent-ink);text-decoration-thickness:1.5px;text-underline-offset:3px}
+@media (max-width:960px){details.dev .db{padding:0 14px 14px}}
+</style>
+<script>
+/* NxtIntern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
+   explainer, scroll sync with Back/Next steps, missions (shown in the panel too), interview drill, tooltips and a finish card. */
+window.Lab = (() => {
+  const $ = (id) => document.getElementById(id);
+  const C = { ink: "#1b2440", ink2: "#4b556b", ink3: "#8790a5", rule: "#d3d9e5", paper: "#f6f7fb", fill: "#eef1f7", fill2: "#dfe4ee", steel: "#c4ccda", white: "#ffffff",
+    blue: "#3478e5", ochre: "#d48f0a", red: "#e8553e", grey: "#7d869a", green: "#12936f", glass: "rgba(141,188,242,.22)", blueT: "rgba(52,120,229,.14)", redT: "rgba(232,85,62,.13)", ochreT: "rgba(212,143,10,.15)", greenT: "rgba(18,147,111,.14)", accent: "#0f8a7e" };
+  // "mono" labels on the canvas use Inter too, so the machine reads like the rest of the page; code blocks keep a real monospace.
+  const F = { sans: '"Inter",system-ui,sans-serif', mono: '"Inter",system-ui,sans-serif', code: '"JetBrains Mono",ui-monospace,Menlo,monospace', serif: '"Bricolage Grotesque","Inter",system-ui,sans-serif' };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = () => matchMedia("(max-width: 960px)").matches;
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const reseed = (s) => { seed = s; };
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sandboxed: progress lives for this visit */ } } };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ---------- stage ---------- */
+  const stages = [];
+  function stage(canvas, draw) {
+    const ctx = canvas.getContext("2d");
+    const s = { canvas, ctx, W: 0, H: 0, draw };
+    const size = () => { const r = canvas.getBoundingClientRect(); const d = Math.min(devicePixelRatio || 1, 2); s.W = r.width; s.H = r.height; canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+    new ResizeObserver(size).observe(canvas); size();
+    s.point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    stages.push(s);
+    return s;
+  }
+  let last = performance.now(), T = 0, lastVis = 0;
+  const conditional = [];
+  function visible() { for (const [el, f] of conditional) { let on = true; try { on = !!f(); } catch { /* keep shown */ } if (el.hidden === on) el.hidden = !on; } }
+  const tickers = [];
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    if (!document.hidden) {
+      tickers.forEach((f) => f(dt, T));
+      stages.forEach((s) => { if (s.W) { s.ctx.clearRect(0, 0, s.W, s.H); s.draw(s.ctx, s.W, s.H, dt, T); } });
+      checkGoals(); flushExplain(now); if (now - lastVis > 250) { lastVis = now; visible(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const tick = (f) => tickers.push(f);
+
+  /* ---------- drawing ---------- */
+  const D = {
+    path(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); },
+    rr(c, x, y, w, h, r = 6) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); },
+    box(c, x, y, w, h, o = {}) {
+      D.rr(c, x, y, w, h, o.r ?? 6);
+      if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); }
+      if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); }
+    },
+    line(c, pts, o = {}) { D.path(c, pts); c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(); c.setLineDash([]); },
+    circ(c, x, y, r, o = {}) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, Math.PI * 2); if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); } if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); } },
+    text(c, s, x, y, o = {}) {
+      c.font = `${o.italic ? "italic " : ""}${o.weight ?? 500} ${o.size ?? 12}px ${F[o.font ?? "sans"]}`;
+      c.fillStyle = o.color ?? C.ink; c.textAlign = o.align ?? "left"; c.textBaseline = o.base ?? "middle";
+      if (o.bg) { const w = c.measureText(s).width, h = (o.size ?? 12) + 6, x0 = o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x; c.fillStyle = o.bg; D.rr(c, x0 - 4, y - h / 2, w + 8, h, 5); c.fill(); c.fillStyle = o.color ?? C.ink; }
+      c.fillText(s, x, y);
+    },
+    arrow(c, x1, y1, x2, y2, o = {}) {
+      D.line(c, [[x1, y1], [x2, y2]], o);
+      const a = Math.atan2(y2 - y1, x2 - x1), h = o.head ?? 7;
+      D.path(c, [[x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)], [x2, y2], [x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)]]);
+      c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke();
+    },
+    /** Callout: numbered dot, label and an elbow leader to (ax, ay). */
+    balloon(c, n, label, ax, ay, lx, ly, side = "right") {
+      const left = side === "left";
+      c.font = `600 11.5px ${F.sans}`; const w = c.measureText(label).width;
+      if (left && lx - 24 - w < 6) lx = 30 + w; if (!left && lx + 24 + w > c.canvas.clientWidth - 6) lx = c.canvas.clientWidth - 30 - w;
+      D.line(c, [[ax, ay], [lx + (left ? 8 : -8), ly], [lx, ly]], { stroke: "rgba(27,36,64,.55)", lw: 1 });
+      D.circ(c, ax, ay, 2.6, { fill: C.accent, stroke: null });
+      D.circ(c, lx + (left ? -10 : 10), ly, 9.5, { fill: C.accent, stroke: null });
+      D.text(c, String(n), lx + (left ? -10 : 10), ly + 0.5, { size: 10, weight: 700, align: "center", color: "#fff" });
+      D.text(c, label, lx + (left ? -24 : 24), ly, { size: 11.5, weight: 600, align: left ? "right" : "left", bg: "rgba(255,255,255,.92)" });
+    },
+    /** Dial gauge, value 0..1 swept over 240 degrees. red: where the red arc starts (0..1). */
+    gauge(c, x, y, r, v, o = {}) {
+      const a0 = (-210 * Math.PI) / 180, a1 = (30 * Math.PI) / 180, at = (f) => a0 + (a1 - a0) * clamp(f);
+      c.save(); c.shadowColor = "rgba(27,36,64,.18)"; c.shadowBlur = 10; c.shadowOffsetY = 3; D.circ(c, x, y, r + 6, { fill: "#fff", stroke: null }); c.restore();
+      D.circ(c, x, y, r + 6, { fill: null, stroke: C.rule, lw: 1 });
+      c.beginPath(); c.arc(x, y, r - 2, a0, a1); c.lineWidth = 4; c.strokeStyle = C.fill2; c.lineCap = "round"; c.stroke();
+      c.beginPath(); c.arc(x, y, r - 2, a0, at(v)); c.lineWidth = 4; c.strokeStyle = o.red != null && v >= o.red ? C.red : C.accent; c.stroke(); c.lineCap = "butt";
+      if (o.red != null) { const a = at(o.red); D.line(c, [[x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8)], [x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)]], { stroke: C.red, lw: 2 }); }
+      const a = at(v);
+      D.line(c, [[x - Math.cos(a) * 5, y - Math.sin(a) * 5], [x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9)]], { stroke: C.ink, lw: 2 });
+      D.circ(c, x, y, 3.5, { fill: C.ink, stroke: null });
+      if (o.value && r >= 26) D.text(c, o.value, x, y + r * 0.52, { size: 12, weight: 700, align: "center" });
+      if (o.label) D.text(c, o.label, x, y + r + 17, { size: 10, weight: 600, align: "center", color: C.ink2 });
+    },
+    hatch(c, x, y, w, h, gap = 7, color = "rgba(27,36,64,.22)") {
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.lineWidth = 1; c.strokeStyle = color;
+      for (let k = -h; k < w; k += gap) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); }
+      c.restore();
+    },
+    pipe(c, pts, o = {}) {
+      const w = o.w ?? 10;
+      D.line(c, pts, { stroke: C.ink, lw: w + 2.6 }); D.line(c, pts, { stroke: o.fill ?? "#e8f0fb", lw: w });
+      if (o.flow) { c.lineDashOffset = -(o.t ?? 0) * (o.speed ?? 40); D.path(c, pts); c.setLineDash([5, 9]); c.lineWidth = Math.max(2, w * 0.35); c.strokeStyle = o.flow; c.lineCap = "round"; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; }
+    },
+    along(pts, f) {
+      const seg = []; let total = 0;
+      for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(l); total += l; }
+      let d = clamp(f) * total;
+      for (let k = 0; k < seg.length; k++) { if (d <= seg[k] || k === seg.length - 1) { const t = seg[k] ? d / seg[k] : 0; return [lerp(pts[k][0], pts[k + 1][0], t), lerp(pts[k][1], pts[k + 1][1], t)]; } d -= seg[k]; }
+      return pts[pts.length - 1];
+    },
+    gear(c, x, y, r, teeth, angle, o = {}) {
+      c.save(); c.translate(x, y); c.rotate(angle); c.beginPath();
+      for (let k = 0; k <= teeth * 4; k++) { const a = (k / (teeth * 4)) * Math.PI * 2, rr = k % 4 < 2 ? r : r - (o.depth ?? 4); k ? c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      c.closePath(); c.fillStyle = o.fill ?? C.fill2; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+      D.circ(c, 0, 0, r * 0.28, { fill: "#fff" }); D.line(c, [[0, -r * 0.28], [0, -r + 6]], { stroke: C.accent, lw: 1.8 });
+      c.restore();
+    },
+    lamp(c, x, y, r, on, color = C.red) { if (on) { c.globalAlpha = 0.2; D.circ(c, x, y, r * 2.4, { fill: color, stroke: null }); c.globalAlpha = 1; } D.circ(c, x, y, r, { fill: on ? color : C.fill2, lw: 1.2 }); },
+  };
+
+  /* ---------- panel ---------- */
+  let steps = [], active = null, stepHandler = null, jumpUntil = 0, defaultExplain = "", pending = null, shown = "", lastFlush = 0;
+  function now(num, name, text) {
+    const i = active && steps.includes(active) ? steps.indexOf(active) + 1 : Math.min(num, steps.length || num);
+    $("pnum").textContent = `Step ${i} of ${steps.length || "?"}`; $("pname").textContent = name;
+    defaultExplain = text || ""; pending = defaultExplain;
+  }
+  /** Live plain-English description of what the machine is doing. Call it every frame; it repaints only when the text changes. */
+  function explain(html) { pending = html || defaultExplain; }
+  function flushExplain(t) { if (pending === null || pending === shown || t - lastFlush < 280) return; lastFlush = t; shown = pending; const e = $("explainText"); if (e) e.innerHTML = shown; }
+  const qmark = (help) => (help ? ` <i class="q" tabindex="0" role="button" aria-label="What is this?" data-tip="${esc(help)}">?</i>` : "");
+  function controls(spec) {
+    const box = $("ctrls"), acts = $("acts"); box.textContent = ""; if (acts) acts.textContent = "";
+    const api = {};
+    for (const s of spec) {
+      let el;
+      if (s.type === "range") {
+        el = document.createElement("label"); el.className = "ctl";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="range" min="${s.min}" max="${s.max}" step="${s.step ?? 1}" value="${s.value}" aria-label="${esc(s.label)}"><output></output>`;
+        const inp = el.querySelector("input"), out = el.querySelector("output");
+        const upd = (fire) => { const v = +inp.value; out.textContent = s.fmt ? s.fmt(v) : String(v); inp.style.setProperty("--fill", `${((v - s.min) / (s.max - s.min)) * 100}%`); if (fire) s.on?.(v); };
+        inp.addEventListener("input", () => upd(true)); upd(false);
+        api[s.id] = { get: () => +inp.value, set: (v, fire = true) => { inp.value = v; upd(fire); } };
+      } else if (s.type === "seg") {
+        el = document.createElement("div"); el.className = "ctl segw";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span>`;
+        const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", s.label); el.appendChild(seg);
+        let cur = s.value;
+        const paint = () => seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === String(cur); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+        s.options.forEach(([v, l]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = String(v); b.textContent = l; b.onclick = () => { cur = typeof s.value === "number" ? +v : v; paint(); s.on?.(cur); }; seg.appendChild(b); });
+        paint();
+        api[s.id] = { get: () => cur, set: (v, fire = true) => { cur = v; paint(); if (fire) s.on?.(v); } };
+      } else if (s.type === "button") {
+        el = document.createElement("button"); el.type = "button"; el.className = "btn" + (s.primary ? " primary" : ""); el.textContent = s.label; el.onclick = () => s.on?.();
+        if (s.help) el.dataset.tip = s.help;
+        api[s.id] = { el };
+        if (s.show) conditional.push([el, s.show]);
+        (acts || box).appendChild(el); continue;
+      } else if (s.type === "text") {
+        el = document.createElement("label"); el.className = "ctl textw"; el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="text" value="${esc(s.value ?? "")}" aria-label="${esc(s.label)}" spellcheck="false" autocomplete="off" placeholder="${esc(s.placeholder ?? "")}">`;
+        const inp = el.querySelector("input"); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") s.on?.(inp.value); });
+        api[s.id] = { get: () => inp.value, set: (v) => { inp.value = v; } };
+      }
+      if (s.show) conditional.push([el, s.show]);
+      box.appendChild(el);
+    }
+    return api;
+  }
+  function readouts(spec) {
+    const box = $("ro"); box.textContent = ""; box.style.setProperty("--n", spec.length);
+    const els = {};
+    spec.forEach(([k, label, help]) => { const d = document.createElement("div"); d.innerHTML = `<dt>${esc(label)}${qmark(help)}</dt><dd></dd>`; box.appendChild(d); els[k] = d.querySelector("dd"); });
+    return (k, text, cls = "") => { const e = els[k]; if (!e) return; if (e.textContent !== text) e.textContent = text; if (e.className !== cls) e.className = cls; };
+  }
+  let toastT = 0, lastStatus = "";
+  function status(msg) { if (msg === lastStatus) return; lastStatus = msg; const e = $("status"); if (e) e.textContent = msg; }
+  function toast(msg, win = false) { const t = $("toast"); if (!t) return; t.textContent = msg; t.classList.toggle("win", win); t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), win ? 3400 : 2600); }
+  function confetti() {
+    const b = document.querySelector(".bench"); if (!b || reduce) return;
+    const cols = [C.accent, C.blue, C.ochre, C.red, C.green];
+    for (let k = 0; k < 22; k++) { const s = document.createElement("i"); s.className = "confetti"; s.style.background = cols[k % cols.length]; s.style.setProperty("--x", `${(Math.random() - 0.5) * 360}px`); s.style.setProperty("--y", `${-80 - Math.random() * 200}px`); s.style.setProperty("--r", `${(Math.random() - 0.5) * 720}deg`); b.appendChild(s); setTimeout(() => s.remove(), 1400); }
+  }
+
+  /* ---------- steps, scroll sync, Back / Next ---------- */
+  function setActive(sec) {
+    active = sec;
+    document.querySelectorAll(".ch.active").forEach((s) => s !== sec && s.classList.remove("active"));
+    sec?.classList.add("active");
+    document.querySelectorAll(".toc a").forEach((a) => { const on = a.hash === `#${sec?.id}`; a.classList.toggle("on", on); if (on) a.classList.add("seen"); });
+    const nx = $("next"); if (nx) { const n = nextOf(sec); nx.textContent = n ? (steps.includes(n) ? "Next step →" : `${n.dataset.label || "Next"} →`) : "Top ↑"; }
+  }
+  const sections = () => [...document.querySelectorAll(".prose .ch")];
+  function nextOf(sec) { const all = sections(); const i = all.indexOf(sec); return all[i + 1] || null; }
+  function prevOf(sec) { const all = sections(); const i = all.indexOf(sec); return i > 0 ? all[i - 1] : null; }
+  function go(sec) {
+    if (!sec) { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); return; }
+    setActive(sec); jumpUntil = performance.now() + 1100;
+    if (sec.dataset.step && stepHandler && ($("follow")?.checked ?? true)) stepHandler(sec.dataset.step, sec);
+    sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+  function follow(handler) {
+    stepHandler = handler;
+    const box = $("follow");
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting || e.target === active || performance.now() < jumpUntil) continue;
+        setActive(e.target);
+        if (box && !box.checked) continue;
+        if (e.target.dataset.step) handler(e.target.dataset.step, e.target);
+      }
+    }, { rootMargin: phone() ? "-58% 0px -34% 0px" : "-42% 0px -52% 0px" });
+    sections().forEach((s) => io.observe(s));
+    document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => {
+      const sec = b.closest(".ch"); if (sec && sec !== active) setActive(sec);
+      handler(b.dataset.do, b, true);
+      const n = sec?.querySelector("details.notice"); if (n) setTimeout(() => { n.open = true; }, 900);
+    }));
+  }
+
+  /* ---------- missions ---------- */
+  let goals = [], goalKey = "";
+  function experiments(key, spec) {
+    goalKey = `lab-goals-${key}`;
+    const done = store.get(goalKey, {});
+    goals = spec.map((g, i) => ({ ...g, i, done: !!done[g.id] }));
+    const ol = $("exp"); ol.textContent = "";
+    goals.forEach((g) => {
+      const li = document.createElement("li"); g.el = li;
+      li.innerHTML = `<span class="tick" aria-hidden="true"></span><span><span class="what"></span><span class="hint"></span></span><span class="state"></span>`;
+      li.querySelector(".what").textContent = g.text; li.querySelector(".hint").textContent = g.hint ? `How: ${g.hint}` : "";
+      ol.appendChild(li);
+    });
+    paintGoals();
+  }
+  function paintGoals() {
+    const nextG = goals.find((g) => !g.done), n = goals.filter((g) => g.done).length;
+    goals.forEach((g) => { g.el.classList.toggle("done", g.done); g.el.classList.toggle("next", g === nextG); g.el.querySelector(".tick").textContent = g.done ? "✓" : String(g.i + 1); g.el.querySelector(".state").textContent = g.done ? "Done" : g === nextG ? "Up next" : "To do"; });
+    const p = $("expProg"); if (p) p.innerHTML = `<span>${n} of ${goals.length} missions done</span><span class="bar" style="--p:${(n / Math.max(1, goals.length)) * 100}%"><i></i></span>`;
+    const m = $("mission");
+    if (m) {
+      const dots = goals.map((g) => `<i class="${g.done ? "done" : ""}"></i>`).join("");
+      m.classList.toggle("all", !nextG);
+      m.innerHTML = `<span class="mdots">${dots}</span><span class="mtext">${nextG ? `<b>Mission ${nextG.i + 1}:</b> ${esc(nextG.text)}` : "<b>All missions done.</b> Try the interview drill next."}</span>`;
+      if (nextG?.hint) m.dataset.tip = `How: ${nextG.hint}`; else delete m.dataset.tip;
+    }
+    finishCard();
+  }
+  function checkGoals() {
+    let changed = false;
+    for (const g of goals) {
+      if (g.done || !g.test) continue;
+      let ok = false; try { ok = g.test(); } catch { ok = false; }
+      if (!ok) continue;
+      g.done = true; changed = true;
+      const all = store.get(goalKey, {}); all[g.id] = 1; store.set(goalKey, all);
+      toast(`Mission ${g.i + 1} complete: ${g.text}`, true); confetti();
+    }
+    if (changed) paintGoals();
+  }
+
+  /* ---------- interview drill ---------- */
+  let drillGot = 0, drillN = 0;
+  function drill(items) {
+    const box = $("drill"); box.textContent = ""; drillN = items.length;
+    const upd = () => { const p = $("drillProg"); if (p) p.innerHTML = `<span>${drillGot} of ${items.length} answered well</span><span class="bar" style="--p:${(drillGot / items.length) * 100}%"><i></i></span>`; finishCard(); };
+    items.forEach(([q, a], i) => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="qnum">Question ${i + 1}</div><div class="qq"></div><div class="a"></div><div class="acts"><button type="button" class="btn show-a">Show a good answer</button><button type="button" class="btn primary got" hidden>I had that</button><span class="say">Say your answer out loud first.</span></div>`;
+      card.querySelector(".qq").textContent = q; card.querySelector(".a").textContent = a;
+      const sa = card.querySelector(".show-a"), g = card.querySelector(".got"), say = card.querySelector(".say");
+      sa.onclick = () => { const o = card.classList.toggle("open"); sa.textContent = o ? "Hide the answer" : "Show a good answer"; g.hidden = !o || card.classList.contains("got"); say.hidden = o; };
+      g.onclick = () => { card.classList.add("got"); g.hidden = true; drillGot++; upd(); };
+      box.appendChild(card);
+    });
+    upd();
+  }
+
+  /* ---------- tooltips ---------- */
+  function tooltips() {
+    const tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+    let owner = null;
+    const show = (el) => { owner = el; tip.innerHTML = esc(el.dataset.tip); tip.classList.add("on"); const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; let x = r.left + r.width / 2 - w / 2; x = clamp(x, 8, innerWidth - w - 8); let y = r.top - h - 8; if (y < 8) y = r.bottom + 8; tip.style.left = `${x}px`; tip.style.top = `${y}px`; };
+    const hide = () => { owner = null; tip.classList.remove("on"); };
+    document.querySelectorAll("dfn[data-tip]").forEach((d) => { d.tabIndex = 0; });
+    const find = (e) => e.target.closest?.("[data-tip]");
+    document.addEventListener("mouseover", (e) => { const el = find(e); if (el && el !== owner) show(el); else if (!el && owner) hide(); });
+    document.addEventListener("focusin", (e) => { const el = find(e); if (el) show(el); });
+    document.addEventListener("focusout", hide);
+    document.addEventListener("click", (e) => { const el = find(e); if (el && el.matches("dfn,.q")) { if (owner === el) hide(); else show(el); } else if (!el) hide(); });
+    addEventListener("scroll", hide, { passive: true });
+  }
+
+  /* ---------- page decoration ---------- */
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  function finishCard() {
+    const f = $("finishScore"); if (!f) return;
+    f.innerHTML = `<span>${goals.filter((g) => g.done).length} of ${goals.length} missions</span><span>${drillGot} of ${drillN} drill answers</span>`;
+  }
+  function decorate() {
+    const prose = document.querySelector(".prose"); if (!prose) return;
+    steps = [...prose.querySelectorAll(".ch[data-step]")];
+    sections().forEach((sec, i) => {
+      const k = sec.querySelector(".kicker");
+      const label = k ? k.textContent.trim() : `Part ${i + 1}`;
+      if (!sec.id) sec.id = sec.querySelector("#exp") ? "missions" : sec.querySelector("#drill") ? "drill-sec" : sec.querySelector(".cheat") ? "cheat-sec" : sec.dataset.step ? `step-${sec.dataset.step}` : `part-${i + 1}`;
+      sec.dataset.label = sec.id === "missions" ? "Missions" : sec.id === "drill-sec" ? "Interview drill" : sec.id === "cheat-sec" ? "Cheat sheet" : label;
+      if (k) { const n = steps.indexOf(sec); k.innerHTML = `${n >= 0 ? `<span class="stepno">Step ${n + 1}</span>` : ""}<span class="topic">${k.innerHTML}</span>`; }
+      sec.querySelectorAll(".row").forEach((row) => { if (!row.querySelector("[data-do]") || row.parentElement.classList.contains("try")) return; const t = document.createElement("div"); t.className = "try"; t.innerHTML = `<div class="try-h">${PLAY}Try it on the machine <span>${phone() ? "(at the top)" : "(on the right)"}</span></div>`; row.replaceWith(t); t.appendChild(row); });
+      sec.querySelectorAll("div.notice").forEach((n) => { const d = document.createElement("details"); d.className = "notice"; d.innerHTML = `<summary>${esc(n.dataset.title || "What should I notice?")}</summary><div class="nb"></div>`; d.querySelector(".nb").innerHTML = n.innerHTML; n.replaceWith(d); });
+    });
+    const toc = $("toc");
+    if (toc) toc.innerHTML = sections().filter((s) => s.dataset.step || s.dataset.toc || ["missions", "drill-sec", "cheat-sec"].includes(s.id)).map((s) => { const n = steps.indexOf(s); return `<a href="#${s.id}"><i>${n >= 0 ? n + 1 : s.dataset.toc ? esc(s.dataset.toc) : s.id === "missions" ? "★" : s.id === "drill-sec" ? "?" : "≡"}</i>${esc(s.dataset.label)}</a>`; }).join("");
+    toc?.addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); go(document.querySelector(a.hash)); });
+    const fin = document.createElement("section"); fin.className = "ch finish"; fin.id = "finish"; fin.dataset.label = "Finish";
+    fin.innerHTML = `<h2>You've reached the end of the lab</h2><p>Go back to any step, finish the missions you skipped, or try the drill again tomorrow. Spaced practice sticks.</p><div class="score" id="finishScore"></div><button type="button" class="btn" id="toTop">Back to step 1</button>`;
+    prose.querySelector("footer.end")?.before(fin);
+    $("toTop").onclick = () => go(steps[0]);
+    finishCard();
+    $("next")?.addEventListener("click", () => go(nextOf(active) ?? (active ? null : steps[1])));
+    $("prev")?.addEventListener("click", () => go(prevOf(active) ?? steps[0]));
+    $("mission")?.addEventListener("click", () => go($("missions")));
+    $("ctlToggle")?.addEventListener("click", () => { const r = document.querySelector(".rig"); const o = r.classList.toggle("ctl-open"); $("ctlToggle").textContent = o ? "Done" : "Controls"; });
+    C.accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || C.accent;
+    const rig = document.querySelector(".rig"), panel = document.querySelector(".panel");
+    if (rig && panel) new ResizeObserver(() => rig.style.setProperty("--ph", `${panel.offsetHeight}px`)).observe(panel);
+    if (!active && steps[0]) setActive(steps[0]);
+    tooltips();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", decorate); else decorate();
+  document.addEventListener("DOMContentLoaded", () => { if (!steps.length) return; const p = $("pnum"); if (p && /\?/.test(p.textContent)) p.textContent = `Step ${Math.max(1, steps.indexOf(active) + 1)} of ${steps.length}`; });
+
+  return { C, F, D, $, clamp, lerp, ease, rnd, reseed, reduce, stage, tick, now, explain, controls, readouts, toast, status, follow, experiments, drill, store };
+})();
+</script>
+</head>
+<body data-theme="teal">
+<header class="hero"><div class="hero-in">
+  <div class="crumbs"><span class="brand"><i></i>NxtIntern Lab</span><span>TA and HR rounds</span><span>Recruiting metrics</span><span>14 min</span></div>
+  <div><h1>Fill 10 roles before the <em>deadline</em></h1><p class="lede">A talent acquisition intern's first question from a hiring manager is "when will I have my team?" Run a hiring drive on the line: every dot is a candidate, every station a filter, and the numbers below are the metrics recruiting teams report every week.</p></div>
+  <ol class="how"><li><span class="ico">1</span><span><b>Read one step at a time</b>Each step explains one idea in plain words.</span></li><li><span class="ico">2</span><span><b>Play with the machine</b>Press Try it, move the sliders and watch what changes.</span></li><li><span class="ico">3</span><span><b>Finish the missions</b>Then practise the interview questions and keep the cheat sheet.</span></li></ol>
+  <nav class="toc" id="toc" aria-label="Parts of this lab"></nav>
+</div></header>
+<div class="wrap">
+<aside class="rig" aria-label="Interactive drawing of candidates flowing through screening, interview and offer stations with rejection bins">
+  <div class="bench"><canvas id="cv" role="img" aria-label="Interactive drawing of candidates flowing through screening, interview and offer stations with rejection bins"></canvas><div class="fig">Fig. 09 · Talent acquisition<b>The <em>hiring</em> line</b><span class="status" id="status"></span></div><div class="toast" id="toast" role="status"></div></div>
+  <div class="panel">
+    <div class="phead"><span class="pstep" id="pnum">Step 1</span><div class="pname" id="pname"></div><div class="pnav"><button type="button" class="ctl-toggle" id="ctlToggle">Controls</button><button type="button" class="prev" id="prev" aria-label="Previous step">←</button><button type="button" class="next" id="next">Next step →</button></div></div>
+    <p class="explain" aria-live="polite"><span class="bulb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span id="explainText"></span></p>
+    <div class="ctrlbox"><div class="ctrls" id="ctrls"></div><div class="acts" id="acts"></div></div>
+    <dl class="ro" id="ro"></dl>
+    <div class="mission" id="mission" role="button" tabindex="0"></div>
+    <label class="follow"><input type="checkbox" id="follow" checked> Move the machine as I scroll</label>
+  </div>
+</aside>
+<article class="prose">
+<section class="ch" data-step="funnel">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A funnel: most candidates leave at every stage</h2>
+  <p class="gist">Most candidates drop out at each stage, so you need far more applicants than hires.</p>
+  <p>Candidates apply, a recruiter <b>screens</b> them, a panel <b>interviews</b> the shortlist, and the best get <b>offers</b>. Each station passes only a share forward; the rest drop into the bin below. Work backwards and you get the <dfn data-tip="Working backwards from hires needed to how many applicants you must attract.">reverse funnel</dfn>, the first sum in any hiring plan:</p>
+  <div class="codebox"><div class="cap">applicants needed</div><pre>applicants = hires ÷ (offer acceptance × interview pass × screen pass)
+10 ÷ (0.70 × 0.30 × 0.20) ≈ 238 applicants</pre></div>
+  <p>The "need" numbers above each station on the line are that sum for your current settings.</p>
+  <div class="row"><button class="btn show" data-do="funnel">Start the drive with job boards</button></div>
+  <div class="notice"><ul><li>The blue numbers above each station say how many need to come out of it.</li><li>Grey dots fall into the tray: rejected or withdrew.</li><li>Green dots at Joined are your hires.</li></ul></div>
+</section>
+
+<section class="ch" data-step="channel">
+  <div class="kicker"><i style="background:var(--green)"></i>Sourcing</div>
+  <h2>Volume isn't quality: compare channels</h2>
+  <p class="gist">Where candidates come from changes how many make it through.</p>
+  <p>Job boards bring lots of applicants and a low pass rate, so recruiters spend hours screening. <b>Referrals</b> bring few, but far more pass, and they accept offers more often. <b>Campus</b> drives sit in between. Track <dfn data-tip="Which channel each person you actually hired came from.">source of hire</dfn> so you know which channel actually produces joiners, not just applications.</p>
+  <div class="row"><button class="btn show" data-do="referral">Run with referrals</button><button class="btn show" data-do="campus">Run with campus</button></div>
+  <div class="notice"><ul><li>Referrals start with far fewer applicants but need fewer interviews per hire.</li><li>Compare the Cost per hire readout between channels.</li></ul></div>
+</section>
+
+<section class="ch" data-step="bottleneck">
+  <div class="kicker"><i style="background:var(--red)"></i>Capacity</div>
+  <h2>The bottleneck is usually interview slots</h2>
+  <p class="gist">Too few interview slots makes everyone wait, and good people leave.</p>
+  <p>Screening is fast; finding engineers to sit on panels is not. If only four interview slots open each week, candidates queue at the interview station (watch it pile up and go amber), wait weeks, and the good ones accept other offers. Adding slots, or a structured first-round test, cuts <dfn data-tip="Days from a candidate entering the process to accepting the offer.">time to hire</dfn> more than sourcing harder.</p>
+  <div class="row"><button class="btn show" data-do="bottleneck">Only 4 slots a week</button><button class="btn show" data-do="slots">Raise to 15 slots</button></div>
+  <div class="notice"><ul><li>Dots pile up under Interview and the station turns amber.</li><li>Raise the slots to 15 and the pile clears.</li></ul></div>
+</section>
+
+<section class="ch" data-step="offer">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Offers</div>
+  <h2>A slow offer loses the candidate you wanted</h2>
+  <p class="gist">Slow offers lose the best candidates to faster companies.</p>
+  <p>Strong candidates hold several offers. Every day between the final interview and your offer letter is a day for a competitor to move first. Here, a 14-day offer cycle knocks acceptance down sharply. Pre-approved salary bands and a same-week offer meeting fix most of it.</p>
+  <div class="row"><button class="btn show" data-do="offer">Offers take 14 days</button></div>
+  <div class="notice"><ul><li>The accept % under Offer drops.</li><li>More grey dots fall from the Offer station: candidates who said no.</li></ul></div>
+</section>
+
+<section class="ch" data-step="metrics">
+  <div class="kicker"><i style="background:var(--blue)"></i>Reporting</div>
+  <h2>The numbers you'll put in the weekly sheet</h2>
+  <p class="gist">Recruiting teams report the same few numbers every week.</p>
+  <p><b>Time to hire</b> (application to accepted offer), <dfn data-tip="Days from the job opening to an accepted offer.">time to fill</dfn> (role opened to accepted offer), <dfn data-tip="Everything spent on recruiting in a period divided by the number of hires.">cost per hire</dfn> (sourcing, tools, agency and panel time ÷ hires), <b>offer acceptance rate</b>, <dfn data-tip="The share of candidates who move from one stage to the next.">pass-through rate</dfn> per stage, and <b>source of hire</b>. A tracker with one row per candidate makes all of them one formula away:</p>
+  <div class="codebox"><div class="cap">excel</div><pre>Screen pass rate  =COUNTIFS(Stage,"&gt;=Interview")/COUNTA(Name)
+Referral hires    =COUNTIFS(Source,"Referral",Status,"Joined")
+Avg days to hire  =AVERAGEIFS(DaysToHire,Status,"Joined")</pre></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Recruiting metrics on one card</h2>
+  <dl class="cheat">
+    <div><dt>Reverse funnel</dt><dd>Applicants = hires ÷ product of stage pass rates.</dd></div>
+    <div><dt>Time to hire</dt><dd>Candidate applies → accepts. Time to fill: role opens → accepts.</dd></div>
+    <div><dt>Cost per hire</dt><dd>(Sourcing + tools + agency fees + panel time) ÷ hires.</dd></div>
+    <div><dt>Offer acceptance</dt><dd>Accepted ÷ offers made. Falls fast when offers are slow or below market.</dd></div>
+    <div><dt>Bottleneck</dt><dd>The stage with the longest queue. Fix capacity there first.</dd></div>
+    <div><dt>Source of hire</dt><dd>Joiners by channel, not applications by channel.</dd></div>
+    <div><dt>Quality of hire</dt><dd>Later signal: performance rating, retention at 90 days and one year.</dd></div>
+  </dl>
+</section>
+<footer class="end">NxtIntern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
+</article>
+</div>
+<script>
+const { C, D, clamp, lerp, ease } = Lab;
+const CH = {
+  boards: { name: "Job boards", vol: 60, screen: 0.2, iv: 0.3, accept: 0.7, cpa: 300 },
+  referral: { name: "Referrals", vol: 12, screen: 0.55, iv: 0.45, accept: 0.85, cpa: 1500 },
+  campus: { name: "Campus", vol: 35, screen: 0.35, iv: 0.3, accept: 0.8, cpa: 500 },
+};
+const OFFER_MULT = { 2: 1, 7: 0.88, 14: 0.65 };
+const PANEL_COST = 2500, SCREEN_CAP = 60;
+const st = { ch: "boards", target: 10, slots: 10, offerDays: 2, run: false, day: 0, cands: [], stats: null, best: {}, acc: 0, done: false };
+const STAGES = ["applied", "screen", "interview", "offer", "joined"];
+function reset() { st.day = 0; st.cands = []; st.done = false; st.stats = { applied: 0, screened: 0, interviews: 0, offers: 0, accepted: 0, declined: 0, cost: 0, days: [], maxIvQ: 0 }; }
+reset();
+const accept = () => CH[st.ch].accept * OFFER_MULT[st.offerDays];
+const qLen = (s) => st.cands.filter((c) => c.stage === s && !c.moving).length;
+function dayStep() {
+  if (st.done) return; const ch = CH[st.ch], S = st.stats; st.day++;
+  const wd = st.day % 7 !== 6 && st.day % 7 !== 0;
+  if (wd) { const n = Math.round(ch.vol / 5 + (Lab.rnd() - 0.5) * 2); for (let i = 0; i < n; i++) { st.cands.push({ stage: "applied", born: st.day, t: 0, moving: false, out: false }); S.applied++; S.cost += ch.cpa; } }
+  const take = (stage, cap, pass, next, cost) => { const q = st.cands.filter((c) => c.stage === stage && !c.out); for (let i = 0; i < Math.min(cap, q.length); i++) { const c = q[i]; if (cost) S.cost += cost; if (Lab.rnd() < pass) { c.stage = next; c.t = 0; c.ready = st.day; } else { c.out = true; c.t = 0; c.at = stage; } } return Math.min(cap, q.length); };
+  if (wd) { S.screened += take("applied", SCREEN_CAP / 5, ch.screen, "screen"); }
+  if (wd) { const q = st.cands.filter((c) => c.stage === "screen" && !c.out); const n = Math.min(st.slots / 5 + (Lab.rnd() < (st.slots % 5) / 5 ? 1 : 0), q.length); for (let i = 0; i < Math.floor(n); i++) { const c = q[i]; S.interviews++; S.cost += PANEL_COST; if (Lab.rnd() < ch.iv) { c.stage = "interview"; c.t = 0; c.ready = st.day + st.offerDays; S.offers++; } else { c.out = true; c.t = 0; c.at = "screen"; } } }
+  st.cands.filter((c) => c.stage === "interview" && !c.out && st.day >= c.ready).forEach((c) => { if (Lab.rnd() < accept()) { c.stage = "offer"; c.t = 0; c.ready = st.day + 3; S.accepted++; } else { c.out = true; c.t = 0; c.at = "interview"; S.declined++; } });
+  st.cands.filter((c) => c.stage === "offer" && !c.out && st.day >= c.ready).forEach((c) => { c.stage = "joined"; c.t = 0; S.days.push(st.day - c.born); });
+  // waiting too long in the interview queue: some candidates withdraw
+  st.cands.filter((c) => c.stage === "screen" && !c.out && st.day - c.ready > 14).forEach((c) => { if (Lab.rnd() < 0.08) { c.out = true; c.t = 0; c.at = "screen"; } });
+  S.maxIvQ = Math.max(S.maxIvQ, st.cands.filter((c) => c.stage === "screen" && !c.out).length);
+  st.cands = st.cands.filter((c) => !(c.out && c.t > 1.2)).slice(-600);
+  if (S.accepted >= st.target || st.day >= 140) { st.done = true; setRun(false); finish(); }
+}
+function finish() { const S = st.stats, hires = Math.min(S.accepted, st.target); if (S.accepted >= st.target) { const k = `${st.ch}-${st.slots}-${st.offerDays}`; st.best.last = { days: st.day, cph: S.cost / hires, interviews: S.interviews, acc: S.offers ? S.accepted / Math.max(1, S.accepted + S.declined) : 0 }; st.best.hired = true; if (st.day <= 42) st.best.fast = true; if (S.interviews < 40) st.best.lean = true; Lab.toast(`${st.target} hires in ${Math.ceil(st.day / 7)} weeks`); } else Lab.toast("Drive stopped at 20 weeks without filling every role"); }
+function setRun(on) { if (on && st.done) reset(); st.run = on; ui.run.el.textContent = on ? "Pause" : st.done ? "Start drive" : st.day ? "Resume" : "Start drive"; }
+const ui = Lab.controls([
+  { type: "seg", id: "ch", help: "Where applicants come from. Each has different volume and pass rates.", label: "Channel", value: "boards", options: [["boards", "job boards"], ["referral", "referrals"], ["campus", "campus"]], on: (v) => { st.ch = v; reset(); setRun(false); } },
+  { type: "range", id: "slots", help: "How many interviews the panel can do each week.", label: "Interview slots / week", min: 2, max: 20, step: 1, value: 10, on: (v) => { st.slots = v; } },
+  { type: "seg", id: "offer", help: "Days from the final interview to the offer letter.", label: "Offer takes", value: 2, options: [[2, "2 days"], [7, "1 week"], [14, "2 weeks"]], on: (v) => { st.offerDays = v; } },
+  { type: "range", id: "target", help: "How many roles you need to fill.", label: "Hires needed", min: 3, max: 20, step: 1, value: 10, on: (v) => { st.target = v; } },
+  { type: "button", id: "run", help: "Starts or pauses the hiring drive.", label: "Start drive", primary: true, on: () => setRun(!st.run) },
+  { type: "button", id: "reset", help: "Clears the drive.", label: "Reset", on: () => { reset(); setRun(false); } },
+]);
+const ro = Lab.readouts([["wk", "Week", "Weeks since the drive started."], ["hired", "Accepted", "Offers accepted so far."], ["tth", "Avg time to hire", "Average days from applying to accepting."], ["cph", "Cost per hire", "Total recruiting cost ÷ hires."], ["bn", "Bottleneck", "The station holding things up."]]);
+Lab.tick((dt) => { st.cands.forEach((c) => { c.t = Math.min(2, c.t + dt * 2.2); }); if (!st.run) return; st.acc += dt; while (st.acc > 0.22) { st.acc -= 0.22; dayStep(); } });
+const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 122, n = 5, gap = (W - 24) / n, bw = Math.min(small ? 58 : 96, gap - 10), bh = small ? 54 : 70, by = top + (small ? 26 : 40), binY = H - (small ? 30 : 52);
+  const ch = CH[st.ch], names = ["Applied", "Screen", "Interview", "Offer", "Joined"], hint = [ch.name.toLowerCase(), `pass ${Math.round(ch.screen * 100)}%`, `pass ${Math.round(ch.iv * 100)}%`, `accept ${Math.round(accept() * 100)}%`, "day 1"];
+  const need = []; let nn = st.target; need[4] = nn; need[3] = nn; nn /= accept(); need[2] = nn; nn /= ch.iv; need[1] = nn; nn /= ch.screen; need[0] = nn;
+  const X = (i) => 12 + gap * i + gap / 2;
+  const ivQ = st.cands.filter((c2) => c2.stage === "screen" && !c2.out).length, scrQ = st.cands.filter((c2) => c2.stage === "applied" && !c2.out).length;
+  const bottleneck = st.day < 5 ? "—" : ivQ > 15 ? "Interview" : scrQ > 40 ? "Screening" : st.offerDays >= 14 ? "Offer speed" : "None";
+  D.line(c, [[X(0) - bw / 2, by + bh / 2], [X(4) + bw / 2, by + bh / 2]], { stroke: "rgba(22,27,38,.25)", lw: 8 });
+  D.line(c, [[14, binY], [W - 14, binY]], { lw: 1.4 }); D.line(c, [[14, binY - 18], [14, binY]], { lw: 1.4 }); D.line(c, [[W - 14, binY - 18], [W - 14, binY]], { lw: 1.4 }); D.hatch(c, 14, binY, W - 28, 8);
+  if (!small) D.text(c, "rejected or withdrew", W - 18, binY + 18, { size: 10, font: "mono", align: "right", color: C.ink2 });
+  for (let i = 0; i < n; i++) {
+    const x = X(i), hot = (i === 2 && ivQ > 15) || (i === 1 && scrQ > 40);
+    D.box(c, x - bw / 2, by, bw, bh, { r: 8, fill: hot ? "#fff4dc" : i === 4 ? C.greenT : C.white, lw: 1.4, stroke: hot ? C.ochre : C.ink });
+    D.text(c, names[i], x, by + 14, { size: small ? 9.5 : 11.5, align: "center", weight: 600 });
+    if (!small) D.text(c, hint[i], x, by + bh - 12, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+    if (i > 0 && i < 4) D.gear(c, x, by + bh / 2 + (small ? 6 : 0), small ? 8 : 10, 8, st.run ? T * (1 + i * 0.3) : 0, { depth: 3 });
+    D.text(c, i === 0 ? `need ≈ ${Math.ceil(need[0])}` : i < 4 ? `out ≈ ${Math.ceil(need[i])}` : `goal ${st.target}`, x, by - 12, { size: small ? 9 : 10.5, font: "mono", align: "center", color: C.blue });
+  }
+  // candidate dots
+  const slot = { applied: 1, screen: 2, interview: 3, offer: 4, joined: 4 }, counts = [0, 0, 0, 0, 0], rej = [0, 0, 0, 0, 0];
+  st.cands.forEach((cd) => {
+    const i = slot[cd.stage];
+    if (cd.out) { const j = slot[cd.at], k = rej[j]++, sx = X(j), tt = clamp(cd.t / 1.2); c.globalAlpha = 1 - tt * 0.6; D.circ(c, sx + ((k % 6) - 2.5) * 6, lerp(by + bh + 6, binY - 6 - Math.floor(k / 6) * 0, ease(tt)), 2.8, { fill: C.grey, stroke: null }); c.globalAlpha = 1; return; }
+    const k = counts[i]++; const cols = small ? 4 : 6, qx = X(i) - bw / 2 + 6 + (k % cols) * (small ? 6 : 7) + 2, qy = by + bh + 12 + Math.floor(k / cols) * 7;
+    if (cd.t < 1 && i > 0) { const p = D.along([[X(i - 1), by + bh / 2], [X(i), by + bh / 2]], ease(cd.t)); D.circ(c, p[0], p[1], 3.4, { fill: C.blue, stroke: null }); }
+    else if (i === 4) { const cl = small ? 4 : 6; D.circ(c, X(4) - bw / 2 + 9 + (k % cl) * (small ? 12 : 14), by + bh / 2 + 2 + Math.floor(k / cl) * 11, 4.2, { fill: cd.stage === "joined" ? C.green : C.greenT, stroke: C.ink, lw: 1 }); }
+    else if (qy < binY - 22) D.circ(c, qx, qy, 2.8, { fill: i === 3 ? C.ochre : C.blue, stroke: null });
+  });
+  if (!small) {
+    D.text(c, `queue ${scrQ}`, X(1), by + bh + 2, { size: 9.5, font: "mono", align: "center", color: C.ink3 });
+    D.balloon(c, 1, "Queue for interview", X(2) - bw / 2 + 10, by + bh + 12, X(2) + bw * 0.1, binY - 34, "right");
+    D.gauge(c, W - 60, top - 46, 22, clamp(st.day / 70), { value: "", red: 0.6 }); D.text(c, `day ${st.day}`, W - 60, top - 46 + 34, { size: 10, font: "mono", align: "center", color: C.ink2 });
+  }
+  const S = st.stats, hires = Math.min(S.accepted, st.target), avg = S.days.length ? S.days.reduce((a, b) => a + b, 0) / S.days.length : 0;
+  Lab.explain(explainNow());
+  Lab.status(st.done ? (S.accepted >= st.target ? `Filled ${st.target} roles in ${st.day} days` : "Ran out of time") : st.run ? `${ch.name} · day ${st.day}` : "Press Start drive");
+  ro("wk", String(Math.ceil(st.day / 7))); ro("hired", `${S.accepted} of ${st.target}`, S.accepted >= st.target ? "ok" : "");
+  ro("tth", S.days.length ? `${Math.round(avg)} days` : "—"); ro("cph", hires ? inr(S.cost / hires) : "—"); ro("bn", bottleneck, bottleneck !== "None" && bottleneck !== "—" ? "hot" : "ok");
+});
+
+const STEPS = {
+  funnel: [1, "The funnel", "Each station passes a share forward; the rest drop out.", C.blue],
+  channel: [2, "Sourcing channels", "Fewer, better applicants can beat a flood of weak ones.", C.green],
+  bottleneck: [3, "Interview capacity", "Too few slots: the interview queue grows and people withdraw.", C.red],
+  offer: [4, "Offer speed", "Slow offers lose candidates to faster competitors.", C.ochre],
+  metrics: [5, "Weekly metrics", "Time to hire, cost per hire, acceptance, source of hire.", C.blue],
+};
+const drive = (o, run = true) => { Lab.reseed(21); ui.ch.set(o.ch ?? "boards"); ui.slots.set(o.slots ?? 10); ui.offer.set(o.offer ?? 2); ui.target.set(10); reset(); setRun(run); };
+function go(step, el, clicked) {
+  const map = { referral: "channel", campus: "channel", slots: "bottleneck" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "funnel") drive({}, !!clicked); if (step === "channel" || step === "referral") drive({ ch: "referral" }, step === "referral" || !!clicked); if (step === "campus") drive({ ch: "campus" });
+  if (step === "bottleneck") drive({ slots: 4 }); if (step === "slots") drive({ slots: 15 }); if (step === "offer") drive({ ch: "boards", slots: 12, offer: 14 });
+}
+function explainNow() {
+  const S = st.stats, ch = CH[st.ch], ivQ = st.cands.filter((c) => c.stage === "screen" && !c.out).length, acc = S.accepted + S.declined ? Math.round((S.accepted / (S.accepted + S.declined)) * 100) : null;
+  if (!st.day) return `Press <b>Start drive</b>. To hire ${st.target} through ${ch.name.toLowerCase()} you need about <b>${Math.ceil(st.target / (accept() * ch.iv * ch.screen))} applicants</b>, because most drop out at each station.`;
+  if (st.done) return S.accepted >= st.target ? `Filled ${st.target} roles in <b>${Math.ceil(st.day / 7)} weeks</b>, at about ₹${Math.round(S.cost / st.target).toLocaleString("en-IN")} per hire. Change one setting and run again to compare.` : "Ran out of time before filling every role. Check the Bottleneck readout and fix that station first.";
+  if (ivQ > 15) return `<b>${ivQ} candidates are waiting</b> for an interview. Only ${st.slots} slots open each week, so this is the bottleneck, and some will give up.`;
+  if (st.offerDays >= 14 && S.declined) return `Offers take two weeks, so strong candidates accept other jobs first. Acceptance is <b>${acc}%</b> so far.`;
+  return `Week ${Math.ceil(st.day / 7)}: ${S.applied} applied, ${S.interviews} interviewed, <b>${S.accepted} of ${st.target}</b> accepted. Grey dots in the tray were rejected or withdrew.`;
+}
+Lab.follow(go);
+Lab.experiments("hiring", [
+  { id: "hire", text: "Fill every role", hint: "Start a drive with any settings and let it finish.", test: () => !!st.best.hired },
+  { id: "fast", text: "Fill 10 roles in six weeks or less", hint: "More interview slots, fast offers, a good channel.", test: () => !!st.best.fast && st.target >= 10 },
+  { id: "jam", text: "Create an interview bottleneck", hint: "Job boards with 4 slots a week.", test: () => st.stats.maxIvQ > 20 },
+  { id: "lose", text: "Watch slow offers drag acceptance below 65%", hint: "Offers take 2 weeks.", test: () => { const S = st.stats; return S.accepted + S.declined >= 8 && S.accepted / (S.accepted + S.declined) < 0.65; } },
+  { id: "lean", text: "Hire 10 with fewer than 40 interviews", hint: "Referrals pass more candidates per interview.", test: () => !!st.best.lean },
+]);
+Lab.drill([
+  ["A manager needs 10 engineers in two months. How do you plan it?", "Work backwards: hires ÷ acceptance ÷ interview pass ÷ screen pass gives applicants needed, then divide interviews by available panel slots per week to check the timeline. Agree the job description, panel and salary band up front, and track the funnel weekly."],
+  ["How do you calculate cost per hire?", "Total recruiting cost for the period (job ads, tools, agency fees, referral bonuses, recruiter and panel time, events) divided by the number of hires in that period. Report it by channel to see where money is well spent."],
+  ["Time to hire vs time to fill?", "Time to hire runs from when the candidate entered the pipeline to acceptance, measuring your process speed. Time to fill runs from when the role was opened, so it includes sourcing time and approvals."],
+  ["Offer acceptance has dropped from 85% to 60%. What do you check?", "Time from final interview to offer, the offer against market pay, candidate feedback on the process, competing offers, and whether it's concentrated in one team, role or channel. Exit reasons from declined offers tell you which."],
+  ["Which sourcing channel is best?", "The one that produces joiners who perform and stay, at a reasonable cost per hire and time. Referrals often convert best, but you also need diverse sources, so compare pass-through rates and quality of hire by channel, not application volume."],
+  ["How would you speed up hiring without lowering the bar?", "Fix the bottleneck: add trained interviewers or a structured first round, schedule panels in blocks, give a clear scorecard so decisions happen the same day, and pre-approve salary bands so offers go out within 48 hours."],
+]);
+Lab.now(...STEPS.funnel);
+</script>
+</body>
+</html>

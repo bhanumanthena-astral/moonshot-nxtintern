@@ -1,0 +1,193 @@
+<!--
+file: lab-gratuity-valuation
+theme: navy
+title: Valuing a gratuity promise: the actuarial balance
+description: Project an employee's gratuity, discount it back on a conveyor, apply attrition and the projected unit credit method, then weigh the obligation against plan assets. Discount rate, salary growth and attrition sensitivities included. For actuarial and finance internships.
+fig: Fig. 10 · Actuarial valuation
+figtitle: The <em>obligation</em> balance
+alt: Interactive drawing of a future benefit shrinking along a discounting conveyor and a balance weighing the obligation against plan assets
+tag: Actuarial and finance rounds · Employee benefits · 18 min
+h1: What is a gratuity promise <em>worth</em> today?
+lede: An employer promises a lump sum when people leave, years from now. Actuarial analysts put a value on that promise today, and every interview tests whether you understand why the number moves. Turn the dials and watch the balance tip.
+-->
+<section class="ch" data-step="formula">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>The gratuity formula</h2>
+  <p class="gist">Gratuity is 15 days' pay for every year worked, paid when someone leaves after five or more years.</p>
+  <p>Under India's Payment of Gratuity Act, an employee who leaves after at least five years of continuous service gets a lump sum (the Act also sets a maximum amount, which we leave out here):</p>
+  <div class="codebox"><div class="cap">gratuity</div><pre>gratuity = 15/26 × last drawn monthly salary × completed years of service</pre></div>
+  <p>Salary here means basic pay plus <dfn data-tip="An allowance some employers add to basic pay to offset inflation.">dearness allowance</dfn>. 15/26 is fifteen days' wages, with a month counted as 26 working days. Our example employee earns ₹50,000 a month and has 6 years of service, so leaving today would pay 15/26 × 50,000 × 6 ≈ ₹1.73 lakh.</p>
+  <div class="row"><button class="btn show" data-do="formula">Show today's gratuity</button></div>
+  <div class="notice"><ul><li>The first readout, If they left today, shows the formula's answer right now.</li><li>Drag Service so far below 5 and it drops to nil.</li></ul></div>
+</section>
+
+<section class="ch" data-step="project">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Projection</div>
+  <h2>Project the salary to the day they leave</h2>
+  <p class="gist">The payout uses the salary on the day they leave, which will be much higher than today's.</p>
+  <p>The company won't pay today's salary; it will pay the salary at exit. With 8% salary growth over 20 years, ₹50,000 becomes about ₹2.3 lakh a month, and service grows to 26 years, so the projected benefit at retirement is roughly ₹35 lakh. That's the tall block at the far end of the conveyor.</p>
+  <div class="row"><button class="btn show" data-do="project">Salary growth 8%</button></div>
+  <div class="notice"><ul><li>The dashed box at the far end of the conveyor is the projected benefit at retirement.</li><li>Raise salary growth and that box gets taller.</li></ul></div>
+</section>
+
+<section class="ch" data-step="discount">
+  <div class="kicker"><i style="background:var(--red)"></i>Discounting</div>
+  <h2>Ride it back to today</h2>
+  <p class="gist">Money paid in the future is worth less today, so we shrink it back to today's value.</p>
+  <p>Money paid in 20 years is worth less now. Each year on the conveyor, the block is divided by <code>(1 + discount rate)</code>. Under Ind AS 19, the discount rate comes from market yields on government bonds at the valuation date, with a term matching the expected payments. Raise it and the obligation falls; lower it and it rises. This is the single most watched assumption.</p>
+  <div class="row"><button class="btn show" data-do="discount">Discount rate 7%</button><button class="btn show" data-do="sens">Run a ±1% sensitivity</button></div>
+  <div class="notice"><ul><li>The block shrinks as it rides back to today.</li><li>Raise the discount rate: the block shrinks faster and the obligation falls.</li></ul></div>
+</section>
+
+<section class="ch" data-step="attrition">
+  <div class="kicker"><i style="background:var(--green)"></i>Decrements</div>
+  <h2>Not everyone stays to retirement</h2>
+  <p class="gist">Many people leave early, so each possible exit year is weighted by how likely it is.</p>
+  <p>Each year some employees leave (the <dfn data-tip="An employee leaving the company before retirement, for any reason.">withdrawal</dfn> or attrition rate). The bars show the expected value of the payout by exit year: early leavers get smaller amounts, and anyone leaving before five years gets nothing (hatched bars). At 10% a year, only about 14 in 100 reach retirement. Higher attrition usually lowers a gratuity obligation. A full valuation also applies a mortality table.</p>
+  <div class="row"><button class="btn show" data-do="attrition">Attrition 20%</button></div>
+  <div class="notice"><ul><li>Blue bars show the expected value for each exit year; hatched bars (under five years) pay nothing.</li><li>The row of people shows how many in 100 reach retirement.</li></ul></div>
+</section>
+
+<section class="ch" data-step="puc">
+  <div class="kicker"><i style="background:var(--blue)"></i>The obligation</div>
+  <h2>Projected unit credit: count only service so far</h2>
+  <p class="gist">The obligation counts only the part already earned, then compares it with the money set aside.</p>
+  <p>The <dfn data-tip="DBO: today&#x27;s value of the benefits employees have already earned.">defined benefit obligation</dfn> (DBO) is the present value of the part of each projected benefit already earned: service to date divided by total service at exit. That's the <dfn data-tip="Each year of service earns one unit of the final benefit; value the units earned so far.">projected unit credit</dfn> method required by Ind AS 19. Next year's extra slice is the <dfn data-tip="Today&#x27;s value of the extra benefit earned by one more year of work.">current service cost</dfn>.</p>
+  <p>The balance weighs the DBO against <dfn data-tip="Money set aside in a fund, often with an insurer, to pay the benefits.">plan assets</dfn> (money set aside, often with an insurer). The difference is the <dfn data-tip="Plan assets minus the obligation. Negative means a shortfall.">funded status</dfn> that appears on the balance sheet. When assumptions change at the next valuation, the jump in DBO is an <dfn data-tip="The change in the obligation caused by changing assumptions or by reality differing from them.">actuarial gain or loss</dfn>, shown in other comprehensive income.</p>
+  <div class="row"><button class="btn show" data-do="fund">Set plan assets to the DBO</button></div>
+  <div class="notice"><ul><li>The balance tips towards the heavier side.</li><li>Funded status turns green once plan assets cover the obligation.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Gratuity valuation on one card</h2>
+  <dl class="cheat">
+    <div><dt>Benefit</dt><dd>15/26 × monthly basic + DA × completed years; vests after 5 years (except death or disablement).</dd></div>
+    <div><dt>Projection</dt><dd>Salary at exit = current × (1 + g)ᵗ.</dd></div>
+    <div><dt>Discount</dt><dd>PV = benefit ÷ (1 + r)ᵗ. Ind AS 19: government bond yields matching the duration.</dd></div>
+    <div><dt>PUC</dt><dd>DBO = Σ P(exit at t) × benefit × (service now ÷ service at exit) × vᵗ.</dd></div>
+    <div><dt>Service cost</dt><dd>PV of benefit earned in the coming year.</dd></div>
+    <div><dt>Interest cost</dt><dd>Opening DBO × discount rate (unwinding of the discount).</dd></div>
+    <div><dt>Sensitivity</dt><dd>r up → DBO down. g up → DBO up. Attrition up → usually down for gratuity.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const SAL = 50000;
+const st = { r: 7, g: 8, q: 10, s0: 6, R: 20, assets: 0, sens: null, rose: false, funded: false, todayShown: false, lastDBO: null, lastR: 7, dropSeen: false };
+const L = (x) => (x >= 1e7 ? `₹${(x / 1e7).toFixed(2)} cr` : `₹${(x / 1e5).toFixed(2)} lakh`);
+function value(o = {}) {
+  const r = (o.r ?? st.r) / 100, g = (o.g ?? st.g) / 100, q = (o.q ?? st.q) / 100, s0 = o.s0 ?? st.s0, R = o.R ?? st.R;
+  let dbo = 0, sc = 0; const bars = [];
+  for (let t = 1; t <= R; t++) {
+    const p = t < R ? Math.pow(1 - q, t - 1) * q : Math.pow(1 - q, R - 1), n = s0 + t, sal = SAL * Math.pow(1 + g, t), ben = n >= 5 ? (15 / 26) * sal * Math.floor(n) : 0, v = Math.pow(1 + r, -t);
+    const pv = p * ben * (s0 / n) * v; dbo += pv; sc += p * ben * (1 / n) * v; bars.push({ t, pv, vest: n >= 5, p });
+  }
+  const benR = (15 / 26) * SAL * Math.pow(1 + g, R) * (s0 + R), pvR = benR * Math.pow(1 + r, -R), stay = Math.pow(1 - q, R - 1), today = st.s0 >= 5 ? (15 / 26) * SAL * st.s0 : 0;
+  return { dbo, sc, bars, benR, pvR, stay, today };
+}
+const ui = Lab.controls([
+  { type: "range", id: "r", help: "Interest rate used to bring future payments back to today.", label: "Discount rate", min: 5, max: 9, step: 0.25, value: 7, fmt: (v) => `${v.toFixed(2)}%`, on: (v) => { const before = value().dbo; st.r = v; if (v > st.lastR && value().dbo < before) st.dropSeen = true; st.lastR = v; } },
+  { type: "range", id: "g", help: "How fast salary is expected to rise each year.", label: "Salary growth", min: 3, max: 12, step: 0.5, value: 8, fmt: (v) => `${v}%`, on: (v) => { st.g = v; } },
+  { type: "range", id: "q", help: "Share of employees expected to leave each year.", label: "Attrition", min: 0, max: 25, step: 1, value: 10, fmt: (v) => `${v}% a year`, on: (v) => { st.q = v; } },
+  { type: "range", id: "s0", help: "Years the employee has already worked.", label: "Service so far", min: 1, max: 20, step: 1, value: 6, fmt: (v) => `${v} yrs`, on: (v) => { st.s0 = v; } },
+  { type: "range", id: "R", help: "Years until they would retire.", label: "Years to retire", min: 5, max: 35, step: 1, value: 20, fmt: (v) => `${v} yrs`, on: (v) => { st.R = v; } },
+  { type: "range", id: "assets", help: "Money already set aside to pay gratuity.", label: "Plan assets", min: 0, max: 20, step: 0.25, value: 0, fmt: (v) => `₹${v.toFixed(2)} lakh`, on: (v) => { st.assets = v * 1e5; } },
+  { type: "button", id: "sens", help: "Recalculates the DBO with each assumption 1% higher and lower.", label: "±1% sensitivity", on: () => sens() },
+]);
+function sens() { const base = value().dbo; st.sens = { base, rUp: value({ r: st.r + 1 }).dbo, rDn: value({ r: st.r - 1 }).dbo, gUp: value({ g: st.g + 1 }).dbo, gDn: value({ g: st.g - 1 }).dbo, t: 0 }; }
+const ro = Lab.readouts([["today", "If they left today", "The formula with today's salary and service."], ["benR", "Benefit at retirement", "Projected payout if they stay to retirement."], ["dbo", "Obligation (DBO)", "Present value of the benefit earned so far."], ["sc", "Service cost, next year", "Extra benefit earned by one more year of work, in today's money."], ["fs", "Funded status", "Plan assets minus the obligation."]]);
+let tilt = 0;
+Lab.tick((dt) => { if (st.sens) st.sens.t += dt; });
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 104, V = value(), f = small ? 9.5 : 11, vs = clamp((H - top) / 400, 0.72, 1);
+  // conveyor
+  const x0 = small ? 30 : 46, x1 = W - (small ? 30 : 46), cy = top + (small ? 50 : 90 * vs), belt = 14, Xt = (t) => lerp(x0, x1, t / st.R);
+  D.box(c, x0 - 12, cy, x1 - x0 + 24, belt, { r: 7, fill: C.fill2, lw: 1.3 });
+  for (let k = 0; k < 40; k++) { const xx = x0 + (((k * 24 - T * 30) % (x1 - x0)) + (x1 - x0)) % (x1 - x0); D.line(c, [[xx, cy + 3], [xx - 6, cy + belt - 3]], { stroke: "rgba(22,27,38,.25)", lw: 1 }); }
+  D.gear(c, x0 - 4, cy + belt / 2, 9, 8, -T * 2, { depth: 3 }); D.gear(c, x1 + 4, cy + belt / 2, 9, 8, -T * 2, { depth: 3 });
+  const step = small ? 5 : st.R > 20 ? 5 : st.R > 10 ? 2 : 1; for (let t = 0; t <= st.R; t += step) D.text(c, t === 0 ? "today" : `yr ${t}`, Xt(t), cy + belt + 12, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+  const maxH = small ? 46 : 74 * vs, scale = maxH / Math.max(V.benR, 1), ph = (T * 0.18) % 1.25, u = clamp(ph / 1.0), tt = st.R * (1 - ease(u)), amt = V.benR * Math.pow(1 + st.r / 100, -(st.R - tt)), hh = Math.max(4, amt * scale), bx = Xt(tt);
+  D.box(c, Xt(st.R) - 16, cy - V.benR * scale, 32, V.benR * scale, { r: 3, fill: null, stroke: "rgba(22,27,38,.25)", dash: [3, 3] });
+  D.box(c, bx - 16, cy - hh, 32, hh, { r: 3, fill: C.ochreT, stroke: C.ochre, lw: 1.4 }); D.hatch(c, bx - 16, cy - hh, 32, Math.min(hh, 10), 5, "rgba(214,138,18,.5)");
+  D.text(c, L(amt), bx, cy - hh - 10, { size: f, font: "mono", align: "center", weight: 600 });
+  if (!small) { D.text(c, `÷ (1 + ${st.r.toFixed(2)}%) per year`, (x0 + x1) / 2, cy + belt + 30, { size: 10.5, font: "mono", align: "center", color: C.red }); D.balloon(c, 1, "Projected benefit", Xt(st.R) + 14, cy - V.benR * scale + 6, Xt(st.R) - 60, cy - V.benR * scale - 18, "left"); }
+  // balance
+  const bcx = small ? W * 0.5 : W * 0.3, bcy = cy + (small ? 74 : 138 * vs), arm = small ? 84 : 110, wDBO = V.dbo, diff = (wDBO - st.assets) / Math.max(wDBO, st.assets, 1);
+  tilt = lerp(tilt, clamp(diff, -1, 1) * 0.22, 0.08);
+  D.path(c, [[bcx, bcy], [bcx - 18, bcy + (small ? 56 : 80)], [bcx + 18, bcy + (small ? 56 : 80)]]); c.closePath(); c.fillStyle = C.fill2; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+  const lx = bcx - Math.cos(tilt) * arm, ly = bcy + Math.sin(tilt) * arm, rx = bcx + Math.cos(tilt) * arm, ry = bcy - Math.sin(tilt) * arm;
+  D.line(c, [[lx, ly], [rx, ry]], { lw: 3 }); D.circ(c, bcx, bcy, 4.5, { fill: C.paper });
+  const pan = (x, y, val, col, label) => { const ph2 = small ? 30 : 44; D.line(c, [[x, y], [x - 22, y + ph2]], { lw: 1 }); D.line(c, [[x, y], [x + 22, y + ph2]], { lw: 1 }); D.path(c, [[x - 30, y + ph2], [x + 30, y + ph2], [x + 22, y + ph2 + 8], [x - 22, y + ph2 + 8]]); c.closePath(); c.fillStyle = C.white; c.fill(); c.stroke(); const coins = Math.min(8, Math.round(val / Math.max(wDBO, st.assets, 1) * 8)); for (let k = 0; k < coins; k++) D.box(c, x - 14, y + ph2 - 5 - k * 4, 28, 4, { r: 2, fill: col, stroke: C.ink, lw: 0.8 }); D.text(c, label, x, y + ph2 + 22, { size: f - 0.5, align: "center", weight: 600 }); if (!small) D.text(c, L(val), x, y + ph2 + 37, { size: f - 0.5, font: "mono", align: "center", color: C.ink2 }); };
+  pan(lx, ly, wDBO, C.red, "Obligation"); pan(rx, ry, st.assets, C.green, "Plan assets");
+  // exit-year bars
+  if (!small) {
+    const gx = W * 0.56, gw = W - gx - 24, gy = bcy - 18, gh = 104 * vs, mx = Math.max(...V.bars.map((b) => b.pv), 1), bw2 = gw / V.bars.length;
+    D.text(c, "expected PV of payout, by exit year", gx, gy - 10, { size: 10, font: "mono", color: C.ink2 });
+    D.line(c, [[gx, gy], [gx, gy + gh], [gx + gw, gy + gh]], { lw: 1 });
+    V.bars.forEach((b, i) => { const h = (b.pv / mx) * (gh - 6), x = gx + i * bw2 + 1; if (b.vest) D.box(c, x, gy + gh - h, Math.max(1, bw2 - 2), h, { r: 1, fill: i === V.bars.length - 1 ? C.ochre : C.blue, stroke: null }); else { D.box(c, x, gy + gh - 10, Math.max(1, bw2 - 2), 10, { r: 1, fill: C.fill2, stroke: null }); D.hatch(c, x, gy + gh - 10, Math.max(2, bw2 - 2), 10, 3, "rgba(22,27,38,.4)"); } });
+    D.text(c, "retire", gx + gw - 2, gy + gh + 12, { size: 9.5, font: "mono", align: "right", color: C.ochre });
+    // people row
+    const py = gy + gh + 34 * vs, nP = 20, stay = Math.round(V.stay * nP); D.text(c, `${Math.round(V.stay * 100)} in 100 reach retirement`, gx, py - 14, { size: 10.5, font: "mono", color: C.ink2 });
+    for (let k = 0; k < nP; k++) { const x = gx + 6 + k * (gw / nP), on = k < stay; D.circ(c, x, py, 3.6, { fill: on ? C.ink : C.white, stroke: on ? null : C.ink3, lw: 1 }); c.beginPath(); c.arc(x, py + 10, 5.5, Math.PI, 0); c.lineWidth = 1.2; c.strokeStyle = on ? C.ink : C.ink3; c.stroke(); }
+    if (st.sens && st.sens.t > 0.1 && gy - (cy + belt + 64) > 40) { const s = st.sens, sy = cy + belt + 64; const pct = (x) => `${x >= s.base ? "+" : ""}${(((x - s.base) / s.base) * 100).toFixed(1)}%`; D.text(c, "DBO sensitivity", gx, sy - 16, { size: 10, font: "mono", color: C.ink2 }); D.text(c, `r +1%: ${pct(s.rUp)}   r −1%: ${pct(s.rDn)}`, gx, sy, { size: 10.5, font: "mono", color: C.ink }); D.text(c, `g +1%: ${pct(s.gUp)}   g −1%: ${pct(s.gDn)}`, gx, sy + 18, { size: 10.5, font: "mono", color: C.ink }); }
+  }
+  const fs = st.assets - V.dbo; if (st.assets >= V.dbo && st.assets > 0) st.funded = true;
+  Lab.explain(explainNow());
+  Lab.status(`DBO ${L(V.dbo)} at r ${st.r.toFixed(2)}%`);
+  ro("today", V.today ? L(V.today) : "nil (under 5 yrs)", V.today ? "" : "hot"); ro("benR", L(V.benR)); ro("dbo", L(V.dbo), "on"); ro("sc", L(V.sc)); ro("fs", `${fs >= 0 ? "+" : "−"}${L(Math.abs(fs))}`, fs >= 0 ? "ok" : "hot");
+});
+
+const STEPS = {
+  formula: [1, "The formula", "15/26 × monthly salary × completed years, after 5 years' service.", C.blue],
+  project: [2, "Projection", "Grow the salary to the exit year; service grows too.", C.ochre],
+  discount: [3, "Discounting", "Divide by (1 + r) for every year back to today.", C.red],
+  attrition: [4, "Attrition", "Weight each exit year by its probability; under 5 years pays nil.", C.green],
+  puc: [5, "PUC and funding", "Count service to date only, then weigh it against plan assets.", C.blue],
+};
+const base = () => { ui.r.set(7); ui.g.set(8); ui.q.set(10); ui.s0.set(6); ui.R.set(20); };
+function go(step) {
+  const map = { sens: "discount", fund: "puc" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "formula") { base(); st.todayShown = true; } if (step === "project") { base(); ui.g.set(8); } if (step === "discount") { ui.r.set(7); }
+  if (step === "sens") sens(); if (step === "attrition") ui.q.set(20); if (step === "puc") ui.q.set(10);
+  if (step === "fund") ui.assets.set(Math.round((value().dbo / 1e5) * 4) / 4);
+}
+function explainNow() {
+  const V = value(), fs = st.assets - V.dbo;
+  if (st.sens && st.sens.t < 6) { const s = st.sens, pc = (x) => `${x >= s.base ? "+" : ""}${(((x - s.base) / s.base) * 100).toFixed(1)}%`; return `Sensitivity: 1% more on the discount rate changes the obligation by <b>${pc(s.rUp)}</b>; 1% more salary growth changes it by <b>${pc(s.gUp)}</b>. That's why these two assumptions get the most scrutiny.`; }
+  if (st.s0 < 5) return `With ${st.s0} year${st.s0 > 1 ? "s" : ""} of service, leaving today pays <b>nothing</b>: gratuity needs five years. The company still values the promise, because the employee may stay.`;
+  if (st.assets > 0) return fs >= 0 ? `Plan assets of ${L(st.assets)} cover the obligation of ${L(V.dbo)}: the plan is <b>fully funded</b>, with ${L(fs)} to spare.` : `Plan assets cover ${Math.round((st.assets / V.dbo) * 100)}% of the obligation. The gap of <b>${L(-fs)}</b> shows on the balance sheet as a liability.`;
+  return `If they stay to retirement they'd get about <b>${L(V.benR)}</b>. Discounted back ${st.R} years at ${st.r.toFixed(2)}%, that's ${L(V.pvR)} today. Weighted by the chance of staying and counting only service so far, the obligation is <b>${L(V.dbo)}</b>.`;
+}
+Lab.follow(go);
+Lab.experiments("grat", [
+  { id: "today", text: "Find the gratuity for someone leaving today after 7 years", hint: "Service so far: 7 years. Read 'If they left today'.", test: () => st.s0 === 7 },
+  { id: "rate", text: "Raise the discount rate and watch the DBO fall", hint: "Drag the discount rate up.", test: () => st.dropSeen },
+  { id: "vest", text: "Find an employee with no gratuity if they left now", hint: "Service so far under 5 years.", test: () => st.s0 < 5 },
+  { id: "fund", text: "Fully fund the obligation", hint: "Raise plan assets until the balance tips your way.", test: () => st.funded },
+  { id: "sens", text: "Run a ±1% sensitivity analysis", hint: "Press ±1% sensitivity.", test: () => !!st.sens },
+]);
+Lab.drill([
+  ["Explain the projected unit credit method.", "Each year of service earns a unit of benefit. Project the benefit to each possible exit date using salary growth, weight it by the probability of exiting then, attribute the part earned by service to date, and discount it to today. The sum is the defined benefit obligation."],
+  ["What happens to the DBO if the discount rate rises by 1%?", "It falls, because future payments are discounted more heavily. The effect is bigger for longer-duration obligations: duration roughly tells you the percentage change for a 1% move."],
+  ["Why does higher attrition usually reduce a gratuity obligation?", "More people leave earlier, on lower salaries and with fewer years, and those under five years get nothing. Fewer reach retirement with the largest benefits, so the expected present value falls."],
+  ["Which discount rate does Ind AS 19 require?", "Market yields at the reporting date on government bonds, with currency and term consistent with the expected benefit payments."],
+  ["What are actuarial gains and losses, and where do they go?", "Changes in the DBO from changes in assumptions or from experience differing from assumptions (for example salaries rising faster than expected). Under Ind AS 19, remeasurements go to other comprehensive income, not profit or loss."],
+  ["What's the difference between service cost and interest cost?", "Current service cost is the value of benefit earned by service in the year. Interest cost is the unwinding of the discount: the opening obligation grows because payments are a year closer."],
+]);
+Lab.now(...STEPS.formula);

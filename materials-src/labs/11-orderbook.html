@@ -1,0 +1,212 @@
+<!--
+file: lab-order-book
+theme: gold
+title: Inside an exchange: the limit order book
+description: Place limit and market orders on a live price ladder. See price-time priority, the bid-ask spread, slippage when a big order walks the book, and the data structures a matching engine uses. For trading, exchange, fintech and SRE interviews.
+fig: Fig. 11 · Market structure
+figtitle: The <em>matching</em> ladder
+alt: Interactive price ladder with bid and ask orders queued at each price, market orders consuming liquidity
+tag: Trading and exchange rounds · Market microstructure · 15 min
+h1: How an exchange <em>matches</em> orders
+lede: Exchanges, banks and trading firms all ask the same opener: what happens when you press Buy? The ladder on the right is a limit order book. Every block is a resting order. Send orders into it and watch the matching engine at work.
+-->
+<section class="ch" data-step="book">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Bids below, asks above, the spread between</h2>
+  <p class="gist">An order book lists who wants to buy and sell, and at what price.</p>
+  <p>Every price level holds a queue of <dfn data-tip="Orders to buy or sell at a set price or better. If they can&#x27;t trade now, they wait in the book.">limit orders</dfn>: offers to buy (bids, green, on the left) or sell (asks, red, on the right) at that price or better. The highest bid and lowest ask are the <b>top of the book</b>; the gap between them is the <dfn data-tip="The gap between the highest buy price and the lowest sell price.">spread</dfn>. A tight spread and plenty of size near the top mean a <dfn data-tip="Easy to trade quickly without moving the price much.">liquid</dfn> market.</p>
+  <div class="row"><button class="btn show" data-do="book">Fresh book</button></div>
+  <div class="notice"><ul><li>Green blocks on the left are buyers; red blocks on the right are sellers. Block width is size.</li><li>The yellow band marks the spread between the best bid and the best ask.</li></ul></div>
+</section>
+
+<section class="ch" data-step="priority">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Priority</div>
+  <h2>Price first, then time</h2>
+  <p class="gist">Better price goes first. At the same price, whoever came first goes first.</p>
+  <p>Orders are matched by <dfn data-tip="Match better prices first; at the same price, the earliest order first.">price-time priority</dfn>: better prices first, and at the same price, whoever arrived first. Place a limit buy at the best bid and you join the <i>back</i> of that queue (your gold block). Turn on traffic: as sellers hit the bid and others cancel, you move forward until you're filled. This is why trading firms spend fortunes on <dfn data-tip="The delay between deciding to act and the exchange receiving your message.">latency</dfn>: being microseconds earlier means being ahead in the queue.</p>
+  <div class="row"><button class="btn show" data-do="join">Join the best bid with 300</button></div>
+  <div class="notice"><ul><li>Your gold block joins the back of the queue at the best bid.</li><li>The Your order readout counts the shares ahead of you, and it falls as traffic flows.</li></ul></div>
+</section>
+
+<section class="ch" data-step="market">
+  <div class="kicker"><i style="background:var(--red)"></i>Market orders</div>
+  <h2>A big market order walks the book</h2>
+  <p class="gist">A big buy-now order eats through several prices and pays more on average.</p>
+  <p>A <dfn data-tip="Buy or sell immediately at whatever prices are available.">market order</dfn> takes whatever is available, best price first. If it's bigger than the size at the top, it keeps eating into worse prices. The difference between your average fill price and the best price when you started is <dfn data-tip="How much worse your average price is than the best price when you placed the order.">slippage</dfn> (part of the cost known as market impact). Big investors split orders into small pieces over time to avoid it.</p>
+  <div class="row"><button class="btn show" data-do="market">Market buy 1,500</button></div>
+  <div class="notice"><ul><li>Ask blocks vanish from the bottom up: cheapest first.</li><li>Your average price and slippage appear at the bottom left.</li></ul></div>
+</section>
+
+<section class="ch" data-step="thin">
+  <div class="kicker"><i style="background:var(--red)"></i>Liquidity</div>
+  <h2>In a thin market the same order costs much more</h2>
+  <p class="gist">When few orders are waiting, the same trade moves the price much more.</p>
+  <p>Switch to a thin book and send the same order: the queues are short, the price moves several ticks, and the spread blows out afterwards. <dfn data-tip="Firms that keep both buy and sell orders in the book and earn the spread.">Market makers</dfn> earn the spread by quoting both sides and refilling the book; when they step back (during news, or a crash), liquidity vanishes fast.</p>
+  <div class="row"><button class="btn show" data-do="thin">Thin book, market buy 1,500</button></div>
+  <div class="notice"><ul><li>The same 1,500 shares empties several price levels.</li><li>Afterwards the spread is much wider: the market is less liquid.</li></ul></div>
+</section>
+
+<section class="ch" data-step="engine">
+  <div class="kicker"><i style="background:var(--blue)"></i>Under the hood</div>
+  <h2>The data structures inside a matching engine</h2>
+  <p class="gist">A matching engine is a list of sorted prices, each holding a first-come-first-served queue.</p>
+  <p>Each side is a sorted map from price to a <dfn data-tip="First in, first out: the order that arrived first is served first.">FIFO queue</dfn> of orders. A hash map from order id to its node makes cancels O(1). Matching pops from the front of the best level; adding goes to the back. Real engines keep everything in memory on one thread per instrument, so they're deterministic and fast.</p>
+  <div class="codebox"><div class="cap">matching a buy, simplified</div><pre>def match_buy(qty, limit):
+    while qty and asks and asks.best() &lt;= limit:
+        level = asks[asks.best()]          # FIFO queue
+        o = level[0]
+        fill = min(qty, o.qty)
+        trade(o, fill); qty -= fill; o.qty -= fill
+        if o.qty == 0: level.popleft(); del by_id[o.id]
+        if not level: del asks[asks.best()]
+    if qty: bids.add(limit, qty)           # rest the remainder</pre></div>
+  <div class="notice"><ul><li>With traffic on, watch orders join the back of a level and leave from the front.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Market microstructure on one card</h2>
+  <dl class="cheat">
+    <div><dt>Limit order</dt><dd>Buy or sell at a price or better. Rests if it can't match: adds liquidity (maker).</dd></div>
+    <div><dt>Market order</dt><dd>Executes now at the best available prices: takes liquidity (taker).</dd></div>
+    <div><dt>Spread</dt><dd>Best ask − best bid. Mid price = their average.</dd></div>
+    <div><dt>Priority</dt><dd>Price, then time. Changing an order's size up or its price usually loses its place.</dd></div>
+    <div><dt>Slippage</dt><dd>Average fill price − price when you decided. Grows with size and thin books.</dd></div>
+    <div><dt>Engine</dt><dd>Sorted price levels, FIFO queue per level, id → order hash map for O(1) cancel.</dd></div>
+    <div><dt>Clearing</dt><dd>After a trade, a clearing house becomes buyer to every seller and seller to every buyer, and settles.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const TICK = 0.05, LO = 1993, HI = 2008; // prices in ticks: 1993 = 99.65 … 2008 = 100.40
+const px = (t) => (t * TICK).toFixed(2);
+let id = 1;
+const st = { bids: new Map(), asks: new Map(), side: "buy", size: 1500, limit: 1999, flow: false, depth: "deep", fx: [], last: null, lastFill: null, my: null, ahead0: 0, acc: 0, seen: {} };
+function seed() {
+  st.bids.clear(); st.asks.clear(); st.fx = []; st.my = null; st.last = null; st.lastFill = null; Lab.reseed(st.depth === "deep" ? 3 : 9);
+  const k = st.depth === "deep" ? 1 : 0.25;
+  for (let p = LO - 6; p <= 1999; p++) st.bids.set(p, mkLevel(1999 - p, k));
+  for (let p = 2001; p <= HI + 6; p++) st.asks.set(p, mkLevel(p - 2001, k));
+}
+function mkLevel(d, k) { const n = 1 + Math.floor(Lab.rnd() * 3); return Array.from({ length: n }, () => ({ id: id++, q: Math.round(((60 + Lab.rnd() * 220) * (1 + d * 0.35) * k) / 10) * 10 || 10 })); }
+const best = (m, dir) => { const ks = [...m.keys()].filter((p) => m.get(p).length); return ks.length ? (dir > 0 ? Math.max(...ks) : Math.min(...ks)) : null; };
+const bb = () => best(st.bids, 1), ba = () => best(st.asks, -1);
+const aheadOf = () => { if (!st.my) return 0; const lv = (st.my.side === "buy" ? st.bids : st.asks).get(st.my.p) || []; let a = 0; for (const o of lv) { if (o.id === st.my.id) return a; a += o.q; } return 0; };
+function execMarket(side, qty, limit = null, mine = true) {
+  const book = side === "buy" ? st.asks : st.bids, start = side === "buy" ? ba() : bb(); let left = qty, cost = 0, filled = 0;
+  while (left > 0) {
+    let p = side === "buy" ? best(book, -1) : best(book, 1);
+    if (p === null) { p = side === "buy" ? (start ?? 2001) + 12 : (start ?? 1999) - 12; book.set(p, [{ id: id++, q: 2000 }]); }
+    if (limit !== null && (side === "buy" ? p > limit : p < limit)) break;
+    const lv = book.get(p), o = lv[0], f = Math.min(left, o.q);
+    o.q -= f; left -= f; cost += f * p; filled += f;
+    st.fx.push({ p, side: side === "buy" ? "ask" : "bid", q: f, t: 0, mine, k: st.fx.length });
+    if (st.my && o.id === st.my.id) { st.my.filled += f; if (o.q === 0) { Lab.toast(`Your ${st.my.side} order filled at ${px(p)}`); st.seen.filled = true; st.my = null; } }
+    if (o.q === 0) lv.shift();
+    st.last = p;
+  }
+  if (mine && filled) { const avg = cost / filled; st.lastFill = { side, qty: filled, avg, start, slip: side === "buy" ? avg - start : start - avg }; if (st.lastFill.slip * TICK > 0.1) st.seen.slip = true; }
+  return left;
+}
+function placeLimit(side, qty, p) {
+  const cross = side === "buy" ? ba() !== null && p >= ba() : bb() !== null && p <= bb();
+  let left = qty; if (cross) { left = execMarket(side, qty, p); st.seen.cross = true; }
+  if (left > 0) { const book = side === "buy" ? st.bids : st.asks; if (!book.has(p)) book.set(p, []); const o = { id: id++, q: left, mine: true }; book.get(p).push(o); st.my = { id: o.id, side, p, filled: 0 }; st.ahead0 = aheadOf(); }
+}
+function flowEvent() {
+  const r = Lab.rnd(), side = Lab.rnd() < 0.5 ? "buy" : "sell";
+  if (r < 0.42) { const top = side === "buy" ? bb() ?? 1999 : ba() ?? 2001, p = side === "buy" ? Math.min(top + (Lab.rnd() < 0.15 ? 1 : -Math.floor(Lab.rnd() * 4)), (ba() ?? 2002) - 1) : Math.max(top - (Lab.rnd() < 0.15 ? 1 : -Math.floor(Lab.rnd() * 4)), (bb() ?? 1998) + 1); const book = side === "buy" ? st.bids : st.asks; if (!book.has(p)) book.set(p, []); book.get(p).push({ id: id++, q: Math.round((40 + Lab.rnd() * 200) / 10) * 10 }); }
+  else if (r < 0.66) { const book = Lab.rnd() < 0.5 ? st.bids : st.asks, lvls = [...book.values()].filter((l) => l.some((o) => !o.mine)); if (lvls.length) { const lv = lvls[Math.floor(Lab.rnd() * lvls.length)], c = lv.filter((o) => !o.mine); const o = c[Math.floor(Lab.rnd() * c.length)]; lv.splice(lv.indexOf(o), 1); } }
+  else execMarket(side, Math.round((30 + Lab.rnd() * 160) / 10) * 10, null, false);
+}
+const ui = Lab.controls([
+  { type: "seg", id: "side", help: "Buy or sell.", label: "Side", value: "buy", options: [["buy", "buy"], ["sell", "sell"]], on: (v) => { st.side = v; } },
+  { type: "range", id: "size", help: "How many shares.", label: "Size", min: 50, max: 3000, step: 50, value: 1500, fmt: (v) => v.toLocaleString("en-IN"), on: (v) => { st.size = v; } },
+  { type: "button", id: "mkt", help: "Trades right now at the best available prices.", label: "Market order", primary: true, on: () => execMarket(st.side, st.size) },
+  { type: "range", id: "limit", help: "The worst price you'll accept for a limit order.", label: "Limit price", min: LO, max: HI, step: 1, value: 1999, fmt: (v) => px(v), on: (v) => { st.limit = v; } },
+  { type: "button", id: "lim", help: "Places an order that waits in the book at your price.", label: "Limit order", on: () => placeLimit(st.side, st.size, st.limit) },
+  { type: "seg", id: "flow", help: "Busy adds other traders who place, cancel and trade.", label: "Traffic", value: "off", options: [["off", "quiet"], ["on", "busy"]], on: (v) => { st.flow = v === "on"; } },
+  { type: "seg", id: "depth", help: "Deep has lots of waiting orders; thin has few.", label: "Book", value: "deep", options: [["deep", "deep"], ["thin", "thin"]], on: (v) => { if (v !== st.depth) { st.depth = v; seed(); } } },
+]);
+const ro = Lab.readouts([["bid", "Best bid", "Highest price a buyer is offering."], ["ask", "Best ask", "Lowest price a seller will accept."], ["spr", "Spread", "Best ask minus best bid."], ["fill", "Your last fill", "Average price of your last market order."], ["you", "Your order", "Shares ahead of your waiting order in the queue."]]);
+Lab.tick((dt) => { st.fx.forEach((f) => { f.t += dt; }); st.fx = st.fx.filter((f) => f.t < 1.4); if (st.flow) { st.acc += dt; while (st.acc > 0.45) { st.acc -= 0.45; flowEvent(); } } if (st.my && st.ahead0 - aheadOf() >= 150) st.seen.moved = true; });
+seed();
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 66 : 108, rows = HI - LO + 1, rh = Math.min(22, (H - top - 16) / rows), cx = W / 2, pw = small ? 52 : 70, half = cx - pw / 2 - 14, sc = half / (small ? 1400 : 1800);
+  const Y = (p) => top + (HI - p) * rh, b0 = bb(), a0 = ba();
+  if (!small) { D.text(c, "bids · buyers", cx - pw / 2 - 8, top - 10, { size: 10, font: "mono", align: "right", color: C.green }); D.text(c, "asks · sellers", cx + pw / 2 + 8, top - 10, { size: 10, font: "mono", color: C.red }); }
+  for (let p = LO; p <= HI; p++) {
+    const y = Y(p), isB = p === b0, isA = p === a0, inSpread = b0 !== null && a0 !== null && p > b0 && p < a0;
+    D.box(c, cx - pw / 2, y + 1, pw, rh - 2, { r: 3, fill: inSpread ? "#fff4dc" : isB ? C.greenT : isA ? C.redT : C.white, stroke: isB || isA ? C.ink : "rgba(22,27,38,.2)", lw: 1 });
+    D.text(c, px(p), cx, y + rh / 2, { size: small ? 9.5 : 11, font: "mono", align: "center", weight: isB || isA ? 700 : 500, color: p === st.limit ? C.ochre : C.ink });
+    if (p === st.limit) D.arrow(c, cx - pw / 2 - (small ? 4 : 2), y + rh / 2, cx - pw / 2 + 4, y + rh / 2, { stroke: C.ochre, lw: 1.4, head: 4 });
+    const drawQ = (lv, dir) => { let x = dir < 0 ? cx - pw / 2 - 3 : cx + pw / 2 + 3; for (const o of lv || []) { const w = Math.max(3, o.q * sc); const x0 = dir < 0 ? x - w : x; if ((dir < 0 && x0 < 6) || (dir > 0 && x0 + w > W - 6)) { D.text(c, "…", dir < 0 ? 8 : W - 8, y + rh / 2, { size: 11, align: "center", color: C.ink3 }); break; } D.box(c, x0, y + 3, w - 1.5, rh - 6, { r: 2, fill: o.mine ? C.ochre : dir < 0 ? "rgba(23,160,96,.55)" : "rgba(229,72,47,.5)", stroke: o.mine ? C.ink : null, lw: 1 }); x = dir < 0 ? x0 : x0 + w; } };
+    drawQ(st.bids.get(p), -1); drawQ(st.asks.get(p), 1);
+  }
+  if (b0 !== null && a0 !== null && !small) { const y1 = Y(a0) + rh, y2 = Y(b0); D.line(c, [[cx + pw / 2 + 2, y1], [cx + pw / 2 + 10, y1], [cx + pw / 2 + 10, y2], [cx + pw / 2 + 2, y2]], { stroke: C.ochre, lw: 1.2 }); }
+  st.fx.forEach((f) => { const y = Y(f.p) + rh / 2, dir = f.side === "bid" ? -1 : 1, t = clamp(f.t / 1.4); c.globalAlpha = 1 - t; D.text(c, `${f.q}`, cx + dir * (pw / 2 + 20 + t * 40), y - t * 14, { size: 10.5, font: "mono", align: "center", color: f.mine ? C.ink : C.ink2, weight: 700 }); D.circ(c, cx + dir * (pw / 2 + 6 + t * 30), y, 4 * (1 - t) + 1, { fill: C.ochre, stroke: null }); c.globalAlpha = 1; });
+  if (!small && st.lastFill) { const f = st.lastFill, x = 16, y = H - 46; D.text(c, `${f.side} ${f.qty.toLocaleString("en-IN")} · avg ${(f.avg * TICK).toFixed(3)}`, x, y, { size: 11, font: "mono" }); D.text(c, `slippage ${(f.slip * TICK).toFixed(3)} vs ${px(f.start)}`, x, y + 18, { size: 11, font: "mono", color: f.slip * TICK > 0.1 ? C.red : C.ink2 }); }
+  if (!small && b0 !== null && a0 !== null) { const my = (Y(a0) + rh + Y(b0)) / 2; D.balloon(c, 1, "Spread", cx + pw / 2 + 10, my, cx + pw / 2 + 60, Math.min(H - 70, Y(b0) + rh * 2.5), "right"); }
+  if (b0 !== null && a0 !== null && a0 - b0 === 1 && st.my && st.my.p === 2000) st.seen.inside = true;
+  Lab.explain(explainNow());
+  Lab.status(st.last ? `last trade ${px(st.last)}` : "No trades yet");
+  ro("bid", b0 !== null ? px(b0) : "—"); ro("ask", a0 !== null ? px(a0) : "—"); ro("spr", b0 !== null && a0 !== null ? ((a0 - b0) * TICK).toFixed(2) : "—", b0 !== null && a0 !== null && a0 - b0 > 2 ? "hot" : "");
+  ro("fill", st.lastFill ? `${(st.lastFill.avg * TICK).toFixed(3)}` : "—", st.lastFill && st.lastFill.slip * TICK > 0.1 ? "hot" : "");
+  ro("you", st.my ? `${aheadOf().toLocaleString("en-IN")} ahead` : st.seen.filled ? "filled" : "none", st.my ? "on" : st.seen.filled ? "ok" : "");
+});
+
+const STEPS = {
+  book: [1, "The book", "Bids on the left, asks on the right, spread in the middle.", C.blue],
+  priority: [2, "Price-time priority", "Join the back of the queue; trades and cancels move you up.", C.ochre],
+  market: [3, "Market order", "Takes the best prices first, then walks to worse ones.", C.red],
+  thin: [4, "Thin book", "Short queues: the same order moves the price much further.", C.red],
+  engine: [5, "Matching engine", "Sorted levels, FIFO queues and a hash map for cancels.", C.blue],
+};
+function go(step) {
+  const map = { join: "priority" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "book") { ui.flow.set("off"); ui.depth.set("deep"); seed(); }
+  if (step === "priority") { ui.depth.set("deep"); }
+  if (step === "join") { ui.depth.set("deep"); ui.side.set("buy"); ui.size.set(300); ui.limit.set(bb() ?? 1999); placeLimit("buy", 300, bb() ?? 1999); ui.flow.set("on"); }
+  if (step === "market") { ui.flow.set("off"); ui.depth.set("deep"); seed(); ui.side.set("buy"); ui.size.set(1500); execMarket("buy", 1500); }
+  if (step === "thin") { ui.flow.set("off"); ui.depth.set("thin"); seed(); ui.side.set("buy"); ui.size.set(1500); execMarket("buy", 1500); }
+  if (step === "engine") { ui.depth.set("deep"); ui.flow.set("on"); }
+}
+function explainNow() {
+  const b = bb(), a = ba(), spr = b !== null && a !== null ? ((a - b) * TICK).toFixed(2) : "—", n = (x) => x.toLocaleString("en-IN");
+  if (st.lastFill && st.fx.some((f) => f.mine && f.t < 1.2)) { const f = st.lastFill; return `Your ${f.side} of ${n(f.qty)} took the best ${f.side === "buy" ? "asks" : "bids"} first, then worse ones. Average price ${(f.avg * TICK).toFixed(3)}: <b>${(f.slip * TICK).toFixed(3)} worse</b> than the best price when you started. That's slippage.`; }
+  if (st.my) return `Your order (gold) waits at ${px(st.my.p)} with <b>${n(aheadOf())} shares</b> ahead of you in the queue. ${st.flow ? "As others trade and cancel, you move forward." : "Set Traffic to busy to see the queue move."}`;
+  if (st.lastFill) { const f = st.lastFill; return `Last order: ${f.side} ${n(f.qty)} at an average of ${(f.avg * TICK).toFixed(3)}, slippage ${(f.slip * TICK).toFixed(3)}. The spread is now <b>${spr}</b>${st.depth === "thin" ? ", wide because the thin book was emptied" : ""}.`; }
+  return `Buyers on the left will pay up to <b>${b !== null ? px(b) : "—"}</b>; sellers on the right want at least <b>${a !== null ? px(a) : "—"}</b>. The gap, ${spr}, is the spread. Send an order to make a trade.`;
+}
+Lab.follow(go);
+Lab.experiments("book", [
+  { id: "inside", text: "Narrow the spread with a limit order inside it", hint: "Limit buy at 100.00 on a fresh book.", test: () => !!st.seen.inside },
+  { id: "moved", text: "Move up the queue while your order rests", hint: "Join the best bid, then turn traffic to busy.", test: () => !!st.seen.moved },
+  { id: "filled", text: "Get your resting limit order filled", hint: "Wait with traffic on, or send a market order from the other side.", test: () => !!st.seen.filled },
+  { id: "slip", text: "Cause more than 0.10 of slippage with one market order", hint: "A big size, or a thin book.", test: () => !!st.seen.slip },
+  { id: "cross", text: "Send a limit order that crosses the spread", hint: "Limit buy at or above the best ask.", test: () => !!st.seen.cross },
+]);
+Lab.drill([
+  ["What's the difference between a limit order and a market order?", "A limit order sets the worst price you'll accept and may wait in the book, adding liquidity. A market order executes immediately against the best available prices, taking liquidity, with certainty of execution but not of price."],
+  ["Explain price-time priority.", "Orders at better prices are matched first; among orders at the same price, the earliest one is matched first. That's why queue position, and therefore latency, matters to market makers."],
+  ["You need to buy a large position. How do you limit market impact?", "Split it into smaller child orders over time (for example tracking volume or time, like VWAP or TWAP algorithms), use limit orders where possible, and avoid thin periods. A single market order would walk the book and pay heavy slippage."],
+  ["What data structures would you use for an order book?", "Per side, a sorted structure keyed by price (a balanced tree, or an array indexed by tick when the range is bounded) holding a FIFO queue per level, plus a hash map from order id to its node for O(1) cancel and modify. Best price is the tree's min or max."],
+  ["Why do exchanges and trading firms care so much about latency and determinism?", "Being first in the queue gets fills; reacting first to new information avoids being picked off. Exchanges run matching single-threaded per instrument so every participant sees the same sequence, and they monitor latency percentiles closely."],
+  ["What does a clearing house do?", "It becomes the counterparty to both sides of every trade (novation), collects margin, nets positions, and guarantees settlement even if one party defaults."],
+]);
+Lab.now(...STEPS.book);

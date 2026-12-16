@@ -1,0 +1,251 @@
+<!--
+file: lab-sql-joins
+theme: gold
+title: SQL joins and GROUP BY, by hand
+description: Feed two tables through a join press: inner, left, right, full and anti joins, then sort the result into GROUP BY bins and filter with HAVING. For analyst and data interviews.
+fig: Fig. 03 · Data
+figtitle: The <em>join</em> press
+alt: Interactive drawing of customer and order rows being matched by a join press and sorted into groups
+tag: Analyst and data rounds · SQL · 15 min
+h1: SQL <em>joins</em> you can watch happen
+lede: Almost every analyst screen has a join question, and most mistakes come from not picturing which rows survive. Run the press on the right with each join type, watch NULLs appear, then group and filter the result.
+-->
+<section class="ch" data-step="tables">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Two tables, one shared column</h2>
+  <p class="gist">A join glues rows from two tables together wherever a shared column matches.</p>
+  <p>On the left, <code>customers</code>: six people with an <code>id</code> and a city. On the right, <code>orders</code>: seven orders, each pointing at a customer through <code>customer_id</code>. Two things are already awkward, just like real data: Isha and Dev have never ordered, and order 106 points at customer 7, who doesn't exist.</p>
+  <p>A join matches rows where <code>customers.id = orders.customer_id</code>. The join type decides what happens to rows with no match.</p>
+  <div class="notice"><ul><li>Customers on the left, orders on the right. Each order's <code>customer_id</code> points at a customer's <code>id</code>.</li><li>Isha and Dev have no orders, and order 106 points at a customer who doesn't exist. Watch what each join does with them.</li></ul></div>
+</section>
+
+<section class="ch" data-step="inner">
+  <div class="kicker"><i style="background:var(--blue)"></i>Inner join</div>
+  <h2>Only rows that match on both sides</h2>
+  <p class="gist">An inner join keeps only rows that have a match on both sides.</p>
+  <div class="codebox"><div class="cap">inner join</div><pre>SELECT c.name, o.order_id, o.amount
+FROM customers c
+JOIN orders o ON o.customer_id = c.id;</pre></div>
+  <p>Riya has two orders, so she appears twice. A join returns one row per matching <i>pair</i>, so one-to-many joins multiply rows. Isha, Dev and the orphan order disappear without a trace, which is how totals quietly go wrong.</p>
+  <div class="row"><button class="btn show" data-do="inner">Run the inner join</button></div>
+  <div class="notice"><ul><li>Each card in the tray is one matching pair, like <code>Riya | 101</code>.</li><li>Rows with no partner turn red and are struck out.</li><li>Riya shows up twice because she has two orders.</li></ul></div>
+</section>
+
+<section class="ch" data-step="left">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Left join</div>
+  <h2>Keep every customer, fill the gaps with NULL</h2>
+  <p class="gist">A left join keeps every row from the left table and fills the gaps with NULL.</p>
+  <p>A <dfn data-tip="Keep every row of the first (left) table, matched or not.">left join</dfn> keeps every row from the left table. Customers with no order come through with <dfn data-tip="SQL&#x27;s word for &#x27;no value here&#x27;. It isn&#x27;t zero and it isn&#x27;t an empty string.">NULL</dfn> in the order columns (the dashed cards). A <dfn data-tip="Keep every row of the second (right) table, matched or not.">right join</dfn> does the same for the right table, and a <dfn data-tip="Keep every row from both tables.">full join</dfn> keeps both sides' leftovers.</p>
+  <div class="row"><button class="btn show" data-do="left">Run the left join</button><button class="btn show" data-do="full">Run a full join</button></div>
+  <div class="notice"><ul><li>Dashed yellow cards contain NULL: a customer with no order.</li><li>Try RIGHT and FULL in the Join control and compare which rows survive.</li></ul></div>
+</section>
+
+<section class="ch" data-step="anti">
+  <div class="kicker"><i style="background:var(--red)"></i>Anti join</div>
+  <h2>Who never ordered?</h2>
+  <p class="gist">To find rows with no match, left join and keep only the NULLs.</p>
+  <p>A favourite interview question. Left join, then keep only the rows where the right side is NULL:</p>
+  <div class="codebox"><div class="cap">customers with no orders</div><pre>SELECT c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.order_id IS NULL;</pre></div>
+  <p><code>NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)</code> gives the same answer and is often faster. Be careful with <code>NOT IN</code>: if the subquery returns a single NULL, it returns no rows at all.</p>
+  <div class="row"><button class="btn show" data-do="anti">Run the anti join</button></div>
+  <div class="notice"><ul><li>Only Isha and Dev come out: the customers whose order side was empty.</li></ul></div>
+</section>
+
+<section class="ch" data-step="group">
+  <div class="kicker"><i style="background:var(--blue)"></i>GROUP BY</div>
+  <h2>Sort the rows into bins, then add them up</h2>
+  <p class="gist">GROUP BY drops rows into bins, then adds up each bin.</p>
+  <p><code>GROUP BY city</code> drops each result row into a bin for its city, and the aggregate runs once per bin: <code>SUM(amount)</code>, <code>COUNT(order_id)</code>, <code>AVG</code>. Every column in the <code>SELECT</code> must either be in the <code>GROUP BY</code> or be inside an aggregate.</p>
+  <div class="codebox"><div class="cap">revenue per city</div><pre>SELECT c.city, SUM(o.amount) AS revenue
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.city;</pre></div>
+  <div class="row"><button class="btn show" data-do="group">Group the result by city</button></div>
+  <div class="notice"><ul><li>Cards slide from the tray into one bin per city.</li><li>The number at the top of each bin is that city's total.</li><li>Switch Aggregate to COUNT to count orders instead.</li></ul></div>
+</section>
+
+<section class="ch" data-step="having">
+  <div class="kicker"><i style="background:var(--red)"></i>HAVING</div>
+  <h2>WHERE filters rows, HAVING filters groups</h2>
+  <p class="gist">WHERE filters rows before grouping. HAVING filters the bins after.</p>
+  <p><code>WHERE</code> runs before grouping, on single rows. <code>HAVING</code> runs after, on the totals. "Cities with more than ₹1,000 in revenue" needs <code>HAVING SUM(o.amount) &gt; 1000</code>. Drag the HAVING slider and watch bins switch off.</p>
+  <div class="callbox"><b>Classic trap.</b> <code>LEFT JOIN orders o … WHERE o.amount &gt; 500</code> quietly turns your left join into an inner join, because the NULL rows fail the WHERE. Put the condition in the <code>ON</code> clause if you want to keep every customer.</div>
+  <div class="row"><button class="btn show" data-do="having">Filter groups with HAVING</button></div>
+  <div class="notice"><ul><li>Bins below the HAVING amount are hatched and switched off.</li><li>Drag the HAVING slider and watch cities switch on and off.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Joins and grouping on one card</h2>
+  <dl class="cheat">
+    <div><dt>INNER</dt><dd>Only matching pairs. One-to-many multiplies rows.</dd></div>
+    <div><dt>LEFT / RIGHT</dt><dd>Every row from that side; no match gives NULLs on the other side.</dd></div>
+    <div><dt>FULL</dt><dd>Every row from both sides.</dd></div>
+    <div><dt>Anti join</dt><dd>LEFT JOIN … WHERE right.key IS NULL, or NOT EXISTS. Avoid NOT IN with NULLs.</dd></div>
+    <div><dt>Order of work</dt><dd>FROM and JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</dd></div>
+    <div><dt>COUNT</dt><dd>COUNT(*) counts rows; COUNT(col) skips NULLs; COUNT(DISTINCT col) counts unique values.</dd></div>
+    <div><dt>Window functions</dt><dd>Aggregate without collapsing rows: SUM(amount) OVER (PARTITION BY city), ROW_NUMBER() for "top 1 per group".</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const CUST = [[1, "Riya", "Hyderabad"], [2, "Arjun", "Pune"], [3, "Meera", "Chennai"], [4, "Kabir", "Hyderabad"], [5, "Isha", "Delhi"], [6, "Dev", "Pune"]];
+const ORD = [[101, 1, 1200], [102, 1, 450], [103, 2, 800], [104, 4, 2300], [105, 4, 150], [106, 7, 999], [107, 3, 600]];
+const SQL = {
+  inner: "SELECT c.name, o.order_id, o.amount FROM customers c JOIN orders o ON o.customer_id = c.id",
+  left: "… FROM customers c LEFT JOIN orders o ON o.customer_id = c.id",
+  right: "… FROM customers c RIGHT JOIN orders o ON o.customer_id = c.id",
+  full: "… FROM customers c FULL JOIN orders o ON o.customer_id = c.id",
+  anti: "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.order_id IS NULL",
+};
+const st = { join: "inner", rows: [], t: 0, ran: {}, group: false, agg: "sum", having: 0, groupT: 0 };
+function compute(j) {
+  const out = [];
+  CUST.forEach((c, li) => {
+    const ms = ORD.map((o, ri) => ({ o, ri })).filter(({ o }) => o[1] === c[0]);
+    if (ms.length && j !== "anti") ms.forEach(({ ri }) => out.push({ li, ri }));
+    if (!ms.length && (j === "left" || j === "full" || j === "anti")) out.push({ li, ri: null });
+  });
+  if (j === "right" || j === "full") ORD.forEach((o, ri) => { if (!CUST.some((c) => c[0] === o[1])) out.push({ li: null, ri }); });
+  if (j === "right") return out.filter((r) => r.ri !== null);
+  return out;
+}
+function run(j) { st.join = j; st.rows = compute(j); st.t = 0; st.ran[j] = true; st.groupT = 0; ui.join.set(j, false); }
+const groups = () => {
+  const g = new Map();
+  st.rows.forEach((r) => { const city = r.li === null ? "NULL" : CUST[r.li][2]; const amt = r.ri === null ? null : ORD[r.ri][2]; const e = g.get(city) ?? { city, sum: 0, count: 0, rows: [] }; if (amt !== null) { e.sum += amt; e.count++; } e.rows.push(r); g.set(city, e); });
+  return [...g.values()];
+};
+const aggOf = (g) => (st.agg === "sum" ? g.sum : g.count);
+const passes = (g) => st.agg !== "sum" || g.sum > st.having;
+
+const ui = Lab.controls([
+  { type: "seg", id: "join", help: "Decides which rows survive the match. Try each one.", label: "Join", value: "inner", options: [["inner", "INNER"], ["left", "LEFT"], ["right", "RIGHT"], ["full", "FULL"], ["anti", "ANTI"]], on: (v) => run(v) },
+  { type: "button", id: "run", help: "Runs the join press again from the start.", label: "Run again", primary: true, on: () => run(st.join) },
+  { type: "seg", id: "group", help: "Drop the result rows into one bin per city.", label: "Group by", value: "none", options: [["none", "no grouping"], ["city", "GROUP BY city"]], on: (v) => { st.group = v === "city"; st.groupT = 0; } },
+  { type: "seg", id: "agg", help: "What to calculate for each bin.", label: "Aggregate", value: "sum", options: [["sum", "SUM(amount)"], ["count", "COUNT(order_id)"]], on: (v) => { st.agg = v; } },
+  { type: "range", id: "having", help: "Keep only cities whose total is above this amount.", label: "HAVING SUM >", min: 0, max: 3000, step: 100, value: 0, fmt: (v) => `₹${v.toLocaleString("en-IN")}`, on: (v) => { st.having = v; } },
+]);
+const ro = Lab.readouts([["rows", "Result rows", "Rows the query returns."], ["nulls", "Rows with NULL", "Rows where one side had no match."], ["lost", "Rows left out", "Source rows that didn't make it into the result."], ["groups", "Groups", "Bins after GROUP BY."], ["shown", "Groups kept", "Bins that pass the HAVING filter."]]);
+
+Lab.tick((dt) => { st.t += dt; if (st.group) st.groupT += dt; });
+const rupee = (n) => `₹${n.toLocaleString("en-IN")}`;
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 64 : 132, rowH = small ? 18 : Math.min(24, (H - 132) / 14), cw = small ? W * 0.3 : W * 0.27, lx = 12, rx = W - 12 - cw;
+  const lY = (i) => top + i * (rowH + 4), pressX = W / 2, pressY = top + 2.6 * (rowH + 4);
+  const used = new Set(st.rows.map((r) => r.li)), usedR = new Set(st.rows.map((r) => r.ri));
+  const f = small ? 9.5 : 11, gT = st.group ? ease(clamp(st.groupT / 0.7)) : 0;
+  // source tables (they fade back while the bins take over)
+  c.globalAlpha = 1 - gT * 0.88;
+  if (!small) { D.text(c, "customers", lx, top - 14, { size: f, font: "mono", color: C.ink2 }); D.text(c, "orders", rx, top - 14, { size: f, font: "mono", color: C.ink2 }); }
+  CUST.forEach((r, i) => { const out = !used.has(i) && st.t > 0.3; D.box(c, lx, lY(i), cw, rowH, { r: 4, fill: out ? C.redT : C.white, lw: 1.1 }); D.text(c, `${r[0]}  ${r[1]}${small ? "" : "  · " + r[2]}`, lx + 7, lY(i) + rowH / 2, { size: f, font: "mono", color: out ? C.red : C.ink }); if (out) D.line(c, [[lx + 4, lY(i) + rowH / 2], [lx + cw - 4, lY(i) + rowH / 2]], { stroke: C.red, lw: 1 }); });
+  ORD.forEach((r, i) => { const out = !usedR.has(i) && st.t > 0.3; D.box(c, rx, lY(i), cw, rowH, { r: 4, fill: out ? C.redT : C.white, lw: 1.1 }); D.text(c, `${r[0]} → ${r[1]}${small ? "" : "  · " + rupee(r[2])}`, rx + 7, lY(i) + rowH / 2, { size: f, font: "mono", color: out ? C.red : C.ink }); if (out) D.line(c, [[rx + 4, lY(i) + rowH / 2], [rx + cw - 4, lY(i) + rowH / 2]], { stroke: C.red, lw: 1 }); });
+  // press
+  const pw = small ? 54 : 90, plunge = Math.max(0, Math.sin(st.t * 6)) * (st.t < st.rows.length * 0.3 + 0.5 ? 8 : 0);
+  D.box(c, pressX - pw / 2, top - 10, pw, 22, { fill: C.fill2, r: 3 }); D.line(c, [[pressX, top + 12], [pressX, pressY - 18 + plunge]], { lw: 3 });
+  D.box(c, pressX - pw / 2 + 6, pressY - 18 + plunge, pw - 12, 12, { fill: C.steel, r: 2 });
+  D.box(c, pressX - pw / 2, pressY, pw, 30, { fill: C.white, r: 4 }); D.hatch(c, pressX - pw / 2, pressY + 20, pw, 10);
+  D.text(c, st.join.toUpperCase(), pressX, pressY + 10, { size: f, font: "mono", align: "center" });
+  D.line(c, [[lx + cw, pressY + 14], [pressX - pw / 2, pressY + 14]], { stroke: "rgba(22,27,38,.3)", dash: [3, 4], lw: 1 }); D.line(c, [[pressX + pw / 2, pressY + 14], [rx, pressY + 14]], { stroke: "rgba(22,27,38,.3)", dash: [3, 4], lw: 1 });
+  c.globalAlpha = 1;
+  // result tray or group bins
+  const ty = lerp(lY(CUST.length + 1) + 6, top - 6, gT), th = H - ty - 12;
+  if (gT > 0) D.box(c, 12, ty, W - 24, th, { r: 8, fill: `rgba(255,255,255,${(0.96 * gT).toFixed(2)})`, stroke: null });
+  D.line(c, [[12, ty], [12, ty + th], [W - 12, ty + th], [W - 12, ty]], { lw: 1.3 });
+  D.text(c, st.group ? `GROUP BY city → ${st.agg === "sum" ? "SUM(amount)" : "COUNT(order_id)"}${st.agg === "sum" && st.having ? ` HAVING > ${rupee(st.having)}` : ""}` : "result", 18, ty + 12, { size: f, font: "mono", color: C.ink2 });
+  const cols = small ? 2 : 3, cardW = (W - 36 - (cols - 1) * 8) / cols, cardH = small ? 17 : 22;
+  const slot = (k) => [18 + (k % cols) * (cardW + 8), ty + 24 + Math.floor(k / cols) * (cardH + 5)];
+  const gs = groups(), gw = (W - 36 - (gs.length - 1) * 8) / Math.max(1, gs.length);
+  const binOf = (r) => gs.findIndex((g) => g.rows.includes(r));
+  st.rows.forEach((r, k) => {
+    const t = clamp((st.t - k * 0.3) / 0.6); if (t <= 0) return;
+    const src = r.li !== null ? [lx + cw, lY(r.li) + rowH / 2] : [rx, lY(r.ri) + rowH / 2];
+    let [x, y] = slot(k);
+    if (st.group) { const b = binOf(r), within = gs[b].rows.indexOf(r), gt = ease(clamp(st.groupT / 0.8)); const bx = 18 + b * (gw + 8) + 4, by = ty + th - 10 - (within + 1) * (cardH * 0.7 + 3); x = lerp(x, bx, gt); y = lerp(y, by, gt); }
+    const p = t < 0.5 ? D.along([src, [pressX, pressY + 14]], ease(t / 0.5)) : D.along([[pressX, pressY + 30], [x + cardW / 2, y]], ease((t - 0.5) / 0.5));
+    const w = st.group ? Math.min(cardW, gw - 8) : cardW, h = st.group ? cardH * 0.7 : cardH, px = t < 1 ? p[0] - w / 2 : x, py = t < 1 ? p[1] - h / 2 : y;
+    const nul = r.li === null || r.ri === null;
+    D.box(c, px, py, w, h, { r: 4, fill: nul ? "#fff8e6" : "#e8f1fd", stroke: nul ? C.ochre : C.blue, lw: 1.2, dash: nul ? [4, 3] : [] });
+    const name = r.li === null ? "NULL" : CUST[r.li][1], amt = r.ri === null ? "NULL" : small ? String(ORD[r.ri][2]) : `${ORD[r.ri][0]} · ${rupee(ORD[r.ri][2])}`;
+    D.text(c, st.join === "anti" ? name : `${name} | ${amt}`, px + 6, py + h / 2, { size: st.group ? f - 1.5 : f, font: "mono", color: nul ? "#8a5d06" : C.ink });
+  });
+  if (st.group) gs.forEach((g, b) => {
+    const bx = 18 + b * (gw + 8), on = passes(g), gt = clamp(st.groupT / 0.8);
+    D.box(c, bx, ty + 30, gw, th - 36, { r: 4, fill: null, stroke: on ? C.ink : C.rule, lw: 1.2, dash: on ? [] : [4, 4] });
+    D.text(c, g.city, bx + gw / 2, ty + 42, { size: f, align: "center", color: on ? C.ink : C.ink3 });
+    if (gt > 0.9) D.text(c, st.agg === "sum" ? rupee(g.sum) : String(g.count), bx + gw / 2, ty + 60, { size: f + 2, font: "mono", align: "center", color: on ? C.blue : C.ink3 });
+    if (!on) D.hatch(c, bx, ty + 30, gw, th - 36, 9, "rgba(22,27,38,.08)");
+  });
+  Lab.explain(explainNow());
+  Lab.status(st.group ? `… GROUP BY city${st.agg === "sum" && st.having ? ` HAVING SUM(amount) > ${st.having}` : ""}` : SQL[st.join]);
+  const nulls = st.rows.filter((r) => r.li === null || r.ri === null).length;
+  ro("rows", String(st.rows.length)); ro("nulls", String(nulls), nulls ? "hot" : ""); ro("lost", String(CUST.length - [...used].filter((x) => x !== null).length + ORD.length - [...usedR].filter((x) => x !== null).length));
+  ro("groups", st.group ? String(gs.length) : "—"); ro("shown", st.group ? String(gs.filter(passes).length) : "—", "on");
+});
+
+const STEPS = {
+  tables: [1, "Two tables", "customers on the left, orders on the right, matched on customers.id = orders.customer_id.", C.blue],
+  inner: [2, "Inner join", "Only pairs that match. Riya appears twice because she has two orders.", C.blue],
+  left: [3, "Left join", "Every customer stays. No order means NULLs on the order side.", C.ochre],
+  full: [3, "Full join", "Leftovers from both sides, including the orphan order 106.", C.ochre],
+  anti: [4, "Anti join", "Left join, then keep only the rows where the order side is NULL.", C.red],
+  group: [5, "GROUP BY", "Each row drops into its city's bin; the aggregate runs once per bin.", C.blue],
+  having: [6, "HAVING", "Filter the bins by their totals after grouping.", C.red],
+};
+function go(step) {
+  const s = STEPS[step]; if (!s) return; Lab.now(...s);
+  if (step === "tables") { ui.group.set("none"); run("inner"); st.t = -99; }
+  if (["inner", "left", "full", "anti"].includes(step)) { ui.group.set("none"); run(step); }
+  if (step === "group") { ui.agg.set("sum"); ui.having.set(0); if (st.join !== "inner" || st.t < 0) run("inner"); ui.group.set("city"); }
+  if (step === "having") { if (st.join !== "inner" || st.t < 0) run("inner"); ui.agg.set("sum"); ui.group.set("city"); ui.having.set(1000); }
+}
+function explainNow() {
+  if (st.t < 0 && !st.group) return "Two tables: <b>customers</b> and <b>orders</b>. The press in the middle matches rows where <b>customers.id = orders.customer_id</b>. Pick a join to run it.";
+  if (st.group) {
+    const gs = groups(), kept = gs.filter(passes), money = (n) => `₹${n.toLocaleString("en-IN")}`;
+    if (st.agg === "sum" && st.having) return `HAVING keeps only cities with more than ${money(st.having)}: <b>${kept.map((g) => g.city).join(", ") || "none"}</b>. The others are switched off.`;
+    return `Each row went into its city's bin, then the machine ${st.agg === "sum" ? "added up the amounts" : "counted the orders"} per bin: ${gs.map((g) => `${g.city} <b>${st.agg === "sum" ? money(g.sum) : g.count}</b>`).join(", ")}.`;
+  }
+  const busy = st.t < st.rows.length * 0.3 + 0.6 ? "Matching rows one pair at a time. " : "";
+  const msg = { inner: "Inner join: only customers with a matching order come out. Riya has two orders, so she appears <b>twice</b>. Isha, Dev and order 106 are left out.",
+    left: "Left join: <b>every customer</b> comes out. Isha and Dev have no order, so their order columns are <b>NULL</b> (dashed cards).",
+    right: "Right join: <b>every order</b> comes out. Order 106 points at customer 7, who doesn't exist, so its customer side is <b>NULL</b>.",
+    full: "Full join: leftovers from <b>both</b> sides come out, with NULL on whichever side has no match.",
+    anti: "Anti join: keep only customers whose order side is NULL. That answers \"who never ordered?\": <b>Isha and Dev</b>." };
+  return busy + msg[st.join];
+}
+Lab.follow(go);
+Lab.experiments("sql", [
+  { id: "inner", text: "Run an inner join and count the rows", hint: "Six rows: Riya appears twice.", test: () => st.ran.inner && st.t > 2.5 },
+  { id: "nulls", text: "Get NULLs into the result", hint: "Left, right or full join.", test: () => st.rows.some((r) => r.li === null || r.ri === null) && st.t > 1 },
+  { id: "anti", text: "Find the customers who never ordered", hint: "The anti join returns Isha and Dev.", test: () => st.join === "anti" && st.t > 1.2 },
+  { id: "group", text: "Total revenue per city with GROUP BY", hint: "Inner join, group by city, SUM(amount).", test: () => st.group && st.agg === "sum" && st.groupT > 1 },
+  { id: "having", text: "Keep only cities above ₹1,000 with HAVING", hint: "Slide HAVING to ₹1,000 while grouped.", test: () => st.group && st.agg === "sum" && st.having >= 1000 && groups().some((g) => !passes(g)) },
+]);
+Lab.drill([
+  ["What's the difference between WHERE and HAVING?", "WHERE filters individual rows before grouping; HAVING filters groups after the aggregates are computed. You can't use SUM() in a WHERE clause, but you can in HAVING."],
+  ["How do you find customers who have never placed an order?", "LEFT JOIN orders on the customer id and keep rows where the order id IS NULL, or use NOT EXISTS with a correlated subquery. Avoid NOT IN if the subquery can return NULLs: it then returns nothing."],
+  ["Your revenue total doubled after you joined a second table. Why?", "The join is one-to-many, so each order row was repeated once per matching row in the other table. Aggregate before joining, join on a unique key, or use DISTINCT on the right grain."],
+  ["COUNT(*) vs COUNT(order_id) after a left join?", "COUNT(*) counts every row, including customers with no orders (their NULL row counts as one). COUNT(order_id) skips NULLs, so those customers count as zero."],
+  ["How would you get each customer's largest order?", "A window function: ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY amount DESC) and keep row 1. Or join to a subquery of MAX(amount) per customer, being careful with ties."],
+  ["Why might a LEFT JOIN behave like an INNER JOIN?", "A WHERE condition on the right table's columns removes the NULL rows. Move that condition into the ON clause to keep unmatched left rows."],
+]);
+Lab.now(...STEPS.tables); run("inner"); st.t = -99;

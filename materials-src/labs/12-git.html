@@ -1,0 +1,239 @@
+<!--
+file: lab-git
+theme: coral
+title: Git on rails: commits, branches, merges, rebases and pull requests
+description: Drive commits along branch tracks, merge and rebase, hit a real conflict and resolve it, then take a pull request through CI and review. For open source programmes, hackathons and any software internship.
+fig: Fig. 12 · Version control
+figtitle: The <em>commit</em> yard
+alt: Interactive commit graph with main and feature tracks, branch labels, HEAD marker, conflict panel and CI lamps
+tag: Open source and SDE rounds · Git · 14 min
+h1: Git, drawn as a <em>rail yard</em>
+lede: Open source programmes, hackathons and every engineering team assume you can branch, merge, rebase and open a clean pull request. Drive the yard on the right: commits are stations, branches are labels you move, and HEAD is where you're standing.
+-->
+<section class="ch" data-step="commit">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A commit is a snapshot with a parent</h2>
+  <p class="gist">A commit is a saved snapshot of your project that points back to the one before it.</p>
+  <p>Each commit records the whole project at a moment, a message, and a pointer to its parent, so history is a chain. Its id (the short hash) is computed from all of that, so changing anything in the past changes every id after it. <dfn data-tip="Git&#x27;s pointer to the commit you have checked out right now.">HEAD</dfn> is the commit you're on right now.</p>
+  <div class="codebox"><div class="cap">terminal</div><pre>git add app.py
+git commit -m "Add eligibility check"
+git log --oneline --graph</pre></div>
+  <div class="row"><button class="btn show" data-do="commit3">Make three commits</button></div>
+  <div class="notice"><ul><li>Each circle is a commit, with its short id above it.</li><li>The black HEAD tag shows where you are.</li></ul></div>
+</section>
+
+<section class="ch" data-step="branch">
+  <div class="kicker"><i style="background:var(--green)"></i>Branches</div>
+  <h2>A branch is just a movable label</h2>
+  <p class="gist">A branch is just a name tag on a commit. It moves forward when you commit.</p>
+  <p>Creating a branch doesn't copy anything: it puts a new label on the current commit. Commit on <code>feature</code> and only that label moves forward; <code>main</code> stays where it was. That's why branches are cheap, and why teams use one per piece of work.</p>
+  <div class="codebox"><div class="cap">terminal</div><pre>git switch -c feature     # create and move to it
+git commit -m "Draft new form"</pre></div>
+  <div class="row"><button class="btn show" data-do="branch">Branch and commit twice</button></div>
+  <div class="notice"><ul><li>The green feature label moves with each commit; the blue main label stays put.</li><li>The feature vs main readout counts how far ahead and behind feature is.</li></ul></div>
+</section>
+
+<section class="ch" data-step="merge">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Merging</div>
+  <h2>Fast-forward or a merge commit</h2>
+  <p class="gist">Merging joins two lines of work back together.</p>
+  <p>If <code>main</code> hasn't moved since you branched, merging just slides the main label forward: a <dfn data-tip="A merge where main simply moves its label forward, because nothing new happened on main.">fast-forward</dfn>. If a teammate has added commits to main meanwhile, Git creates a <dfn data-tip="A commit with two parents that joins two branches.">merge commit</dfn> with two parents, joining the tracks.</p>
+  <div class="row"><button class="btn show" data-do="ff">Fast-forward merge</button><button class="btn show" data-do="mc">Teammate commits, then merge</button></div>
+  <div class="notice"><ul><li>Fast-forward: the main label slides along to feature's commit. No new commit is made.</li><li>Merge commit: an orange circle with two lines coming into it.</li></ul></div>
+</section>
+
+<section class="ch" data-step="rebase">
+  <div class="kicker"><i style="background:var(--blue)"></i>Rebasing</div>
+  <h2>Rebase replays your commits on top</h2>
+  <p class="gist">Rebasing moves your commits to the tip of main, so history is one straight line.</p>
+  <p><code>git rebase main</code> takes your feature commits and replays them after main's latest commit. The history becomes a straight line, but the replayed commits get <b>new ids</b> (the faded ghosts are the old ones). The golden rule: rebase your own local work freely, but never rebase commits other people have already pulled.</p>
+  <div class="row"><button class="btn show" data-do="rebase">Diverge, then rebase</button></div>
+  <div class="notice"><ul><li>Faded circles are your old commits. The new copies sit after main's tip, with new ids.</li><li>The two tracks now read as one straight line.</li></ul></div>
+</section>
+
+<section class="ch" data-step="conflict">
+  <div class="kicker"><i style="background:var(--red)"></i>Conflicts</div>
+  <h2>Same line, two edits: you decide</h2>
+  <p class="gist">If both sides changed the same line, Git stops and asks you to choose.</p>
+  <p>Git merges changes to different lines automatically. When both branches changed the same line, it stops and writes <dfn data-tip="The &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and &gt;&gt;&gt;&gt;&gt;&gt;&gt; lines Git writes into a file around the two versions.">conflict markers</dfn> into the file. You edit the file to the right result, then <code>git add</code> and <code>git commit</code> (or <code>git rebase --continue</code>).</p>
+  <div class="codebox"><div class="cap">config.py during a conflict</div><pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+timeout = 30
+=======
+timeout = 60
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature</pre></div>
+  <div class="row"><button class="btn show" data-do="conflict">Make a conflict</button><button class="btn show" data-do="resolve">Resolve it</button></div>
+  <div class="notice"><ul><li>The config.py panel turns red and shows the conflict markers.</li><li>After Resolve, the merge commit appears and the file shows the chosen line.</li></ul></div>
+</section>
+
+<section class="ch" data-step="pr">
+  <div class="kicker"><i style="background:var(--green)"></i>Pull requests</div>
+  <h2>A pull request is a merge with a conversation</h2>
+  <p class="gist">A pull request asks for your branch to be merged, after checks and a review.</p>
+  <p>On GitHub you push your branch and open a <dfn data-tip="A request on GitHub to merge your branch, with a place for checks, review and discussion.">pull request</dfn>: CI runs lint, tests and a build (the lamps), a maintainer reviews, and only then it merges. For open source: fork the repo, read CONTRIBUTING.md, pick a "good first issue", keep the PR small and focused, write a clear description, and respond to review quickly.</p>
+  <div class="codebox"><div class="cap">terminal</div><pre>git push -u origin feature
+gh pr create --fill</pre></div>
+  <div class="row"><button class="btn show" data-do="pr">Open a pull request</button></div>
+  <div class="notice"><ul><li>The lamps light one by one: lint, tests, build, then review.</li><li>Once all four are green, press Merge feature → main.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Git on one card</h2>
+  <dl class="cheat">
+    <div><dt>Everyday</dt><dd>git status · add · commit -m · log --oneline --graph · diff</dd></div>
+    <div><dt>Branches</dt><dd>git switch -c name · switch name · branch -d name</dd></div>
+    <div><dt>Combine</dt><dd>git merge feature (fast-forward or merge commit) · git rebase main (linear, new ids)</dd></div>
+    <div><dt>Remote</dt><dd>git fetch · pull (fetch + merge) · pull --rebase · push -u origin name</dd></div>
+    <div><dt>Undo</dt><dd>git restore file · reset --soft HEAD~1 (local only) · revert id (safe on shared history)</dd></div>
+    <div><dt>Conflicts</dt><dd>Edit the markers, git add, then commit or rebase --continue.</dd></div>
+    <div><dt>Good PRs</dt><dd>Small, one purpose, clear title and description, tests, CI green, linked issue.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const hex = () => Math.floor(Lab.rnd() * 0xfffffff).toString(16).padStart(7, "0");
+const st = { commits: [], ref: {}, head: "main", col: 0, same: false, conflict: null, pr: null, seen: {}, msg: "", born: 0 };
+function mk(lane, parents, touch, extra = {}) { const c = { id: st.commits.length, hash: hex(), lane, col: ++st.col, parents, touch, t: 0, ...extra }; st.commits.push(c); return c; }
+function reset() { st.commits = []; st.ref = {}; st.head = "main"; st.col = 0; st.conflict = null; st.pr = null; Lab.reseed(4); const c0 = mk(0, [], false); c0.t = 1; st.ref.main = c0.id; st.msg = "One commit on main"; }
+const tip = (b) => st.commits[st.ref[b]];
+const ancestors = (id) => { const s = new Set(), q = [id]; while (q.length) { const x = q.pop(); if (x == null || s.has(x)) continue; s.add(x); q.push(...st.commits[x].parents); } return s; };
+const base = () => { if (st.ref.feature == null) return null; const a = ancestors(st.ref.main); let best = null; for (const x of ancestors(st.ref.feature)) if (a.has(x) && (best === null || st.commits[x].col > st.commits[best].col)) best = x; return best; };
+const since = (b) => { const bs = base(), anc = ancestors(st.ref[b]), bsA = bs == null ? new Set() : ancestors(bs); return [...anc].filter((x) => !bsA.has(x)).map((x) => st.commits[x]); };
+function commit(b = st.head, who = "you") { if (st.conflict) return Lab.toast("Resolve the conflict first"); const c = mk(b === "main" ? 0 : 1, [st.ref[b]], st.same, { who }); st.ref[b] = c.id; st.msg = `${who === "you" ? "Committed" : "Teammate committed"} ${c.hash} on ${b}`; if (b === "feature") st.seen.branchCommit = true; }
+function branch() { if (st.ref.feature == null) { st.ref.feature = st.ref.main; st.head = "feature"; st.msg = "Created feature at main's tip"; } else { st.head = st.head === "main" ? "feature" : "main"; st.msg = `Switched to ${st.head}`; } ui.br.el.textContent = st.ref.feature == null ? "New branch" : `Switch to ${st.head === "main" ? "feature" : "main"}`; }
+function merge() {
+  if (st.ref.feature == null) return Lab.toast("Create a branch first"); if (st.conflict) return Lab.toast("Resolve the conflict first");
+  const m = tip("main"), f = tip("feature"), anc = ancestors(f.id);
+  if (anc.has(m.id)) { if (m.id === f.id) return Lab.toast("Already up to date"); st.ref.main = f.id; st.msg = "Fast-forward: main slid to feature's tip"; st.seen.ff = true; st.head = "main"; afterMerge(); return; }
+  if (since("main").some((x) => x.touch) && since("feature").some((x) => x.touch)) { st.conflict = { kind: "merge" }; st.msg = "CONFLICT in config.py: both changed line 3"; st.seen.conflicted = true; return; }
+  const c = mk(0, [m.id, f.id], false, { merge: true }); st.ref.main = c.id; st.head = "main"; st.msg = `Merge commit ${c.hash} has two parents`; st.seen.mc = true; afterMerge();
+}
+function afterMerge() { if (st.pr) { st.pr.merged = true; st.seen.pr = true; } ui.br.el.textContent = "Switch to feature"; }
+function rebase() {
+  if (st.ref.feature == null) return Lab.toast("Create a branch first"); if (st.conflict) return Lab.toast("Resolve the conflict first");
+  const mine = since("feature").sort((a, b) => a.col - b.col); if (!mine.length) return Lab.toast("Nothing to replay");
+  if (ancestors(st.ref.feature).has(st.ref.main)) return Lab.toast("feature is already on top of main");
+  if (since("main").some((x) => x.touch) && mine.some((x) => x.touch)) { st.conflict = { kind: "rebase" }; st.msg = "CONFLICT while replaying: fix it, then continue"; st.seen.conflicted = true; return; }
+  doRebase(mine);
+}
+function doRebase(mine) { let parent = st.ref.main; mine.forEach((o) => { o.ghost = true; const c = mk(1, [parent], o.touch, { from: o.id }); parent = c.id; }); st.ref.feature = parent; st.head = "feature"; st.msg = `Replayed ${mine.length} commit${mine.length > 1 ? "s" : ""} with new ids`; st.seen.rebase = true; }
+function resolve() { if (!st.conflict) return Lab.toast("No conflict to resolve"); const k = st.conflict.kind; st.conflict = null; st.seen.resolved = true; if (k === "merge") { since("main").forEach((x) => { x.touch = false; }); const m = tip("main"), f = tip("feature"); const c = mk(0, [m.id, f.id], false, { merge: true }); st.ref.main = c.id; st.head = "main"; st.msg = `Resolved: merge commit ${c.hash}`; afterMerge(); } else { since("main").forEach((x) => { x.touch = false; }); doRebase(since("feature").sort((a, b) => a.col - b.col)); st.msg = "Resolved and continued the rebase"; } }
+function openPr() { if (st.ref.feature == null || st.ref.feature === st.ref.main) return Lab.toast("Commit on a feature branch first"); st.pr = { t: 0, merged: false }; st.msg = "Pull request opened: feature → main"; }
+
+const ui = Lab.controls([
+  { type: "button", id: "commit", help: "Saves a new commit on the branch you're on.", label: "Commit", primary: true, on: () => commit() },
+  { type: "button", id: "br", help: "Creates the feature branch, or switches between branches.", label: "New branch", on: () => branch() },
+  { type: "button", id: "mate", help: "Adds a commit to main, as if a teammate pushed one.", label: "Teammate commits to main", on: () => commit("main", "teammate") },
+  { type: "button", id: "merge", help: "Joins feature into main.", label: "Merge feature → main", on: () => merge() },
+  { type: "button", id: "rebase", help: "Replays feature's commits on top of main.", label: "Rebase feature onto main", on: () => rebase() },
+  { type: "seg", id: "same", help: "Same line makes both branches edit line 3 of config.py, so merging them conflicts.", label: "Edits", value: "diff", options: [["diff", "different lines"], ["same", "same line"]], on: (v) => { st.same = v === "same"; } },
+  { type: "button", id: "resolve", help: "Picks the final line and finishes the merge or rebase.", label: "Resolve conflict", on: () => resolve() },
+  { type: "button", id: "pr", help: "Opens a pull request from feature to main.", label: "Open PR", on: () => openPr() },
+  { type: "button", id: "reset", help: "Starts the yard again.", label: "Reset", on: () => { reset(); ui.br.el.textContent = "New branch"; } },
+]);
+const ro = Lab.readouts([["on", "On branch", "The branch HEAD points at."], ["head", "HEAD", "Short id of the commit you're on."], ["ab", "feature vs main", "Commits feature has that main doesn't, and commits it's missing."], ["n", "Commits", "Commits in the history, not counting replaced ones."], ["state", "State", "Clean, PR open or conflict."]]);
+Lab.tick((dt) => { st.commits.forEach((c) => { c.t = Math.min(1, c.t + dt * 3); }); if (st.pr && !st.pr.merged) st.pr.t += dt; });
+reset();
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 104, tight = H < 500, laneY = [top + (small ? 40 : tight ? 48 : 56), top + (small ? 96 : tight ? 112 : 136)], sp = small ? 38 : 54;
+  const maxCol = Math.max(...st.commits.map((x) => x.col)), off = Math.max(0, maxCol * sp - (W - (small ? 70 : 110))), X = (col) => (small ? 20 : 40) + col * sp - off;
+  ["main", "feature"].forEach((b, i) => { D.line(c, [[10, laneY[i]], [W - 10, laneY[i]]], { stroke: "rgba(22,27,38,.12)", lw: 6 }); for (let x = 10 - (off % 16); x < W; x += 16) D.line(c, [[x, laneY[i] - 5], [x, laneY[i] + 5]], { stroke: "rgba(22,27,38,.1)", lw: 1 }); if (!small) D.text(c, b, 14, laneY[i] - 16, { size: 10, font: "mono", color: C.ink3 }); });
+  const pos = (cm) => [X(cm.col), laneY[cm.lane]];
+  st.commits.forEach((cm) => cm.parents.forEach((p) => { const a = pos(st.commits[p]), b = pos(cm); c.globalAlpha = cm.ghost ? 0.25 : 1; c.beginPath(); c.moveTo(...a); if (a[1] === b[1]) c.lineTo(...b); else c.bezierCurveTo(a[0] + sp * 0.5, a[1], b[0] - sp * 0.5, b[1], ...b); c.lineWidth = 2.2; c.strokeStyle = cm.lane ? C.green : C.blue; c.stroke(); c.globalAlpha = 1; }));
+  st.commits.forEach((cm) => { if (!cm.from && cm.from !== 0) return; const a = pos(st.commits[cm.from]), b = pos(cm); if (cm.t < 1) { D.line(c, [a, b], { stroke: C.ochre, dash: [3, 4], lw: 1 }); } });
+  st.commits.forEach((cm) => {
+    const [x, y] = pos(cm), r = (small ? 8 : 11) * ease(cm.t); c.globalAlpha = cm.ghost ? 0.3 : 1;
+    D.circ(c, x, y, r, { fill: cm.merge ? C.ochre : cm.who === "teammate" ? "#dbe7fb" : C.white, stroke: cm.lane ? C.green : C.blue, lw: 2 });
+    if (cm.touch && !cm.ghost) D.circ(c, x + r * 0.7, y - r * 0.7, 3, { fill: C.red, stroke: null });
+    if (!small) D.text(c, cm.hash.slice(0, small ? 4 : 5), x, y - 22, { size: 9.5, font: "mono", align: "center", color: cm.ghost ? C.ink3 : C.ink2 });
+    c.globalAlpha = 1;
+  });
+  // branch labels and HEAD
+  [["main", 0], ["feature", 1]].forEach(([b, i]) => { if (st.ref[b] == null) return; const t = tip(b), [x, y] = pos(t), ly = b === "main" ? y - (small ? 30 : 44) : y + (small ? 26 : 38), w = b.length * 7 + 14; D.box(c, x - w / 2, ly - 9, w, 18, { r: 9, fill: b === "main" ? C.blueT : C.greenT, stroke: b === "main" ? C.blue : C.green, lw: 1.2 }); D.text(c, b, x, ly, { size: 10.5, font: "mono", align: "center", weight: 600 }); D.line(c, [[x, b === "main" ? ly + 9 : ly - 9], [x, b === "main" ? y - 12 : y + 12]], { stroke: b === "main" ? C.blue : C.green, lw: 1 });
+    if (st.head === b) { const hx = x + w / 2 + 6; D.box(c, hx, ly - 9, 42, 18, { r: 3, fill: C.ink, stroke: null }); D.text(c, "HEAD", hx + 21, ly, { size: 10, font: "mono", align: "center", color: "#fff", weight: 700 }); } });
+  // file panel and PR lamps
+  const py = laneY[1] + (small ? 40 : tight ? 48 : 64);
+  if (!small || st.conflict) {
+    const fx = small ? 14 : 18, fw = small ? W - 28 : W * 0.5, fh = H - py - 12;
+    D.box(c, fx, py, fw, fh, { r: 6, fill: st.conflict ? "#fff1ee" : C.white, stroke: st.conflict ? C.red : C.ink, lw: 1.2 });
+    D.text(c, "config.py", fx + 10, py + 12, { size: 10, font: "mono", color: C.ink2 });
+    const lines = st.conflict ? ["<<<<<<< HEAD", "timeout = 30", "=======", "timeout = 60", ">>>>>>> feature"] : ["retries = 3", "region = \"ap-south-1\"", `timeout = ${st.seen.resolved ? 60 : 30}`, "log_level = \"info\""];
+    lines.forEach((l, i) => D.text(c, `${st.conflict ? "" : i + 1 + "  "}${l}`, fx + 12, py + 32 + i * (small ? 14 : 17), { size: small ? 10 : 11.5, font: "mono", color: st.conflict ? (l.startsWith("<") || l.startsWith("=") || l.startsWith(">") ? C.red : C.ink) : i === 2 && st.same ? C.red : C.ink }));
+  }
+  if (!small) {
+    const qx = W * 0.56, qw = W - qx - 18, fh = H - py - 12; D.box(c, qx, py, qw, fh, { r: 6, fill: C.white, lw: 1.2 });
+    D.text(c, st.pr ? (st.pr.merged ? "Pull request merged" : "Pull request #42  feature → main") : "No pull request open", qx + 10, py + 12, { size: 10.5, font: "mono", color: st.pr ? C.ink : C.ink3 });
+    [["lint", 0.8], ["tests", 1.6], ["build", 2.4], ["review", 3.4]].forEach(([n, at], i) => { const done = st.pr && (st.pr.merged || st.pr.t > at), run = st.pr && !done && st.pr.t > at - 0.8; D.lamp(c, qx + 18, py + 38 + i * 22, 6, done || run, done ? C.green : C.ochre); D.text(c, n === "review" ? (done ? "approved by maintainer" : "review requested") : `${n} ${done ? "passed" : run ? "running…" : "queued"}`, qx + 32, py + 38 + i * 22, { size: 11, color: st.pr ? C.ink : C.ink3 }); });
+    if (st.pr && !st.pr.merged && st.pr.t > 3.4) D.text(c, st.conflict ? "Blocked: resolve conflicts" : "Ready: press Merge", qx + 10, py + fh - 14, { size: 11, font: "mono", color: st.conflict ? C.red : C.green, weight: 600 });
+    D.balloon(c, 1, "Branch label", ...(() => { const t = tip("main"), [x, y] = pos(t); return [x - 20, y - 44]; })(), Math.max(60, X(tip("main").col) - 120), top - 2, "left");
+  }
+  const f = st.ref.feature != null ? since("feature").filter((x) => !x.ghost).length : 0, m = st.ref.feature != null ? since("main").filter((x) => !x.ghost).length : 0;
+  Lab.explain(explainNow());
+  Lab.status(st.msg);
+  ro("on", st.head); ro("head", tip(st.head).hash); ro("ab", st.ref.feature == null ? "—" : `${f} ahead, ${m} back`); ro("n", String(st.commits.filter((x) => !x.ghost).length)); ro("state", st.conflict ? "conflict" : st.pr && !st.pr.merged ? "PR open" : "clean", st.conflict ? "hot" : st.pr && !st.pr.merged ? "on" : "ok");
+});
+
+const STEPS = {
+  commit: [1, "Commits", "Each commit points to its parent; HEAD is where you are.", C.blue],
+  branch: [2, "Branches", "A branch is a label; committing moves only that label.", C.green],
+  merge: [3, "Merging", "Fast-forward if main hasn't moved, otherwise a merge commit.", C.ochre],
+  rebase: [4, "Rebasing", "Replay your commits on top of main: straight line, new ids.", C.blue],
+  conflict: [5, "Conflicts", "Same line changed on both sides: Git asks you to choose.", C.red],
+  pr: [6, "Pull request", "CI checks and a review gate the merge.", C.green],
+};
+const setup = (fn) => { reset(); ui.br.el.textContent = "New branch"; ui.same.set("diff"); fn(); };
+function go(step) {
+  const map = { commit3: "commit", ff: "merge", mc: "merge", resolve: "conflict" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "commit") setup(() => {}); if (step === "commit3") setup(() => { commit(); commit(); commit(); });
+  if (step === "branch") setup(() => { commit(); branch(); commit(); commit(); });
+  if (step === "merge") setup(() => { commit(); branch(); commit(); commit(); });
+  if (step === "ff") setup(() => { commit(); branch(); commit(); commit(); merge(); });
+  if (step === "mc") setup(() => { commit(); branch(); commit(); commit(); commit("main", "teammate"); merge(); });
+  if (step === "rebase") setup(() => { commit(); branch(); commit(); commit(); commit("main", "teammate"); commit("main", "teammate"); rebase(); });
+  if (step === "conflict") setup(() => { commit(); ui.same.set("same"); branch(); commit(); commit("main", "teammate"); merge(); });
+  if (step === "resolve") { if (!st.conflict) go("conflict"); resolve(); }
+  if (step === "pr") setup(() => { commit(); branch(); commit(); commit(); openPr(); });
+}
+function explainNow() {
+  const hasF = st.ref.feature != null, f = hasF ? since("feature").filter((x) => !x.ghost).length : 0, m = hasF ? since("main").filter((x) => !x.ghost).length : 0, s = (k) => (k === 1 ? "" : "s");
+  if (st.conflict) return "Both branches changed <b>line 3 of config.py</b> in different ways, so Git can't choose. Read the markers below, then press <b>Resolve conflict</b>.";
+  if (st.pr && !st.pr.merged) return st.pr.t < 3.4 ? "The pull request is open. CI is running lint, tests and a build, and a maintainer has been asked to review." : "Checks passed and the maintainer approved. Press <b>Merge feature → main</b> to land it.";
+  if (st.pr && st.pr.merged) return "Merged. Your work is now part of main, and the checks and review stay recorded on the pull request.";
+  if (!hasF) { const n = st.commits.filter((x) => !x.ghost).length; return `You're on <b>main</b> with ${n} commit${s(n)}. Each circle is a snapshot pointing back to its parent. Press <b>New branch</b> to start a feature.`; }
+  if (f === 0 && m === 0) return `<b>feature</b> and <b>main</b> point at the same commit. You're on ${st.head}: commit to move that label forward.`;
+  if (m === 0) return `feature is <b>${f} commit${s(f)} ahead</b> of main, and main hasn't moved. Merging now is a fast-forward: the main label just slides forward.`;
+  if (f === 0) return `main has ${m} commit${s(m)} that feature doesn't. Rebase feature onto main, or keep working and merge later.`;
+  return `The branches have <b>split</b>: feature has ${f} commit${s(f)} main lacks, and main has ${m} feature lacks. Merging makes a merge commit; rebasing replays feature on top of main.`;
+}
+Lab.follow(go);
+Lab.experiments("git", [
+  { id: "br", text: "Create a branch and commit on it", hint: "New branch, then Commit.", test: () => !!st.seen.branchCommit },
+  { id: "ff", text: "Do a fast-forward merge", hint: "Commit on feature only, then merge.", test: () => !!st.seen.ff },
+  { id: "mc", text: "Create a merge commit with two parents", hint: "Have a teammate commit to main first.", test: () => !!st.seen.mc },
+  { id: "rb", text: "Rebase feature onto main", hint: "Diverge both branches, then rebase.", test: () => !!st.seen.rebase },
+  { id: "res", text: "Hit a conflict and resolve it", hint: "Switch edits to same line, diverge, merge, then resolve.", test: () => !!st.seen.resolved },
+]);
+Lab.drill([
+  ["What's the difference between merge and rebase?", "Merge joins two histories with a merge commit (or a fast-forward) and preserves exactly what happened. Rebase replays your commits on top of another branch, giving a linear history but creating new commit ids. Rebase local work; merge shared branches."],
+  ["What is HEAD?", "A pointer to the commit you currently have checked out, usually via a branch name. Committing moves the branch HEAD points to. A detached HEAD points straight at a commit, not a branch."],
+  ["How do you undo a commit that's already pushed?", "Use git revert, which creates a new commit undoing the change, so shared history stays intact. Avoid reset plus force-push on shared branches, because it rewrites history others depend on."],
+  ["git fetch vs git pull?", "fetch downloads new commits and updates remote-tracking branches like origin/main without touching your work. pull is fetch followed by merge (or rebase with --rebase) into your current branch."],
+  ["How do you resolve a merge conflict?", "Open the files Git lists, edit each conflict block to the correct final content and remove the markers, run the tests, then git add the files and commit (or git rebase --continue during a rebase)."],
+  ["What makes a good first open-source pull request?", "A small change linked to an issue, following CONTRIBUTING.md and the project's style, with tests or docs updated, a clear title and description of what and why, green CI, and quick, polite responses to review."],
+]);
+Lab.now(...STEPS.commit);

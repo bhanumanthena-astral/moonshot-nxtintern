@@ -1,0 +1,10 @@
+- [x] Split Profile settings (avatar menu) from My Story vault
+- [x] Interests live in My Story
+- [x] Personal details editable in My Story
+- [x] My Story works well on phone
+- [x] Home build-up order: My Story, Follow ups, Your opportunities, filters, banner, then columns one after another with their cards; about 3 seconds total
+- [x] Bolder "What to do next" cards on My Apps
+- [x] Better Quick check status box after sign-in
+- [x] Load Riya’s full SRM presentation data automatically through the main student store
+- [x] Verify default data, older-browser migration, edit persistence and logout in tests and the portal
+- [x] Split Institution Business into MBA and BBA with programme-specific years; verify filters and demo totals

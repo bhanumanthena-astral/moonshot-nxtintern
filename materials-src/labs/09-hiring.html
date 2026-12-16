@@ -1,0 +1,210 @@
+<!--
+file: lab-hiring-pipeline
+theme: teal
+title: The hiring funnel: fill 10 roles on time
+description: Run a hiring drive through screening, interviews and offers. Change the sourcing channel, interview capacity and offer speed, then watch time to hire, cost per hire and the bottleneck move. For talent acquisition and HR internships.
+fig: Fig. 09 · Talent acquisition
+figtitle: The <em>hiring</em> line
+alt: Interactive drawing of candidates flowing through screening, interview and offer stations with rejection bins
+tag: TA and HR rounds · Recruiting metrics · 14 min
+h1: Fill 10 roles before the <em>deadline</em>
+lede: A talent acquisition intern's first question from a hiring manager is "when will I have my team?" Run a hiring drive on the line: every dot is a candidate, every station a filter, and the numbers below are the metrics recruiting teams report every week.
+-->
+<section class="ch" data-step="funnel">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A funnel: most candidates leave at every stage</h2>
+  <p class="gist">Most candidates drop out at each stage, so you need far more applicants than hires.</p>
+  <p>Candidates apply, a recruiter <b>screens</b> them, a panel <b>interviews</b> the shortlist, and the best get <b>offers</b>. Each station passes only a share forward; the rest drop into the bin below. Work backwards and you get the <dfn data-tip="Working backwards from hires needed to how many applicants you must attract.">reverse funnel</dfn>, the first sum in any hiring plan:</p>
+  <div class="codebox"><div class="cap">applicants needed</div><pre>applicants = hires ÷ (offer acceptance × interview pass × screen pass)
+10 ÷ (0.70 × 0.30 × 0.20) ≈ 238 applicants</pre></div>
+  <p>The "need" numbers above each station on the line are that sum for your current settings.</p>
+  <div class="row"><button class="btn show" data-do="funnel">Start the drive with job boards</button></div>
+  <div class="notice"><ul><li>The blue numbers above each station say how many need to come out of it.</li><li>Grey dots fall into the tray: rejected or withdrew.</li><li>Green dots at Joined are your hires.</li></ul></div>
+</section>
+
+<section class="ch" data-step="channel">
+  <div class="kicker"><i style="background:var(--green)"></i>Sourcing</div>
+  <h2>Volume isn't quality: compare channels</h2>
+  <p class="gist">Where candidates come from changes how many make it through.</p>
+  <p>Job boards bring lots of applicants and a low pass rate, so recruiters spend hours screening. <b>Referrals</b> bring few, but far more pass, and they accept offers more often. <b>Campus</b> drives sit in between. Track <dfn data-tip="Which channel each person you actually hired came from.">source of hire</dfn> so you know which channel actually produces joiners, not just applications.</p>
+  <div class="row"><button class="btn show" data-do="referral">Run with referrals</button><button class="btn show" data-do="campus">Run with campus</button></div>
+  <div class="notice"><ul><li>Referrals start with far fewer applicants but need fewer interviews per hire.</li><li>Compare the Cost per hire readout between channels.</li></ul></div>
+</section>
+
+<section class="ch" data-step="bottleneck">
+  <div class="kicker"><i style="background:var(--red)"></i>Capacity</div>
+  <h2>The bottleneck is usually interview slots</h2>
+  <p class="gist">Too few interview slots makes everyone wait, and good people leave.</p>
+  <p>Screening is fast; finding engineers to sit on panels is not. If only four interview slots open each week, candidates queue at the interview station (watch it pile up and go amber), wait weeks, and the good ones accept other offers. Adding slots, or a structured first-round test, cuts <dfn data-tip="Days from a candidate entering the process to accepting the offer.">time to hire</dfn> more than sourcing harder.</p>
+  <div class="row"><button class="btn show" data-do="bottleneck">Only 4 slots a week</button><button class="btn show" data-do="slots">Raise to 15 slots</button></div>
+  <div class="notice"><ul><li>Dots pile up under Interview and the station turns amber.</li><li>Raise the slots to 15 and the pile clears.</li></ul></div>
+</section>
+
+<section class="ch" data-step="offer">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Offers</div>
+  <h2>A slow offer loses the candidate you wanted</h2>
+  <p class="gist">Slow offers lose the best candidates to faster companies.</p>
+  <p>Strong candidates hold several offers. Every day between the final interview and your offer letter is a day for a competitor to move first. Here, a 14-day offer cycle knocks acceptance down sharply. Pre-approved salary bands and a same-week offer meeting fix most of it.</p>
+  <div class="row"><button class="btn show" data-do="offer">Offers take 14 days</button></div>
+  <div class="notice"><ul><li>The accept % under Offer drops.</li><li>More grey dots fall from the Offer station: candidates who said no.</li></ul></div>
+</section>
+
+<section class="ch" data-step="metrics">
+  <div class="kicker"><i style="background:var(--blue)"></i>Reporting</div>
+  <h2>The numbers you'll put in the weekly sheet</h2>
+  <p class="gist">Recruiting teams report the same few numbers every week.</p>
+  <p><b>Time to hire</b> (application to accepted offer), <dfn data-tip="Days from the job opening to an accepted offer.">time to fill</dfn> (role opened to accepted offer), <dfn data-tip="Everything spent on recruiting in a period divided by the number of hires.">cost per hire</dfn> (sourcing, tools, agency and panel time ÷ hires), <b>offer acceptance rate</b>, <dfn data-tip="The share of candidates who move from one stage to the next.">pass-through rate</dfn> per stage, and <b>source of hire</b>. A tracker with one row per candidate makes all of them one formula away:</p>
+  <div class="codebox"><div class="cap">excel</div><pre>Screen pass rate  =COUNTIFS(Stage,"&gt;=Interview")/COUNTA(Name)
+Referral hires    =COUNTIFS(Source,"Referral",Status,"Joined")
+Avg days to hire  =AVERAGEIFS(DaysToHire,Status,"Joined")</pre></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Recruiting metrics on one card</h2>
+  <dl class="cheat">
+    <div><dt>Reverse funnel</dt><dd>Applicants = hires ÷ product of stage pass rates.</dd></div>
+    <div><dt>Time to hire</dt><dd>Candidate applies → accepts. Time to fill: role opens → accepts.</dd></div>
+    <div><dt>Cost per hire</dt><dd>(Sourcing + tools + agency fees + panel time) ÷ hires.</dd></div>
+    <div><dt>Offer acceptance</dt><dd>Accepted ÷ offers made. Falls fast when offers are slow or below market.</dd></div>
+    <div><dt>Bottleneck</dt><dd>The stage with the longest queue. Fix capacity there first.</dd></div>
+    <div><dt>Source of hire</dt><dd>Joiners by channel, not applications by channel.</dd></div>
+    <div><dt>Quality of hire</dt><dd>Later signal: performance rating, retention at 90 days and one year.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const CH = {
+  boards: { name: "Job boards", vol: 60, screen: 0.2, iv: 0.3, accept: 0.7, cpa: 300 },
+  referral: { name: "Referrals", vol: 12, screen: 0.55, iv: 0.45, accept: 0.85, cpa: 1500 },
+  campus: { name: "Campus", vol: 35, screen: 0.35, iv: 0.3, accept: 0.8, cpa: 500 },
+};
+const OFFER_MULT = { 2: 1, 7: 0.88, 14: 0.65 };
+const PANEL_COST = 2500, SCREEN_CAP = 60;
+const st = { ch: "boards", target: 10, slots: 10, offerDays: 2, run: false, day: 0, cands: [], stats: null, best: {}, acc: 0, done: false };
+const STAGES = ["applied", "screen", "interview", "offer", "joined"];
+function reset() { st.day = 0; st.cands = []; st.done = false; st.stats = { applied: 0, screened: 0, interviews: 0, offers: 0, accepted: 0, declined: 0, cost: 0, days: [], maxIvQ: 0 }; }
+reset();
+const accept = () => CH[st.ch].accept * OFFER_MULT[st.offerDays];
+const qLen = (s) => st.cands.filter((c) => c.stage === s && !c.moving).length;
+function dayStep() {
+  if (st.done) return; const ch = CH[st.ch], S = st.stats; st.day++;
+  const wd = st.day % 7 !== 6 && st.day % 7 !== 0;
+  if (wd) { const n = Math.round(ch.vol / 5 + (Lab.rnd() - 0.5) * 2); for (let i = 0; i < n; i++) { st.cands.push({ stage: "applied", born: st.day, t: 0, moving: false, out: false }); S.applied++; S.cost += ch.cpa; } }
+  const take = (stage, cap, pass, next, cost) => { const q = st.cands.filter((c) => c.stage === stage && !c.out); for (let i = 0; i < Math.min(cap, q.length); i++) { const c = q[i]; if (cost) S.cost += cost; if (Lab.rnd() < pass) { c.stage = next; c.t = 0; c.ready = st.day; } else { c.out = true; c.t = 0; c.at = stage; } } return Math.min(cap, q.length); };
+  if (wd) { S.screened += take("applied", SCREEN_CAP / 5, ch.screen, "screen"); }
+  if (wd) { const q = st.cands.filter((c) => c.stage === "screen" && !c.out); const n = Math.min(st.slots / 5 + (Lab.rnd() < (st.slots % 5) / 5 ? 1 : 0), q.length); for (let i = 0; i < Math.floor(n); i++) { const c = q[i]; S.interviews++; S.cost += PANEL_COST; if (Lab.rnd() < ch.iv) { c.stage = "interview"; c.t = 0; c.ready = st.day + st.offerDays; S.offers++; } else { c.out = true; c.t = 0; c.at = "screen"; } } }
+  st.cands.filter((c) => c.stage === "interview" && !c.out && st.day >= c.ready).forEach((c) => { if (Lab.rnd() < accept()) { c.stage = "offer"; c.t = 0; c.ready = st.day + 3; S.accepted++; } else { c.out = true; c.t = 0; c.at = "interview"; S.declined++; } });
+  st.cands.filter((c) => c.stage === "offer" && !c.out && st.day >= c.ready).forEach((c) => { c.stage = "joined"; c.t = 0; S.days.push(st.day - c.born); });
+  // waiting too long in the interview queue: some candidates withdraw
+  st.cands.filter((c) => c.stage === "screen" && !c.out && st.day - c.ready > 14).forEach((c) => { if (Lab.rnd() < 0.08) { c.out = true; c.t = 0; c.at = "screen"; } });
+  S.maxIvQ = Math.max(S.maxIvQ, st.cands.filter((c) => c.stage === "screen" && !c.out).length);
+  st.cands = st.cands.filter((c) => !(c.out && c.t > 1.2)).slice(-600);
+  if (S.accepted >= st.target || st.day >= 140) { st.done = true; setRun(false); finish(); }
+}
+function finish() { const S = st.stats, hires = Math.min(S.accepted, st.target); if (S.accepted >= st.target) { const k = `${st.ch}-${st.slots}-${st.offerDays}`; st.best.last = { days: st.day, cph: S.cost / hires, interviews: S.interviews, acc: S.offers ? S.accepted / Math.max(1, S.accepted + S.declined) : 0 }; st.best.hired = true; if (st.day <= 42) st.best.fast = true; if (S.interviews < 40) st.best.lean = true; Lab.toast(`${st.target} hires in ${Math.ceil(st.day / 7)} weeks`); } else Lab.toast("Drive stopped at 20 weeks without filling every role"); }
+function setRun(on) { if (on && st.done) reset(); st.run = on; ui.run.el.textContent = on ? "Pause" : st.done ? "Start drive" : st.day ? "Resume" : "Start drive"; }
+const ui = Lab.controls([
+  { type: "seg", id: "ch", help: "Where applicants come from. Each has different volume and pass rates.", label: "Channel", value: "boards", options: [["boards", "job boards"], ["referral", "referrals"], ["campus", "campus"]], on: (v) => { st.ch = v; reset(); setRun(false); } },
+  { type: "range", id: "slots", help: "How many interviews the panel can do each week.", label: "Interview slots / week", min: 2, max: 20, step: 1, value: 10, on: (v) => { st.slots = v; } },
+  { type: "seg", id: "offer", help: "Days from the final interview to the offer letter.", label: "Offer takes", value: 2, options: [[2, "2 days"], [7, "1 week"], [14, "2 weeks"]], on: (v) => { st.offerDays = v; } },
+  { type: "range", id: "target", help: "How many roles you need to fill.", label: "Hires needed", min: 3, max: 20, step: 1, value: 10, on: (v) => { st.target = v; } },
+  { type: "button", id: "run", help: "Starts or pauses the hiring drive.", label: "Start drive", primary: true, on: () => setRun(!st.run) },
+  { type: "button", id: "reset", help: "Clears the drive.", label: "Reset", on: () => { reset(); setRun(false); } },
+]);
+const ro = Lab.readouts([["wk", "Week", "Weeks since the drive started."], ["hired", "Accepted", "Offers accepted so far."], ["tth", "Avg time to hire", "Average days from applying to accepting."], ["cph", "Cost per hire", "Total recruiting cost ÷ hires."], ["bn", "Bottleneck", "The station holding things up."]]);
+Lab.tick((dt) => { st.cands.forEach((c) => { c.t = Math.min(2, c.t + dt * 2.2); }); if (!st.run) return; st.acc += dt; while (st.acc > 0.22) { st.acc -= 0.22; dayStep(); } });
+const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 122, n = 5, gap = (W - 24) / n, bw = Math.min(small ? 58 : 96, gap - 10), bh = small ? 54 : 70, by = top + (small ? 26 : 40), binY = H - (small ? 30 : 52);
+  const ch = CH[st.ch], names = ["Applied", "Screen", "Interview", "Offer", "Joined"], hint = [ch.name.toLowerCase(), `pass ${Math.round(ch.screen * 100)}%`, `pass ${Math.round(ch.iv * 100)}%`, `accept ${Math.round(accept() * 100)}%`, "day 1"];
+  const need = []; let nn = st.target; need[4] = nn; need[3] = nn; nn /= accept(); need[2] = nn; nn /= ch.iv; need[1] = nn; nn /= ch.screen; need[0] = nn;
+  const X = (i) => 12 + gap * i + gap / 2;
+  const ivQ = st.cands.filter((c2) => c2.stage === "screen" && !c2.out).length, scrQ = st.cands.filter((c2) => c2.stage === "applied" && !c2.out).length;
+  const bottleneck = st.day < 5 ? "—" : ivQ > 15 ? "Interview" : scrQ > 40 ? "Screening" : st.offerDays >= 14 ? "Offer speed" : "None";
+  D.line(c, [[X(0) - bw / 2, by + bh / 2], [X(4) + bw / 2, by + bh / 2]], { stroke: "rgba(22,27,38,.25)", lw: 8 });
+  D.line(c, [[14, binY], [W - 14, binY]], { lw: 1.4 }); D.line(c, [[14, binY - 18], [14, binY]], { lw: 1.4 }); D.line(c, [[W - 14, binY - 18], [W - 14, binY]], { lw: 1.4 }); D.hatch(c, 14, binY, W - 28, 8);
+  if (!small) D.text(c, "rejected or withdrew", W - 18, binY + 18, { size: 10, font: "mono", align: "right", color: C.ink2 });
+  for (let i = 0; i < n; i++) {
+    const x = X(i), hot = (i === 2 && ivQ > 15) || (i === 1 && scrQ > 40);
+    D.box(c, x - bw / 2, by, bw, bh, { r: 8, fill: hot ? "#fff4dc" : i === 4 ? C.greenT : C.white, lw: 1.4, stroke: hot ? C.ochre : C.ink });
+    D.text(c, names[i], x, by + 14, { size: small ? 9.5 : 11.5, align: "center", weight: 600 });
+    if (!small) D.text(c, hint[i], x, by + bh - 12, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+    if (i > 0 && i < 4) D.gear(c, x, by + bh / 2 + (small ? 6 : 0), small ? 8 : 10, 8, st.run ? T * (1 + i * 0.3) : 0, { depth: 3 });
+    D.text(c, i === 0 ? `need ≈ ${Math.ceil(need[0])}` : i < 4 ? `out ≈ ${Math.ceil(need[i])}` : `goal ${st.target}`, x, by - 12, { size: small ? 9 : 10.5, font: "mono", align: "center", color: C.blue });
+  }
+  // candidate dots
+  const slot = { applied: 1, screen: 2, interview: 3, offer: 4, joined: 4 }, counts = [0, 0, 0, 0, 0], rej = [0, 0, 0, 0, 0];
+  st.cands.forEach((cd) => {
+    const i = slot[cd.stage];
+    if (cd.out) { const j = slot[cd.at], k = rej[j]++, sx = X(j), tt = clamp(cd.t / 1.2); c.globalAlpha = 1 - tt * 0.6; D.circ(c, sx + ((k % 6) - 2.5) * 6, lerp(by + bh + 6, binY - 6 - Math.floor(k / 6) * 0, ease(tt)), 2.8, { fill: C.grey, stroke: null }); c.globalAlpha = 1; return; }
+    const k = counts[i]++; const cols = small ? 4 : 6, qx = X(i) - bw / 2 + 6 + (k % cols) * (small ? 6 : 7) + 2, qy = by + bh + 12 + Math.floor(k / cols) * 7;
+    if (cd.t < 1 && i > 0) { const p = D.along([[X(i - 1), by + bh / 2], [X(i), by + bh / 2]], ease(cd.t)); D.circ(c, p[0], p[1], 3.4, { fill: C.blue, stroke: null }); }
+    else if (i === 4) { const cl = small ? 4 : 6; D.circ(c, X(4) - bw / 2 + 9 + (k % cl) * (small ? 12 : 14), by + bh / 2 + 2 + Math.floor(k / cl) * 11, 4.2, { fill: cd.stage === "joined" ? C.green : C.greenT, stroke: C.ink, lw: 1 }); }
+    else if (qy < binY - 22) D.circ(c, qx, qy, 2.8, { fill: i === 3 ? C.ochre : C.blue, stroke: null });
+  });
+  if (!small) {
+    D.text(c, `queue ${scrQ}`, X(1), by + bh + 2, { size: 9.5, font: "mono", align: "center", color: C.ink3 });
+    D.balloon(c, 1, "Queue for interview", X(2) - bw / 2 + 10, by + bh + 12, X(2) + bw * 0.1, binY - 34, "right");
+    D.gauge(c, W - 60, top - 46, 22, clamp(st.day / 70), { value: "", red: 0.6 }); D.text(c, `day ${st.day}`, W - 60, top - 46 + 34, { size: 10, font: "mono", align: "center", color: C.ink2 });
+  }
+  const S = st.stats, hires = Math.min(S.accepted, st.target), avg = S.days.length ? S.days.reduce((a, b) => a + b, 0) / S.days.length : 0;
+  Lab.explain(explainNow());
+  Lab.status(st.done ? (S.accepted >= st.target ? `Filled ${st.target} roles in ${st.day} days` : "Ran out of time") : st.run ? `${ch.name} · day ${st.day}` : "Press Start drive");
+  ro("wk", String(Math.ceil(st.day / 7))); ro("hired", `${S.accepted} of ${st.target}`, S.accepted >= st.target ? "ok" : "");
+  ro("tth", S.days.length ? `${Math.round(avg)} days` : "—"); ro("cph", hires ? inr(S.cost / hires) : "—"); ro("bn", bottleneck, bottleneck !== "None" && bottleneck !== "—" ? "hot" : "ok");
+});
+
+const STEPS = {
+  funnel: [1, "The funnel", "Each station passes a share forward; the rest drop out.", C.blue],
+  channel: [2, "Sourcing channels", "Fewer, better applicants can beat a flood of weak ones.", C.green],
+  bottleneck: [3, "Interview capacity", "Too few slots: the interview queue grows and people withdraw.", C.red],
+  offer: [4, "Offer speed", "Slow offers lose candidates to faster competitors.", C.ochre],
+  metrics: [5, "Weekly metrics", "Time to hire, cost per hire, acceptance, source of hire.", C.blue],
+};
+const drive = (o, run = true) => { Lab.reseed(21); ui.ch.set(o.ch ?? "boards"); ui.slots.set(o.slots ?? 10); ui.offer.set(o.offer ?? 2); ui.target.set(10); reset(); setRun(run); };
+function go(step, el, clicked) {
+  const map = { referral: "channel", campus: "channel", slots: "bottleneck" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "funnel") drive({}, !!clicked); if (step === "channel" || step === "referral") drive({ ch: "referral" }, step === "referral" || !!clicked); if (step === "campus") drive({ ch: "campus" });
+  if (step === "bottleneck") drive({ slots: 4 }); if (step === "slots") drive({ slots: 15 }); if (step === "offer") drive({ ch: "boards", slots: 12, offer: 14 });
+}
+function explainNow() {
+  const S = st.stats, ch = CH[st.ch], ivQ = st.cands.filter((c) => c.stage === "screen" && !c.out).length, acc = S.accepted + S.declined ? Math.round((S.accepted / (S.accepted + S.declined)) * 100) : null;
+  if (!st.day) return `Press <b>Start drive</b>. To hire ${st.target} through ${ch.name.toLowerCase()} you need about <b>${Math.ceil(st.target / (accept() * ch.iv * ch.screen))} applicants</b>, because most drop out at each station.`;
+  if (st.done) return S.accepted >= st.target ? `Filled ${st.target} roles in <b>${Math.ceil(st.day / 7)} weeks</b>, at about ₹${Math.round(S.cost / st.target).toLocaleString("en-IN")} per hire. Change one setting and run again to compare.` : "Ran out of time before filling every role. Check the Bottleneck readout and fix that station first.";
+  if (ivQ > 15) return `<b>${ivQ} candidates are waiting</b> for an interview. Only ${st.slots} slots open each week, so this is the bottleneck, and some will give up.`;
+  if (st.offerDays >= 14 && S.declined) return `Offers take two weeks, so strong candidates accept other jobs first. Acceptance is <b>${acc}%</b> so far.`;
+  return `Week ${Math.ceil(st.day / 7)}: ${S.applied} applied, ${S.interviews} interviewed, <b>${S.accepted} of ${st.target}</b> accepted. Grey dots in the tray were rejected or withdrew.`;
+}
+Lab.follow(go);
+Lab.experiments("hiring", [
+  { id: "hire", text: "Fill every role", hint: "Start a drive with any settings and let it finish.", test: () => !!st.best.hired },
+  { id: "fast", text: "Fill 10 roles in six weeks or less", hint: "More interview slots, fast offers, a good channel.", test: () => !!st.best.fast && st.target >= 10 },
+  { id: "jam", text: "Create an interview bottleneck", hint: "Job boards with 4 slots a week.", test: () => st.stats.maxIvQ > 20 },
+  { id: "lose", text: "Watch slow offers drag acceptance below 65%", hint: "Offers take 2 weeks.", test: () => { const S = st.stats; return S.accepted + S.declined >= 8 && S.accepted / (S.accepted + S.declined) < 0.65; } },
+  { id: "lean", text: "Hire 10 with fewer than 40 interviews", hint: "Referrals pass more candidates per interview.", test: () => !!st.best.lean },
+]);
+Lab.drill([
+  ["A manager needs 10 engineers in two months. How do you plan it?", "Work backwards: hires ÷ acceptance ÷ interview pass ÷ screen pass gives applicants needed, then divide interviews by available panel slots per week to check the timeline. Agree the job description, panel and salary band up front, and track the funnel weekly."],
+  ["How do you calculate cost per hire?", "Total recruiting cost for the period (job ads, tools, agency fees, referral bonuses, recruiter and panel time, events) divided by the number of hires in that period. Report it by channel to see where money is well spent."],
+  ["Time to hire vs time to fill?", "Time to hire runs from when the candidate entered the pipeline to acceptance, measuring your process speed. Time to fill runs from when the role was opened, so it includes sourcing time and approvals."],
+  ["Offer acceptance has dropped from 85% to 60%. What do you check?", "Time from final interview to offer, the offer against market pay, candidate feedback on the process, competing offers, and whether it's concentrated in one team, role or channel. Exit reasons from declined offers tell you which."],
+  ["Which sourcing channel is best?", "The one that produces joiners who perform and stay, at a reasonable cost per hire and time. Referrals often convert best, but you also need diverse sources, so compare pass-through rates and quality of hire by channel, not application volume."],
+  ["How would you speed up hiring without lowering the bar?", "Fix the bottleneck: add trained interviewers or a structured first round, schedule panels in blocks, give a clear scorecard so decisions happen the same day, and pre-approve salary bands so offers go out within 48 hours."],
+]);
+Lab.now(...STEPS.funnel);

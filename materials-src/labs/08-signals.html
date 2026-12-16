@@ -1,0 +1,202 @@
+<!--
+file: lab-signals
+theme: coral
+title: Sending bits over the air: modulation, noise and SNR
+description: An oscilloscope and a constellation diagram side by side. Switch between BPSK, QPSK and 16-QAM, turn down the signal-to-noise ratio and watch bit errors appear. For telecom, 5G, RF and signal processing internships.
+fig: Fig. 08 · Communications
+figtitle: The <em>radio</em> bench
+alt: Interactive oscilloscope trace and I/Q constellation diagram showing modulated symbols and noise
+tag: Telecom and RF rounds · Modulation · 16 min
+h1: How a radio sends <em>bits</em> through noise
+lede: Every 5G, Wi-Fi and satellite link is the same trade: more bits per symbol, or more tolerance for noise. Send symbols across the bench, turn the noise up, and watch the points on the constellation blur until bits flip.
+-->
+<section class="ch" data-step="carrier">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A carrier wave has three knobs</h2>
+  <p class="gist">Radios send data by changing a wave's height, speed or timing.</p>
+  <p>A radio sends a sine wave, the <dfn data-tip="A steady radio wave at a fixed frequency that the data rides on.">carrier</dfn>, and encodes data by changing its <b>amplitude</b>, <b>frequency</b> or <dfn data-tip="Where the wave is in its cycle. A 180° phase change flips it upside down.">phase</dfn> once per symbol. In <b>BPSK</b> the phase flips by 180° for a 0 versus a 1. On the scope, the dashed lines mark symbol boundaries: look for the wave turning upside down.</p>
+  <div class="row"><button class="btn show" data-do="carrier">BPSK, clean channel</button></div>
+  <div class="notice"><ul><li>On the scope, look for the wave flipping upside down at a dashed line: that's a change between 0 and 1.</li><li>The bits above each segment say what was sent.</li></ul></div>
+</section>
+
+<section class="ch" data-step="iq">
+  <div class="kicker"><i style="background:var(--ochre)"></i>I and Q</div>
+  <h2>Two waves at once: the constellation</h2>
+  <p class="gist">Each symbol is a point on a map. More points means more bits per symbol.</p>
+  <p>A transmitter actually sends two carriers 90° apart, <b>I</b> (in-phase, cosine) and <b>Q</b> (quadrature, sine), and sets the amplitude of each. Plot I against Q and every symbol becomes a point: the <dfn data-tip="The map of all the points a modulation uses, plotted as I against Q.">constellation</dfn>. <b>QPSK</b> uses four points, so each symbol carries 2 bits. Neighbouring points differ by one bit (<dfn data-tip="Numbering the points so neighbours differ by only one bit.">Gray coding</dfn>), so a small mistake costs one bit, not two.</p>
+  <div class="row"><button class="btn show" data-do="iq">QPSK</button></div>
+  <div class="notice"><ul><li>Four X marks, one per 2-bit pattern. Neighbours differ by only one bit.</li><li>Blue dots are the received symbols, clustering around their X.</li></ul></div>
+</section>
+
+<section class="ch" data-step="noise">
+  <div class="kicker"><i style="background:var(--red)"></i>Noise</div>
+  <h2>Noise smears the points until they cross the lines</h2>
+  <p class="gist">Noise blurs the points. When one crosses a line, a bit flips.</p>
+  <p>Thermal noise, interference and distance add random jitter to every symbol. The receiver picks the nearest ideal point; the dashed lines are the <dfn data-tip="Lines halfway between points. The receiver decodes each symbol as the point on its side of the lines.">decision boundaries</dfn>. When noise pushes a symbol across one, bits flip (red dots). <dfn data-tip="Signal-to-noise ratio: how much stronger the signal is than the noise, usually in decibels (dB).">SNR</dfn> (signal-to-noise ratio, in dB) measures how strong the signal is relative to the noise: every 3 dB doubles the power ratio, every 10 dB is ×10.</p>
+  <div class="row"><button class="btn show" data-do="noise">QPSK at 4 dB</button></div>
+  <div class="notice"><ul><li>The clouds of dots grow as SNR drops.</li><li>Red dots crossed a dashed line and were decoded wrong.</li></ul></div>
+</section>
+
+<section class="ch" data-step="qam">
+  <div class="kicker"><i style="background:var(--blue)"></i>Higher order</div>
+  <h2>16-QAM: twice the bits, far less room for noise</h2>
+  <p class="gist">Packing in more points is faster, but needs a much cleaner signal.</p>
+  <p><b>16-QAM</b> packs 16 points, 4 bits per symbol, into the same power. The points sit much closer together, so it needs a much cleaner channel. 4G and 5G use <b>adaptive modulation and coding</b>: the phone reports channel quality, and the base station picks QPSK at the cell edge and 64- or 256-QAM close to the tower.</p>
+  <div class="row"><button class="btn show" data-do="qam">16-QAM at 22 dB</button><button class="btn show" data-do="qamlow">16-QAM at 10 dB</button></div>
+  <div class="notice"><ul><li>The 16 X marks sit much closer together.</li><li>At 10 dB the clouds overlap and many dots turn red.</li></ul></div>
+</section>
+
+<section class="ch" data-step="shannon">
+  <div class="kicker"><i style="background:var(--green)"></i>The limit</div>
+  <h2>Shannon's limit says how fast any link can go</h2>
+  <p class="gist">There's a hard speed limit, set by bandwidth and signal quality.</p>
+  <p>The <b>Shannon–Hartley theorem</b> gives the maximum error-free rate for a channel: <code>C = B · log₂(1 + SNR)</code>, with B the bandwidth in hertz and SNR as a plain ratio. Doubling bandwidth doubles capacity; doubling SNR adds only about one bit per second per hertz. Real systems get close to it with error-correcting codes (LDPC and polar codes in 5G).</p>
+  <div class="row"><button class="btn show" data-do="send">Send "HELLO"</button></div>
+  <div class="notice"><ul><li>The green bar is the theoretical limit at this SNR; the dark line is what your modulation uses.</li><li>Send HELLO and see which letters survive.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Modulation on one card</h2>
+  <dl class="cheat">
+    <div><dt>dB</dt><dd>10·log₁₀(power ratio). 3 dB ≈ ×2, 10 dB = ×10, 20 dB = ×100.</dd></div>
+    <div><dt>Bits per symbol</dt><dd>log₂(M): BPSK 1, QPSK 2, 16-QAM 4, 64-QAM 6, 256-QAM 8.</dd></div>
+    <div><dt>Bit rate</dt><dd>Symbol rate × bits per symbol × code rate.</dd></div>
+    <div><dt>Shannon</dt><dd>C = B log₂(1 + SNR). The ceiling for error-free communication.</dd></div>
+    <div><dt>Nyquist</dt><dd>Sample at more than twice the highest frequency, or aliasing folds it back.</dd></div>
+    <div><dt>Gray coding</dt><dd>Neighbouring points differ by one bit, so most symbol errors cost one bit.</dd></div>
+    <div><dt>OFDM</dt><dd>Splits a wide channel into many narrow subcarriers; used in 4G, 5G and Wi-Fi.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const GRAY2 = [-3, -1, 3, 1]; // 2-bit Gray index → level: 00→-3, 01→-1, 10→3, 11→1
+const MODS = {
+  BPSK: { k: 1, map: (b) => [b[0] ? 1 : -1, 0], pts: [[-1, 0], [1, 0]], bounds: { i: [0], q: [] } },
+  QPSK: { k: 2, map: (b) => [(b[0] ? 1 : -1) / Math.SQRT2, (b[1] ? 1 : -1) / Math.SQRT2], pts: [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [a / Math.SQRT2, b / Math.SQRT2]), bounds: { i: [0], q: [0] } },
+  QAM16: { k: 4, map: (b) => [GRAY2[b[0] * 2 + b[1]] / Math.sqrt(10), GRAY2[b[2] * 2 + b[3]] / Math.sqrt(10)], pts: [-3, -1, 1, 3].flatMap((i) => [-3, -1, 1, 3].map((q) => [i / Math.sqrt(10), q / Math.sqrt(10)])), bounds: { i: [-2, 0, 2].map((v) => v / Math.sqrt(10)), q: [-2, 0, 2].map((v) => v / Math.sqrt(10)) } },
+};
+const lvl2 = (v) => { const x = v * Math.sqrt(10), l = x < -2 ? -3 : x < 0 ? -1 : x < 2 ? 1 : 3, g = GRAY2.indexOf(l); return [g >> 1, g & 1]; };
+function demod(mod, [i, q]) { if (mod === "BPSK") return [i > 0 ? 1 : 0]; if (mod === "QPSK") return [i > 0 ? 1 : 0, q > 0 ? 1 : 0]; return [...lvl2(i), ...lvl2(q)]; }
+const st = { mod: "BPSK", snr: 20, run: true, syms: [], bits: 0, errs: 0, symErr: 0, nsym: 0, acc: 0, msg: null, msgT: 0, garbled: false, clean16: false, sawBpskErr: false };
+const gauss = () => { const u = Math.max(1e-9, Lab.rnd()), v = Lab.rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function send(bits) {
+  const M = MODS[st.mod], s = M.map(bits), sigma = Math.sqrt(1 / (2 * Math.pow(10, st.snr / 10))), r = [s[0] + sigma * gauss(), s[1] + (st.mod === "BPSK" ? sigma * gauss() : sigma * gauss())];
+  const got = demod(st.mod, r), e = got.reduce((a, b, i) => a + (b !== bits[i]), 0);
+  return { s, r, bits, got, e, sigma, ph: Lab.rnd() * 10 };
+}
+function stream() { const k = MODS[st.mod].k, bits = Array.from({ length: k }, () => (Lab.rnd() < 0.5 ? 1 : 0)), x = send(bits); st.syms.push(x); if (st.syms.length > 400) st.syms.shift(); st.bits += k; st.errs += x.e; st.nsym++; st.symErr += x.e > 0; if (st.mod === "BPSK" && x.e) st.sawBpskErr = true; }
+function resetStats() { st.syms = []; st.bits = 0; st.errs = 0; st.nsym = 0; st.symErr = 0; }
+function sendMsg(text) {
+  const k = MODS[st.mod].k, bits = [...text].flatMap((ch) => ch.charCodeAt(0).toString(2).padStart(8, "0").split("").map(Number)), out = [];
+  for (let i = 0; i < bits.length; i += k) { const x = send(bits.slice(i, i + k)); out.push(...x.got); st.syms.push(x); if (st.syms.length > 400) st.syms.shift(); }
+  const dec = [...text].map((ch, j) => { const b = out.slice(j * 8, j * 8 + 8).join(""); const code = parseInt(b, 2); return { ch, got: code >= 32 && code < 127 ? String.fromCharCode(code) : "·", ok: code === ch.charCodeAt(0) }; });
+  st.msg = { text, dec, errs: bits.reduce((a, b, i) => a + (b !== out[i]), 0), n: bits.length, mod: st.mod, snr: st.snr }; st.msgT = 0;
+  if (dec.some((d) => !d.ok)) st.garbled = true; else if (st.mod === "QAM16") st.clean16 = true;
+}
+const ui = Lab.controls([
+  { type: "seg", id: "mod", help: "How many bits each symbol carries: 1, 2 or 4.", label: "Modulation", value: "BPSK", options: [["BPSK", "BPSK"], ["QPSK", "QPSK"], ["QAM16", "16-QAM"]], on: (v) => { st.mod = v; resetStats(); } },
+  { type: "range", id: "snr", help: "Signal strength compared with noise. Higher is cleaner.", label: "SNR", min: 0, max: 30, step: 1, value: 20, fmt: (v) => `${v} dB`, on: (v) => { st.snr = v; resetStats(); } },
+  { type: "button", id: "run", help: "Pauses or resumes the stream of symbols.", label: "Pause", on: () => { st.run = !st.run; ui.run.el.textContent = st.run ? "Pause" : "Run"; } },
+  { type: "button", id: "send", help: "Sends the word HELLO as bits and shows what arrives.", label: "Send \"HELLO\"", primary: true, on: () => sendMsg("HELLO") },
+]);
+const ro = Lab.readouts([["k", "Bits per symbol", "How many bits each point carries."], ["snr", "SNR", "Signal-to-noise ratio, in decibels and as a plain ratio."], ["ser", "Symbol errors", "Symbols decoded wrong so far."], ["ber", "Bit error rate", "Share of bits that flipped."], ["cap", "Shannon limit", "Theoretical maximum bits per second per hertz at this SNR."]]);
+Lab.tick((dt) => { if (st.run) { st.acc += dt * 14; while (st.acc >= 1) { st.acc--; stream(); } } st.msgT += dt; });
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 64 : 108, M = MODS[st.mod];
+  // oscilloscope
+  const sx = 14, sw = W - 28, sh = small ? 70 : 120, sy = top;
+  D.box(c, sx, sy, sw, sh, { r: 8, fill: "#f2f6fb", lw: 1.3 });
+  for (let k = 1; k < 10; k++) D.line(c, [[sx + (k * sw) / 10, sy + 4], [sx + (k * sw) / 10, sy + sh - 4]], { stroke: "rgba(22,27,38,.07)", lw: 1 });
+  D.line(c, [[sx + 4, sy + sh / 2], [sx + sw - 4, sy + sh / 2]], { stroke: "rgba(22,27,38,.2)", lw: 1 });
+  const nS = small ? 4 : 6, last = st.syms.slice(-nS), segW = (sw - 16) / nS, amp = sh * 0.3;
+  const trace = (noisy) => { c.beginPath(); last.forEach((x, j) => { for (let p = 0; p <= 48; p++) { const t = p / 48, ph = 2 * Math.PI * 2 * t, v = x.s[0] * Math.cos(ph) - x.s[1] * Math.sin(ph) + (noisy ? x.sigma * 0.9 * Math.sin(37 * t + x.ph) * Math.cos(13 * t + x.ph * 2) * 1.6 : 0), X = sx + 8 + (j + t) * segW, Y = sy + sh / 2 - v * amp; j === 0 && p === 0 ? c.moveTo(X, Y) : c.lineTo(X, Y); } }); };
+  trace(false); c.lineWidth = 1; c.strokeStyle = "rgba(22,27,38,.25)"; c.stroke();
+  trace(true); c.lineWidth = 1.8; c.strokeStyle = C.blue; c.stroke();
+  last.forEach((x, j) => { const X = sx + 8 + j * segW; if (j) D.line(c, [[X, sy + 6], [X, sy + sh - 6]], { stroke: "rgba(22,27,38,.3)", dash: [3, 4], lw: 1 }); D.text(c, x.bits.join(""), X + segW / 2, sy + 12, { size: small ? 9 : 10.5, font: "mono", align: "center", color: x.e ? C.red : C.ink2 }); });
+  if (!small) D.text(c, "transmitted (grey) and received (blue)", sx + sw - 10, sy + sh - 12, { size: 10, font: "mono", align: "right", color: C.ink3, bg: "#f2f6fb" });
+  // constellation
+  const cy0 = sy + sh + (small ? 12 : 24), cs = Math.min(H - cy0 - 12, small ? W * 0.55 : W * 0.48), cx0 = small ? 14 : 14, mid = [cx0 + cs / 2, cy0 + cs / 2], sc = cs * 0.34;
+  const P = (i, q) => [mid[0] + i * sc, mid[1] - q * sc];
+  D.box(c, cx0, cy0, cs, cs, { r: 8, fill: C.white, lw: 1.3 });
+  D.line(c, [[cx0 + 6, mid[1]], [cx0 + cs - 6, mid[1]]], { stroke: "rgba(22,27,38,.35)", lw: 1 }); D.line(c, [[mid[0], cy0 + 6], [mid[0], cy0 + cs - 6]], { stroke: "rgba(22,27,38,.35)", lw: 1 });
+  D.text(c, "I", cx0 + cs - 12, mid[1] - 9, { size: 11, font: "mono" }); D.text(c, "Q", mid[0] + 7, cy0 + 12, { size: 11, font: "mono" });
+  M.bounds.i.forEach((v) => { if (v) { const [x] = P(v, 0); D.line(c, [[x, cy0 + 4], [x, cy0 + cs - 4]], { stroke: C.ochre, dash: [4, 4], lw: 1.2 }); } });
+  M.bounds.q.forEach((v) => { if (v) { const [, y] = P(0, v); D.line(c, [[cx0 + 4, y], [cx0 + cs - 4, y]], { stroke: C.ochre, dash: [4, 4], lw: 1.2 }); } });
+  if (st.mod !== "QAM16") { D.line(c, [[mid[0], cy0 + 4], [mid[0], cy0 + cs - 4]], { stroke: C.ochre, dash: [4, 4], lw: 1.2 }); if (st.mod === "QPSK") D.line(c, [[cx0 + 4, mid[1]], [cx0 + cs - 4, mid[1]]], { stroke: C.ochre, dash: [4, 4], lw: 1.2 }); }
+  c.save(); D.rr(c, cx0, cy0, cs, cs, 8); c.clip();
+  st.syms.forEach((x, j) => { const [px, py] = P(x.r[0], x.r[1]); c.globalAlpha = 0.25 + 0.75 * (j / st.syms.length); D.circ(c, px, py, x.e ? 2.6 : 2, { fill: x.e ? C.red : C.blue, stroke: null }); }); c.globalAlpha = 1; c.restore();
+  M.pts.forEach(([i, q]) => { const [px, py] = P(i, q); D.line(c, [[px - 5, py - 5], [px + 5, py + 5]], { lw: 1.6 }); D.line(c, [[px - 5, py + 5], [px + 5, py - 5]], { lw: 1.6 }); if (!small && st.mod !== "QAM16") D.text(c, demod(st.mod, [i, q]).join(""), px, py + 16, { size: 10.5, font: "mono", align: "center", color: C.ink2 }); });
+  // right panel
+  const snrL = Math.pow(10, st.snr / 10), cap = Math.log2(1 + snrL), ber = st.bits ? st.errs / st.bits : 0;
+  if (!small) {
+    const rx = cx0 + cs + 26, rw = W - rx - 18;
+    D.text(c, "Shannon limit at this SNR", rx, cy0 + 8, { size: 10, font: "mono", color: C.ink2 });
+    D.box(c, rx, cy0 + 20, rw, 16, { r: 3, fill: C.fill2, stroke: null }); D.box(c, rx, cy0 + 20, rw * clamp(cap / 10), 16, { r: 3, fill: C.greenT, stroke: C.green, lw: 1 }); D.line(c, [[rx + rw * (M.k / 10), cy0 + 14], [rx + rw * (M.k / 10), cy0 + 42]], { stroke: M.k > cap ? C.red : C.ink, lw: 2 });
+    D.text(c, `${cap.toFixed(1)} bit/s/Hz max · ${st.mod === "QAM16" ? "16-QAM" : st.mod} uses ${M.k}`, rx, cy0 + 52, { size: 10.5, font: "mono", color: M.k > cap ? C.red : C.ink2 });
+    D.gauge(c, rx + 40, cy0 + 100, 28, clamp(Math.log10(Math.max(ber, 1e-5)) / 5 + 1), { label: "BIT ERRORS", value: ber ? ber.toExponential(0) : "0", red: 0.6 });
+    D.text(c, "message", rx, cy0 + 178, { size: 10, font: "mono", color: C.ink2 });
+    if (st.msg) { const n = Math.min(st.msg.dec.length, Math.floor(st.msgT * 6)); st.msg.dec.slice(0, n).forEach((d, j) => { const x = rx + j * 30; D.box(c, x, cy0 + 190, 26, 32, { r: 4, fill: d.ok ? C.white : C.redT, stroke: d.ok ? C.ink : C.red }); D.text(c, d.got, x + 13, cy0 + 206, { size: 17, font: "mono", align: "center", color: d.ok ? C.ink : C.red, weight: 600 }); }); if (n === st.msg.dec.length) D.text(c, `${st.msg.errs} of ${st.msg.n} bits flipped`, rx, cy0 + 238, { size: 10.5, font: "mono", color: st.msg.errs ? C.red : C.green }); }
+    else D.text(c, "Press Send \"HELLO\"", rx, cy0 + 204, { size: 11, color: C.ink3 });
+    D.balloon(c, 1, "Decision boundary", ...(st.mod === "QAM16" ? P(0, 0.85) : P(0, 0.9)), mid[0] - 34, cy0 + 18, "left");
+  } else if (st.msg) { const n = Math.min(st.msg.dec.length, Math.floor(st.msgT * 6)); st.msg.dec.slice(0, n).forEach((d, j) => D.text(c, d.got, cx0 + cs + 20 + j * 22, cy0 + 30, { size: 18, font: "mono", color: d.ok ? C.ink : C.red, weight: 600 })); }
+  Lab.explain(explainNow());
+  Lab.status(`${st.mod === "QAM16" ? "16-QAM" : st.mod} at ${st.snr} dB · ${st.nsym} symbols`);
+  ro("k", String(M.k)); ro("snr", `${st.snr} dB (×${snrL < 10 ? snrL.toFixed(1) : Math.round(snrL)})`); ro("ser", `${st.symErr} of ${st.nsym}`, st.symErr ? "hot" : "ok");
+  ro("ber", st.bits ? (ber === 0 ? "0" : ber < 0.001 ? ber.toExponential(1) : `${(ber * 100).toFixed(1)}%`) : "—", ber > 0.01 ? "hot" : ""); ro("cap", `${cap.toFixed(1)} bit/s/Hz`);
+});
+
+const STEPS = {
+  carrier: [1, "Carrier", "BPSK flips the carrier's phase by 180° for each 0 or 1.", C.blue],
+  iq: [2, "I/Q constellation", "Two carriers 90° apart: every symbol is a point.", C.ochre],
+  noise: [3, "Noise", "Noise pushes points across the boundaries and bits flip.", C.red],
+  qam: [4, "16-QAM", "Four bits per symbol, but the points are crowded.", C.blue],
+  shannon: [5, "Shannon limit", "C = B log₂(1 + SNR): the ceiling for any code.", C.green],
+};
+function go(step) {
+  const map = { qamlow: "qam", send: "shannon" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s); Lab.reseed(5);
+  const set = (m, snr) => { ui.mod.set(m); ui.snr.set(snr); };
+  if (step === "carrier") set("BPSK", 20); if (step === "iq") set("QPSK", 18); if (step === "noise") set("QPSK", 4);
+  if (step === "qam") set("QAM16", 22); if (step === "qamlow") set("QAM16", 10); if (step === "shannon") set("QAM16", 16);
+  if (step === "send") { set("QAM16", 16); sendMsg("HELLO"); }
+}
+function explainNow() {
+  const k = MODS[st.mod].k, name = st.mod === "QAM16" ? "16-QAM" : st.mod, ber = st.bits ? st.errs / st.bits : 0, cap = Math.log2(1 + Math.pow(10, st.snr / 10));
+  if (st.msg && st.msgT < 5) return st.msg.errs ? `"${st.msg.text}" arrived with <b>${st.msg.errs} flipped bits</b>, so some letters are wrong (red). Raise the SNR or use a simpler modulation.` : `"${st.msg.text}" arrived perfectly: no bits flipped at ${st.msg.snr} dB with ${st.msg.mod === "QAM16" ? "16-QAM" : st.msg.mod}.`;
+  if (st.nsym < 20) return `Sending ${name} symbols, ${k} bit${k > 1 ? "s" : ""} each. Watch the blue dots gather around the X marks.`;
+  if (ber > 0.01) return `${name} at ${st.snr} dB: the noise clouds cross the dashed lines, so <b>${(ber * 100).toFixed(1)}% of bits flip</b> (red dots). Raise the SNR or use fewer points.`;
+  if (st.symErr > 0) return `${name} at ${st.snr} dB: mostly clean, but now and then a symbol lands over a line and a bit flips.`;
+  return `${name} at ${st.snr} dB: every dot stays on its own side of the lines, so <b>no bits flip</b>. In theory this channel could carry ${cap.toFixed(1)} bits per symbol; ${name} uses ${k}.`;
+}
+Lab.follow(go);
+Lab.experiments("sig", [
+  { id: "bpsk", text: "Make even BPSK make mistakes", hint: "Drag SNR down to 0–2 dB.", test: () => st.sawBpskErr },
+  { id: "qpsk", text: "Find a QPSK setting under 1% bit errors at 10 dB or less", hint: "Try around 7–10 dB and let it run.", test: () => st.mod === "QPSK" && st.snr <= 10 && st.bits > 600 && st.errs / st.bits < 0.01 },
+  { id: "q16", text: "Run 16-QAM for 300 symbols with no errors", hint: "It needs a clean channel: 20 dB or more.", test: () => st.mod === "QAM16" && st.nsym > 300 && st.symErr === 0 },
+  { id: "garble", text: "Garble a message", hint: "16-QAM at low SNR, then Send.", test: () => st.garbled },
+  { id: "clean", text: "Send HELLO over 16-QAM with no errors", hint: "Raise the SNR, then Send.", test: () => !!(st.msg && st.msg.mod === "QAM16" && st.msg.errs === 0) },
+]);
+Lab.drill([
+  ["What's the difference between QPSK and 16-QAM?", "QPSK uses four phase states, 2 bits per symbol; 16-QAM uses 16 amplitude-and-phase points, 4 bits per symbol. 16-QAM doubles the data rate at the same symbol rate but needs roughly 6–7 dB more SNR for the same error rate because its points are closer together."],
+  ["Convert 20 dB to a power ratio, and −3 dB.", "20 dB is a factor of 100. −3 dB is roughly half the power. dB = 10·log₁₀(P₁/P₂)."],
+  ["State the Shannon–Hartley theorem and what it implies.", "C = B·log₂(1 + SNR). Capacity grows linearly with bandwidth but only logarithmically with SNR, so wide channels (mmWave, carrier aggregation) are the main route to higher 5G rates."],
+  ["What is Gray coding and why use it?", "Adjacent constellation points differ in only one bit. The most likely symbol error is to a neighbour, so it causes a single bit error instead of several, which lowers the bit error rate."],
+  ["Why does 5G use OFDM?", "It splits a wide channel into many narrow, orthogonal subcarriers. Each one sees a nearly flat channel, so multipath echoes are handled with a cyclic prefix and simple one-tap equalisation, and subcarriers can be scheduled to different users."],
+  ["What is the Nyquist sampling theorem?", "To reconstruct a band-limited signal you must sample at more than twice its highest frequency. Below that, higher frequencies alias into lower ones and can't be separated."],
+]);
+Lab.now(...STEPS.carrier);

@@ -1,0 +1,1086 @@
+<!--
+file: paying-gig-workers
+theme: navy
+title: Paying gig workers through your app
+description: How marketplace payments work end to end: escrow-style holds, payouts, refunds and webhooks with Razorpay Route and FastAPI, played on a money machine where each coin is ₹100.
+fig: Fig. 15 · Payments
+figtitle: The <em>money</em> machine
+alt: Interactive money machine: coins flow from the customer through checkout and a splitter into the app's account and a locked box, then to the worker or back as a refund
+tag: Backend and fintech rounds · Razorpay Route · FastAPI · 25 min
+h1: How to pay gig workers <em>through your app</em>
+lede: A hands-on guide to paying plumbers, cleaners and beauticians with escrow-style payouts, plus the RBI rule that will block you on day one. The machine plays every step: each coin is ₹100.
+-->
+<section class="ch" data-step="start">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Money that reaches the worker, not cash in hand</h2>
+  <p class="gist">Customers pay through the app, the app holds the worker's share until the job is done, then releases it.</p>
+  <p>We're building an app that connects customers with skilled workers: plumbers, electricians, cleaners, beauticians, massage therapists. Early on we set one rule for payments: whatever the customer pays should reach the worker through the app.</p>
+  <p>It sounds like one checkout button. It isn't. Moving money between a customer and a worker raises questions about holding funds, refunds, worker <dfn data-tip="Know your customer: identity and bank checks a payment company must do before moving money.">KYC</dfn>, GST and RBI regulation. This tutorial walks through the design we ended up with, using Razorpay Route and a FastAPI backend.</p>
+  <p>By the end you'll know:</p>
+  <ul>
+    <li>how Razorpay Route splits a payment between your platform and a worker</li>
+    <li>why a new startup usually can't use Route straight away, and what to do instead</li>
+    <li>how to onboard a worker using only a UPI ID or a bank account</li>
+    <li>how to hold the money until the job is done and release it with a code</li>
+    <li>how to handle cancellations, extra charges and complaints</li>
+  </ul>
+  <div class="row"><button class="btn show" data-do="start">Play one ₹1,000 booking</button></div>
+  <div class="notice"><ul><li>Gold coins are money, ₹100 each. They start in the customer's wallet on the left.</li><li>One coin goes up to the app (its commission); the rest drop into the locked box.</li><li>The box opens only when the job code is entered, then the coins roll to the worker.</li></ul></div>
+</section>
+
+<section class="ch" data-step="why">
+  <div class="kicker"><i style="background:var(--green)"></i>Why</div>
+  <h2>Why route the money through the app at all</h2>
+  <p class="gist">Holding the money gives you refunds, automatic commission, trust and data. Cash gives you none of these.</p>
+  <p>Look at the locked box in the machine. That box is the whole reason to pay through the app. It gives you four things cash never will:</p>
+  <ul>
+    <li><b><dfn data-tip="Holding money for both sides until the deal is done, then releasing it.">Escrow</dfn>.</b> You hold the worker's share until the customer confirms the job is done. A no-show gets a full refund without anyone chasing anyone.</li>
+    <li><b>Commission control.</b> Your cut is taken automatically by the splitter at checkout, not invoiced to workers later.</li>
+    <li><b>Trust.</b> Customers book a stranger more easily when the platform stands between them and the money.</li>
+    <li><b>Data.</b> Every job, price and payout is recorded, which you need for disputes, ratings and tax reporting.</li>
+  </ul>
+  <p>Razorpay's product for this is <b>Route</b>. Each worker becomes a <dfn data-tip="A sub-account under your Razorpay account that can receive a share of a payment.">linked account</dfn> under your Razorpay account. When a customer pays, you tell Razorpay how much goes to which linked account, and whatever is left stays with you as commission. Razorpay names on-demand services like electricians and handymen as a target use case.</p>
+  <div class="row"><button class="btn show" data-do="fee20">Raise the app fee to 20%</button></div>
+  <div class="notice"><ul><li>The splitter now sends two coins up to the app and fewer into the box.</li><li>Try the App fee slider under the machine yourself.</li></ul></div>
+</section>
+
+<section class="ch" data-step="catch">
+  <div class="kicker"><i style="background:var(--red)"></i>The catch</div>
+  <h2>Route needs ₹40 lakh of turnover</h2>
+  <p class="gist">A brand-new company usually isn't allowed to hold customers' money yet, so you need a plan for day one.</p>
+  <p>A new marketplace usually can't use Route on day one. After the RBI updated its <dfn data-tip="RBI rules for companies that collect payments on behalf of merchants.">Payment Aggregator guidelines</dfn> in September 2025, Razorpay set two conditions:</p>
+  <ul>
+    <li><b>Minimum turnover.</b> Domestic turnover above ₹40 lakh (or export above ₹5 lakh) in the current or previous financial year, proved with <dfn data-tip="The monthly GST summary return a business files.">GST-3B</dfn> returns.</li>
+    <li><b>Payer-payee transparency.</b> The linked account receiving the money must be the one actually providing the service to the customer.</li>
+  </ul>
+  <p>A plumber fixing a tap meets the second condition easily. A company that launched last month doesn't meet the first. Existing users who didn't submit proof by 31 December 2025 had Route switched off.</p>
+  <div class="widget" id="wA"><div class="wh"><b>A</b>Try it: can you use Route yet?</div><div class="wb">
+    <div class="fields"><label class="field">Domestic turnover, this or last financial year (₹ lakh)<input id="tDom" type="number" min="0" step="1" value="12"></label><label class="field">Export turnover (₹ lakh)<input id="tExp" type="number" min="0" step="0.5" value="0"></label></div>
+    <div class="wres" id="tRes"></div>
+  </div></div>
+  <p>So the honest design has two phases: one you run from launch, and one you switch to once your GST returns show ₹40 lakh.</p>
+</section>
+
+<section class="ch" data-step="design">
+  <div class="kicker"><i style="background:var(--blue)"></i>The design</div>
+  <h2>Two phases, one code</h2>
+  <p class="gist">Phase 1: the customer pays the worker directly. Phase 2: the app holds the money. Both finish with the same job code.</p>
+  <p>Both phases end a job the same way: the worker types a one-time code that the customer shares only when the work is done. What changes is who holds the money until then.</p>
+  <h3>Phase 1, from launch</h3>
+  <p>You earn from workers, not from the service payment. They pay a per-category lead fee or subscription to receive requests (the coin going over the top into the app's account), collected through ordinary Razorpay Checkout into your own account. The customer pays the worker directly by scanning the worker's UPI QR once the code is entered (the coins along the bottom pipe).</p>
+  <p>You never hold anyone else's money, which keeps you clear of the payment-aggregator question. The weakness: if a customer complains after paying, you have no money to refund from. Press Complaint while phase 1 is showing to see it.</p>
+  <h3>Phase 2, after ₹40 lakh</h3>
+  <p>The customer pays the full amount through Razorpay. The worker's share sits on hold in Route until the code arrives, then settles to the worker. Your commission never leaves your account.</p>
+  <p>Design your database and code flow for phase 2 from the start, and the switch is mostly a matter of turning Route on. The rest of this tutorial covers phase 2, step by step.</p>
+  <div class="row"><button class="btn show" data-do="p1">Show phase 1: direct UPI</button><button class="btn show" data-do="p2">Show phase 2: locked box</button><button class="btn show" data-do="p1complaint">Phase 1 complaint</button></div>
+  <div class="notice"><ul><li>In phase 1 the splitter and the box are greyed out: the app never touches the job payment.</li><li>Phase 1 complaint: the customer has already paid the worker, so the machine has nothing to refund from.</li></ul></div>
+</section>
+
+<section class="ch" data-step="onboard">
+  <div class="kicker"><i style="background:var(--green)"></i>Onboarding</div>
+  <h2>Onboard each worker with only a UPI ID or a bank account</h2>
+  <p class="gist">Each worker gets a linked account that pays out to one UPI ID or one bank account. No PAN or GST is needed.</p>
+  <p>The worker's account on the right of the machine is where coins land, so it has to exist before the first booking. An individual worker needs no PAN and no GST number. Razorpay's composite call on <code>POST /v2/accounts</code> creates the linked account, enables Route and attaches the payout destination in one request.</p>
+  <ul>
+    <li>Set <code>business_type</code> to <code>individual</code> and leave out <code>legal_info</code>. PAN is only required for registered businesses such as partnerships, LLPs and companies.</li>
+    <li>Email and phone are optional. Email is only needed if the worker wants their own Razorpay dashboard login.</li>
+    <li><code>settlement_accounts</code> takes exactly one entry, UPI or bank. Sending both returns an error, so let the worker pick one.</li>
+  </ul>
+  <div class="widget" id="wB"><div class="wh"><b>B</b>Try it: register a worker</div><div class="wb">
+    <div class="seg" role="group" aria-label="Payout method"><button type="button" class="on" data-m="upi">UPI ID</button><button type="button" data-m="bank">Bank account</button></div>
+    <div class="fields"><label class="field">Name as on the bank or UPI account<input id="wName" value="Ravi Kumar"></label><label class="field">Phone<input id="wPhone" inputmode="tel" value="9876543210"></label><label class="field" data-for="upi">UPI ID<input id="wVpa" value="ravi@okicici"></label><label class="field" data-for="bank" hidden>Account number<input id="wAcc" value="50100234567890"></label><label class="field" data-for="bank" hidden>IFSC<input id="wIfsc" value="HDFC0001234"></label></div>
+    <pre class="wout" id="wJson"></pre>
+    <div class="wrow"><button type="button" class="btn primary" id="wVerify">Simulate verification</button></div>
+    <div class="wres" id="wRes">Not verified yet</div>
+    <p class="wnote">Simulation only: nothing is sent anywhere. Real UPI checks return at once; real bank checks take about 10 to 15 minutes, shortened here to 3 seconds.</p>
+  </div></div>
+  <div class="codebox"><div class="cap">onboarding.py</div><pre>import razorpay
+
+client = razorpay.Client(auth=(KEY_ID, KEY_SECRET))
+
+def create_linked_account(worker, method: str):
+    if method == "upi":
+        dest = {"method": "upi", "upi": {
+            "vpa": worker.vpa,                       # e.g. ravi@okicici
+            "beneficiary_name": worker.name_as_per_bank,
+            "currency": "INR", "is_default": True}}
+    else:
+        dest = {"method": "bank_account", "bank_account": {
+            "account_number": worker.account_number,
+            "beneficiary_name": worker.name_as_per_bank,
+            "code_type": "ifsc", "code": worker.ifsc,  # field is `code`, not `ifsc`
+            "currency": "INR", "is_default": True}}
+
+    return client.account.create({
+        "type": "route",
+        "tnc_accepted": True,
+        "reference_id": f"worker_{worker.id}",   # idempotency anchor
+        "legal_business_name": worker.name_as_per_bank,
+        "business_type": "individual",
+        "phone": worker.phone,
+        "settlement_accounts": [dest],
+    })</pre></div>
+  <div class="scroll"><table>
+    <tr><th>Method</th><th>How it is verified</th><th>Time</th><th>Test mode</th></tr>
+    <tr><td>UPI ID</td><td>Checked against the UPI registry in the same call</td><td>Instant, returns verified</td><td>Live keys only, and must be enabled on your account</td></tr>
+    <tr><td>Bank account</td><td><dfn data-tip="Sending a tiny test credit to the account to confirm it exists and the name matches.">Penny drop</dfn> (a tiny test credit)</td><td>About 10 to 15 minutes, starts pending</td><td>Works in test and live</td></tr>
+  </table></div>
+  <p>Keep the worker form short: name as on the bank or UPI account, phone, service category, city, then the UPI-or-bank choice. Auto-fill the bank and branch from the IFSC so typos show up early. Compare the name Razorpay returns with the profile name and send mismatches to admin review, because small spelling differences are common. Mark a worker "ready for bookings" only once their payout method shows as verified.</p>
+  <div class="row"><button class="btn show" data-do="onboard">Show the worker's account</button></div>
+</section>
+
+<section class="ch" data-step="order">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Ordering</div>
+  <h2>Create the order with the worker's share on hold</h2>
+  <p class="gist">When the customer pays, the worker's share is set aside but locked. Whatever is left is your commission.</p>
+  <p>When a customer books, create the Razorpay order with a transfer to the worker's linked account and set <code>on_hold</code> to <code>true</code>. The customer pays the full amount, the worker's share is earmarked but held (the coins dropping into the box), and the remainder stays with you as commission.</p>
+  <p>Razorpay can transfer at order creation, from a payment after capture, or straight from your balance. Order-time transfers suit a booking app because the split is known before the customer pays.</p>
+  <div class="widget" id="wC"><div class="wh"><b>C</b>Try it: build the order</div><div class="wb">
+    <div class="fields"><label class="field">Service price (₹)<input id="oPrice" type="number" min="100" step="50" value="1000"></label><label class="field">App fee (%), linked to the machine's slider<input id="oFee" type="number" min="0" max="50" step="1" value="10"></label></div>
+    <pre class="wout" id="oJson"></pre>
+    <div class="wres ok" id="oRes"></div>
+    <p class="wnote">Amounts are in <dfn data-tip="1 rupee = 100 paise. Payment APIs use paise so amounts are always whole numbers.">paise</dfn>: ₹1 = 100 paise. Keep them as whole numbers, never decimals.</p>
+  </div></div>
+  <div class="codebox"><div class="cap">bookings.py</div><pre>from fastapi import APIRouter
+
+router = APIRouter()
+COMMISSION_PCT = 10
+
+@router.post("/bookings/{booking_id}/pay")
+def create_payment_order(booking_id: int):
+    b = get_booking(booking_id)                    # your DB call
+    total = b.price_paise                          # e.g. 100000 = ₹1,000
+    worker_share = total * (100 - COMMISSION_PCT) // 100
+
+    order = client.order.create({
+        "amount": total,
+        "currency": "INR",                         # Route supports INR only
+        "receipt": f"bk_{b.id}",
+        "transfers": [{
+            "account": b.worker.rzp_account_id,
+            "amount": worker_share,
+            "currency": "INR",
+            "notes": {"booking_id": str(b.id)},
+            "on_hold": True,
+        }],
+    })
+    save_order(b.id, order["id"], status="PENDING_PAYMENT")
+    return {"order_id": order["id"], "amount": total, "key": KEY_ID}</pre></div>
+  <p>The frontend opens Razorpay Checkout with this <code>order_id</code>.</p>
+  <div class="row"><button class="btn show" data-do="order">Pay and hold</button></div>
+  <div class="notice"><ul><li>The coins stop in the locked box: the money is captured, but the worker can't spend it yet.</li><li>The status line reads <code>CONFIRMED</code> and <code>HELD</code>.</li></ul></div>
+</section>
+
+<section class="ch" data-step="webhook">
+  <div class="kicker"><i style="background:var(--blue)"></i>Webhook</div>
+  <h2>Confirm the payment by webhook, then issue a job code</h2>
+  <p class="gist">Trust Razorpay's signed message to your server, not the customer's browser, then give the customer a secret job code.</p>
+  <p>Treat the <dfn data-tip="A message Razorpay's server sends to yours when something happens, like a payment being captured.">webhook</dfn> as the source of truth, not the frontend callback. A browser can close or be tampered with; a signed webhook can't.</p>
+  <div class="codebox"><div class="cap">webhooks.py</div><pre>from fastapi import Request, HTTPException
+
+@router.post("/webhooks/razorpay")
+async def razorpay_webhook(request: Request):
+    body = (await request.body()).decode()
+    sig = request.headers.get("X-Razorpay-Signature", "")
+    try:
+        client.utility.verify_webhook_signature(body, sig, WEBHOOK_SECRET)
+    except razorpay.errors.SignatureVerificationError:
+        raise HTTPException(400, "bad signature")
+
+    event = await request.json()
+    if event["event"] == "payment.captured":
+        pay = event["payload"]["payment"]["entity"]
+        b = booking_by_order(pay["order_id"])
+        if b.status == "PENDING_PAYMENT":          # webhooks can repeat
+            b.payment_id = pay["id"]
+            b.status = "CONFIRMED"
+            b.job_otp_hash = hash_otp(new_otp_for(b.customer))
+            # keep the held transfer's id: you need it to release later
+            o = client.order.fetch(pay["order_id"], {"expand[]": "transfers"})
+            b.transfer_id = o["transfers"]["items"][0]["id"]
+            notify_worker(b)
+    return {"ok": True}</pre></div>
+  <p>The job code is the key to the whole design. The customer sees a 4-digit code in their app and gives it to the worker only after the work is done. Entering that code is proof of completion, and it is what releases the money. Store only a hash of it, and mask both phone numbers in the app.</p>
+  <div class="widget" id="wD"><div class="wh"><b>D</b>Try it: be the worker</div><div class="wb">
+    <div class="wrow"><span>Customer's app shows</span><span class="codebig" id="dCode">0000</span><span class="wnote">share after the job</span></div>
+    <div class="fields"><label class="field">Worker types the code<input id="dIn" inputmode="numeric" maxlength="4" placeholder="4 digits"></label></div>
+    <div class="wrow"><button type="button" class="btn primary" id="dUnlock">Unlock</button><button type="button" class="btn" id="dNew">New booking</button></div>
+    <div class="wres" id="dRes">Waiting for the code</div>
+    <p class="wnote">Type it wrong three times and the booking locks, the way a real backend should.</p>
+  </div></div>
+  <div class="row"><button class="btn show" data-do="webhook">Pay, then wait for the code</button></div>
+</section>
+
+<section class="ch" data-step="release">
+  <div class="kicker"><i style="background:var(--green)"></i>Release</div>
+  <h2>Release the money when the code comes in</h2>
+  <p class="gist">The right code lifts the hold, and Razorpay pays the worker in its next settlement.</p>
+  <p>When the worker enters the customer's code, mark the job complete and lift the hold. Razorpay then settles the worker's share in its next <dfn data-tip="The regular batch in which Razorpay moves money into bank accounts.">settlement</dfn> cycle. In the machine, that is the padlock lifting and the coins rolling to the worker.</p>
+  <div class="codebox"><div class="cap">complete.py</div><pre>@router.post("/bookings/{booking_id}/complete")
+def complete_job(booking_id: int, otp: str):
+    b = get_booking(booking_id)
+    if b.status != "ASSIGNED" or not check_otp(otp, b.job_otp_hash):
+        raise HTTPException(400, "invalid OTP")
+    b.status = "COMPLETED"
+    b.completed_at = now()
+    release_payout(b)
+    return {"status": "COMPLETED"}
+
+def release_payout(b):
+    client.transfer.edit(b.transfer_id, {"on_hold": False})
+    b.payout_status = "RELEASED"</pre></div>
+  <p>Add two safety nets:</p>
+  <ul>
+    <li><b>Auto-release.</b> Workers shouldn't wait forever if a customer forgets to share the code. A scheduled job releases held transfers a fixed time (say 24 hours) after the booking slot ends, unless a complaint is open.</li>
+    <li><b>Limit code attempts.</b> A 4-digit code can be guessed. Lock the booking after a few wrong tries and alert support.</li>
+  </ul>
+  <div class="row"><button class="btn show" data-do="release">Play it to the end</button></div>
+  <div class="notice"><ul><li>The padlock lifts, the coins roll to the worker, and the status becomes <code>COMPLETED</code> and <code>RELEASED</code>.</li></ul></div>
+</section>
+
+<section class="ch" data-step="edge">
+  <div class="kicker"><i style="background:var(--red)"></i>Edge cases</div>
+  <h2>Cancellations, extra charges and complaints</h2>
+  <p class="gist">Because the worker hasn't been paid yet, you can refund, top up or split the money safely.</p>
+  <p>The hold is what makes all three manageable: the worker hasn't been paid yet. Press each button to watch it happen in the machine.</p>
+  <div class="row"><button class="btn show" data-do="cancel">Cancel or no-show</button><button class="btn show" data-do="extra">Extra charges</button><button class="btn show" data-do="complaint">Complaint</button><button class="btn show" data-do="normal">Back to normal</button></div>
+  <h3>Cancellation or no-show</h3>
+  <p>Refund the customer and reverse the held transfer in one call. Nothing has reached the worker, so the refund costs you nothing. In the machine the coins go back along the refund pipe under the box. Apply your cancellation-fee policy here, and record a strike on the worker's profile for a no-show.</p>
+  <div class="codebox"><div class="cap">refund</div><pre>client.payment.refund(b.payment_id, {"amount": refund_paise, "reverse_all": 1})</pre></div>
+  <h3>Extra charges on site</h3>
+  <p>Plumbing and electrical jobs often need parts nobody priced in advance. Let the worker add an item and amount in the app; the customer approves it and pays a second order with its own held transfer to the same linked account. Without this flow, the extra money is paid in cash and leaves your platform.</p>
+  <h3>Complaints</h3>
+  <p>Give customers a short window after completion to report a problem. If they do, skip the auto-release and let an admin decide:</p>
+  <div class="scroll"><table>
+    <tr><th>Admin decision</th><th>What the backend does</th></tr>
+    <tr><td>Work was fine</td><td>Release the hold in full</td></tr>
+    <tr><td>Partly unsatisfactory</td><td>Reverse part of the transfer and refund that part to the customer (the machine's Complaint scenario)</td></tr>
+    <tr><td>Job not done</td><td>Refund the payment and reverse the whole transfer</td></tr>
+  </table></div>
+  <div class="notice"><ul><li>Cancel: every coin, including the app's commission, goes back along the refund pipe.</li><li>Extra charges: two more coins join the box before the code.</li><li>Complaint: part of the worker's share goes back to the customer, the rest is released.</li></ul></div>
+</section>
+
+<section class="ch" id="dev-guide" data-toc="{}">
+  <div class="kicker"><i style="background:var(--ink)"></i>Developer guide</div>
+  <h2>Build it step by step with the Razorpay API</h2>
+  <p class="gist">Ten steps from an empty FastAPI project to money settling in a worker's account.</p>
+  <p>This is the build order a developer follows. Each step names the exact Razorpay endpoint, shows working code, and says how to test it. Tick each one off as you finish.</p>
+  <div class="scroll"><table><tr><th>Base URL</th><td><code>https://api.razorpay.com</code></td></tr><tr><th>Auth</th><td>HTTP Basic: <code>key_id : key_secret</code></td></tr><tr><th>Money</th><td>Paise, whole numbers, INR only for Route</td></tr></table></div>
+  <p class="exp-prog" id="devProg"></p>
+  <div class="devs">
+    <details class="dev"><summary><span class="dn">1</span><span class="dt">Set up the account, keys and SDK<small>Dashboard · Account and Settings · API Keys</small></span></summary><div class="db">
+      <p>Finish Razorpay account KYC, then generate a test key pair now and a live pair at launch. The <code>key_id</code> goes to the frontend; the <code>key_secret</code> never leaves your server. Route must be enabled on the account, which needs the turnover proof from earlier.</p>
+      <div class="codebox"><div class="cap">terminal + .env</div><pre>pip install razorpay fastapi uvicorn
+
+# .env  (never commit this file)
+RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
+RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxx
+RAZORPAY_WEBHOOK_SECRET=a-long-random-string-you-choose</pre></div>
+      <div class="codebox"><div class="cap">payments/client.py</div><pre>import os, razorpay
+
+client = razorpay.Client(auth=(os.environ["RAZORPAY_KEY_ID"],
+                               os.environ["RAZORPAY_KEY_SECRET"]))
+client.set_app_details({"title": "my-marketplace", "version": "1.0"})</pre></div>
+      <p><b>Test it:</b> call <code>client.order.create({"amount": 100, "currency": "INR"})</code> from a Python shell. Getting an <code>order_...</code> id back proves the keys work.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">2</span><span class="dt">Onboard each worker as a linked account<small>POST /v2/accounts</small></span></summary><div class="db">
+      <p>Use the composite call from step 1 of the tutorial: <code>type: "route"</code>, <code>business_type: "individual"</code>, one entry in <code>settlement_accounts</code>. Save the returned <code>acc_...</code> id on the worker and treat the worker as bookable only when the payout destination is verified.</p>
+      <p>Subscribe to the account webhooks too: <code>product.route.activated</code> fires when a linked account is verified and activated, and <code>account.updated</code> when a UPI linked account changes.</p>
+      <p><b>Test it:</b> in test mode use a bank account, because UPI payout destinations work only with live keys. Bank verification starts as pending.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">3</span><span class="dt">Create the order with a held transfer<small>POST /v1/orders</small></span></summary><div class="db">
+      <p>Your <code>/bookings/{id}/pay</code> endpoint creates the order with a <code>transfers</code> array: the worker's account, their share in paise and <code>on_hold: true</code>. Return the order id and your <code>key_id</code> to the frontend. Code: step 2 of the tutorial.</p>
+      <p>Two optional fields worth knowing: <code>on_hold_until</code> (a Unix timestamp) lets Razorpay release the hold itself at that time, which can replace your own auto-release job; <code>notes</code> carries your booking id so every transfer can be traced back.</p>
+      <p>Keep automatic capture switched on in the Dashboard's payment capture settings, so payments are captured and the order's transfers can run.</p>
+      <p><b>Test it:</b> fetch the order after creating it and check <code>amount</code> and <code>status: "created"</code>.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">4</span><span class="dt">Open Razorpay Checkout in the customer app<small>JS · checkout.razorpay.com/v1/checkout.js</small></span></summary><div class="db">
+      <p>Load Razorpay's checkout script and open it with the order id. Razorpay handles the whole payment screen, including cards, UPI, OTPs and bank redirects. On success it hands you three values; send all three to your backend. Works inside a React component as is.</p>
+      <div class="codebox"><div class="cap">payBooking.js (frontend)</div><pre>// add once in index.html:
+// &lt;script src="https://checkout.razorpay.com/v1/checkout.js"&gt;&lt;/script&gt;
+
+export async function payBooking(bookingId) {
+  const res = await fetch(`/api/bookings/${bookingId}/pay`, { method: "POST" });
+  const { order_id, amount, key } = await res.json();
+
+  const rzp = new window.Razorpay({
+    key,                     // key_id only, never the secret
+    order_id,
+    amount,                  // paise
+    currency: "INR",
+    name: "Home services",
+    description: `Booking #${bookingId}`,
+    handler: async (r) =&gt; {  // r has the three values below
+      await fetch("/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          booking_id: bookingId,
+          razorpay_order_id: r.razorpay_order_id,
+          razorpay_payment_id: r.razorpay_payment_id,
+          razorpay_signature: r.razorpay_signature,
+        }),
+      });
+    },
+    theme: { color: "#161b26" },
+  });
+  rzp.on("payment.failed", (e) =&gt; console.warn(e.error.description));
+  rzp.open();
+}</pre></div>
+      <p><b>Test it:</b> pay with UPI ID <code>success@razorpay</code> or <code>failure@razorpay</code>, or a test card from the table below.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">5</span><span class="dt">Verify the payment signature on your server<small>POST /api/payments/verify (yours)</small></span></summary><div class="db">
+      <p>This check is mandatory. The signature is an <dfn data-tip="A keyed hash: only someone with the secret key can produce the same value for the same message.">HMAC-SHA256</dfn> of <code>order_id + "|" + payment_id</code>, keyed with your key secret. Use the order id from your own database, not the one the browser sent. The SDK helper does the maths for you.</p>
+      <div class="codebox"><div class="cap">payments/verify.py</div><pre>from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+import razorpay
+
+router = APIRouter()
+
+class VerifyIn(BaseModel):
+    booking_id: int
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+@router.post("/payments/verify")
+def verify(body: VerifyIn):
+    b = get_booking(body.booking_id)
+    try:
+        client.utility.verify_payment_signature({
+            "razorpay_order_id": b.rzp_order_id,     # from YOUR database
+            "razorpay_payment_id": body.razorpay_payment_id,
+            "razorpay_signature": body.razorpay_signature,
+        })
+    except razorpay.errors.SignatureVerificationError:
+        raise HTTPException(400, "signature mismatch")
+    save_payment_ids(b, body)          # keep all three for audits
+    return {"ok": True}                # the webhook still confirms capture</pre></div>
+      <div class="widget" id="wE"><div class="wh"><b>E</b>Try it: check a signature in your browser</div><div class="wb">
+        <div class="fields"><label class="field">order_id<input id="sOrder" value="order_P2abc123XYZ"></label><label class="field">razorpay_payment_id<input id="sPay" value="pay_P2def456UVW"></label><label class="field">Key secret (test only)<input id="sKey" value="test_secret_123"></label><label class="field">razorpay_signature received (optional)<input id="sGot" placeholder="paste to compare"></label></div>
+        <div class="wrow"><button type="button" class="btn primary" id="sCheck">Compute the signature</button></div>
+        <pre class="wout" id="sOut">Press the button to compute HMAC-SHA256(order_id + "|" + payment_id, key secret).</pre>
+        <p class="wnote">Runs only in this page; nothing is sent. Sample values, never paste a live secret.</p>
+      </div></div>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">6</span><span class="dt">Add webhooks and verify them<small>Dashboard · Accounts and Settings · Webhooks</small></span></summary><div class="db">
+      <p>Add your webhook URL and the secret from your <code>.env</code>, then tick the events below. The webhook signature is different from the payment signature: it is an HMAC-SHA256 of the raw request body, keyed with the webhook secret, sent in the <code>X-Razorpay-Signature</code> header. Hash the raw bytes, never re-serialised JSON. Webhook code: step 3 of the tutorial.</p>
+      <div class="scroll"><table>
+        <tr><th>Event</th><th>When it fires</th><th>What your backend does</th></tr>
+        <tr><td><code>payment.captured</code></td><td>Customer's payment captured</td><td>Booking to CONFIRMED, issue job code, save transfer id</td></tr>
+        <tr><td><code>payment.failed</code></td><td>Payment attempt failed</td><td>Keep PENDING_PAYMENT, let the customer retry</td></tr>
+        <tr><td><code>transfer.processed</code></td><td>Transfer to a linked account processed</td><td>Store the transfer as HELD</td></tr>
+        <tr><td><code>transfer.failed</code></td><td>Transfer to a linked account failed</td><td>Alert ops; check the worker's account</td></tr>
+        <tr><td><code>settlement.processed</code></td><td>A linked-account transfer settles</td><td>Mark the payout as settled for reconciliation</td></tr>
+        <tr><td><code>refund.processed</code> / <code>refund.failed</code></td><td>Refund done or failed</td><td>Notify the customer, or retry and alert</td></tr>
+        <tr><td><code>product.route.activated</code></td><td>Linked account verified and active</td><td>Mark the worker ready for bookings</td></tr>
+      </table></div>
+      <p>Webhooks can arrive more than once and out of order, so make every handler safe to repeat: check the current status before changing it, and reply with HTTP 200 quickly.</p>
+      <p><b>Test it:</b> expose your local server with a tunnel such as ngrok, make a test payment, and watch the delivery log on the Dashboard's webhook page.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">7</span><span class="dt">Look up the held transfer's id<small>GET /v1/orders/:id?expand[]=transfers</small></span></summary><div class="db">
+      <p>You need the <code>trf_...</code> id to release or reverse the money later. Fetch the order with its transfers once the payment is captured, and store the id on the booking.</p>
+      <div class="codebox"><div class="cap">python</div><pre>o = client.order.fetch(b.rzp_order_id, {"expand[]": "transfers"})
+b.transfer_id = o["transfers"]["items"][0]["id"]   # "trf_..."</pre></div>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">8</span><span class="dt">Release the hold when the job code is entered<small>PATCH /v1/transfers/:id</small></span></summary><div class="db">
+      <p>Your <code>/bookings/{id}/complete</code> endpoint checks the code, then sends <code>{"on_hold": false}</code>. Razorpay settles the worker's share in its next settlement cycle and later sends <code>settlement.processed</code>. Code: step 4 of the tutorial.</p>
+      <div class="codebox"><div class="cap">python</div><pre>client.transfer.edit(b.transfer_id, {"on_hold": False})
+
+# or push the release out to a time instead of releasing now:
+client.transfer.edit(b.transfer_id, {"on_hold": True, "on_hold_until": 1798761600})  # 1 Jan 2027, 00:00 UTC</pre></div>
+      <p><b>Test it:</b> fetch the transfer afterwards and check that <code>on_hold</code> is false.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">9</span><span class="dt">Handle refunds and partial refunds<small>POST /v1/payments/:id/refund · /v1/transfers/:id/reversals</small></span></summary><div class="db">
+      <p>Full cancel: refund the payment with <code>reverse_all: 1</code>, which also reverses every transfer made from it. Partial (complaint): reverse part of the transfer, then refund that amount. A <dfn data-tip="Taking money back from a linked account's transfer.">reversal</dfn> takes money back from the linked account's balance, so do it while the transfer is still held; once the worker has been paid out, it can fail for lack of balance.</p>
+      <div class="codebox"><div class="cap">python</div><pre># full cancel: refund and reverse in one call
+client.payment.refund(b.payment_id, {"amount": total_paise, "reverse_all": 1})
+
+# complaint settled 50/50: take half back from the held transfer, refund it
+half = worker_share_paise // 2
+client.transfer.reverse(b.transfer_id, {"amount": half})
+client.payment.refund(b.payment_id, {"amount": half})
+client.transfer.edit(b.transfer_id, {"on_hold": False})   # release the rest</pre></div>
+      <p>Leaving <code>amount</code> out of a reversal reverses the whole transfer. Each reversal returns a <code>rvrsl_...</code> id; if you get one, the reversal worked.</p>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+    <details class="dev"><summary><span class="dn">10</span><span class="dt">Reconcile and go live<small>Live keys · live webhook · settlements</small></span></summary><div class="db">
+      <ul>
+        <li>Swap in live keys and create a separate live webhook with its own secret.</li>
+        <li>Ask Razorpay to enable UPI payout destinations on your live account if workers will use UPI.</li>
+        <li>Reconcile daily: match <code>settlement.processed</code> events (they carry a <dfn data-tip="Unique transaction reference: the bank's id for a transfer.">UTR</dfn>) against your bank statement and your bookings table.</li>
+        <li>Make one real low-value booking end to end before inviting customers.</li>
+        <li>In test mode a cancelled UPI payment shows as successful, so test UPI cancellation in live mode.</li>
+      </ul>
+      <label class="done-tick"><input type="checkbox"> Done</label></div></details>
+  </div>
+  <h3>API reference for this build</h3>
+  <div class="scroll"><table>
+    <tr><th>Purpose</th><th>Endpoint</th><th>Python SDK</th></tr>
+    <tr><td>Create a worker's linked account</td><td><code>POST /v2/accounts</code></td><td><code>client.account.create(body)</code></td></tr>
+    <tr><td>Create an order with held transfers</td><td><code>POST /v1/orders</code></td><td><code>client.order.create(body)</code></td></tr>
+    <tr><td>Fetch an order with its transfers</td><td><code>GET /v1/orders/:id?expand[]=transfers</code></td><td><code>client.order.fetch(id, {"expand[]": "transfers"})</code></td></tr>
+    <tr><td>Transfer from a captured payment</td><td><code>POST /v1/payments/:id/transfers</code></td><td><code>client.payment.transfer(id, body)</code></td></tr>
+    <tr><td>Release or change a hold</td><td><code>PATCH /v1/transfers/:id</code></td><td><code>client.transfer.edit(id, body)</code></td></tr>
+    <tr><td>Reverse all or part of a transfer</td><td><code>POST /v1/transfers/:id/reversals</code></td><td><code>client.transfer.reverse(id, body)</code></td></tr>
+    <tr><td>List a transfer's reversals</td><td><code>GET /v1/transfers/:id/reversals</code></td><td><code>client.transfer.reversals(id)</code></td></tr>
+    <tr><td>Refund a payment (optionally reverse transfers)</td><td><code>POST /v1/payments/:id/refund</code></td><td><code>client.payment.refund(id, body)</code></td></tr>
+    <tr><td>Verify a Checkout payment on your server</td><td></td><td><code>client.utility.verify_payment_signature(d)</code></td></tr>
+    <tr><td>Verify a webhook on your server</td><td></td><td><code>client.utility.verify_webhook_signature(raw, sig, secret)</code></td></tr>
+  </table></div>
+  <h3>Test-mode payment details</h3>
+  <div class="scroll"><table>
+    <tr><th>Method</th><th>Use</th><th>Result</th></tr>
+    <tr><td>UPI</td><td><code>success@razorpay</code></td><td>Payment succeeds</td></tr>
+    <tr><td>UPI</td><td><code>failure@razorpay</code></td><td>Payment fails</td></tr>
+    <tr><td>Mastercard (domestic)</td><td><code>5267 3181 8797 5449</code>, any future date, any CVV</td><td>Payment succeeds</td></tr>
+    <tr><td>Visa (domestic)</td><td><code>4386 2894 0766 0153</code>, any future date, any CVV</td><td>Payment succeeds</td></tr>
+  </table></div>
+  <p class="small">Endpoints and fields checked against Razorpay's documentation in December 2026. See the sources at the end for the official pages.</p>
+</section>
+
+<section class="ch" id="pitfalls" data-toc="!">
+  <div class="kicker"><i style="background:var(--red)"></i>Watch out</div>
+  <h2>Pitfalls nobody warns you about</h2>
+  <ul>
+    <li><b>Customers and workers going around the app.</b> After the first visit, the worker hands over a phone number and every repeat job happens off-platform. You can't stop this entirely, but you can make the app worth using: mask phone numbers, offer a service warranty or damage cover only on in-app bookings, and reward workers for jobs booked through you.</li>
+    <li><b>GST may land on you, not the worker.</b> Under Section 9(5) of the CGST Act, for house-keeping services such as plumbing and carpentry booked through an e-commerce operator, the operator pays the GST unless the worker is themselves liable to register. Most gig workers aren't registered, so you may owe GST on the full service value, not just your commission. Category treatment differs, so map each category with a CA before you fix prices.</li>
+    <li><b>Fees stack up.</b> Route charges a payment gateway fee on the full customer payment plus a separate fee on each transfer to a linked account, both plus GST. Decide up front whether the customer, the worker or you absorbs them.</li>
+    <li><b>Changing payout details is the biggest fraud risk.</b> If someone takes over a worker's login and swaps the UPI ID, they collect the worker's earnings. On every change, require a fresh OTP, re-verify the new destination, notify the worker on their old contact, and pause releases for 24 to 48 hours.</li>
+    <li><b>Don't keep full bank account numbers in plain text.</b> Encrypt them, or store only the masked number and the Razorpay <code>acc_...</code> ID. Razorpay itself returns bank account numbers masked.</li>
+    <li><b>Collect PAN as optional anyway.</b> Razorpay doesn't need it for individuals, but tax reporting on platform payouts may, depending on how your CA structures things. Asking later means chasing every worker again.</li>
+  </ul>
+</section>
+
+<section class="ch" id="data-model" data-toc="#">
+  <div class="kicker"><i style="background:var(--ink)"></i>Data</div>
+  <h2>A minimal data model</h2>
+  <p>Four tables carry the whole flow. Design them for phase 2 from the start, even while running phase 1. The status line on the machine shows the bookings row changing as each booking plays.</p>
+  <div class="scroll"><table>
+    <tr><th>Table</th><th>Key columns</th></tr>
+    <tr><td><code>workers</code></td><td>id, name_as_per_bank, phone, category, city, pan (optional), status</td></tr>
+    <tr><td><code>worker_payout_methods</code></td><td>worker_id, method (upi / bank), vpa or masked account + IFSC, rzp_account_id, verification_status, changed_at</td></tr>
+    <tr><td><code>bookings</code></td><td>id, customer_id, worker_id, price_paise, status, job_otp_hash, rzp_order_id, payment_id, transfer_id, payout_status, completed_at</td></tr>
+    <tr><td><code>booking_addons</code></td><td>booking_id, item, amount_paise, approved, rzp_order_id, transfer_id</td></tr>
+  </table></div>
+  <p>Status values for <code>bookings.status</code>: PENDING_PAYMENT, CONFIRMED, ASSIGNED, COMPLETED, CANCELLED, DISPUTED, CLOSED. For <code>payout_status</code>: NONE, HELD, RELEASED, REVERSED, PARTLY_REVERSED, PAID_DIRECT (phase 1).</p>
+</section>
+
+<section class="ch" id="go-live" data-toc="✓">
+  <div class="kicker"><i style="background:var(--green)"></i>Wrap up</div>
+  <h2>Before you go live</h2>
+  <p>Paying workers through the app is the right goal, and it's how mature service platforms operate. The RBI's 2025 rules mean you earn the right to escrow after you've proved some scale. Launch with lead fees and direct UPI, build the code completion step from day one, and keep your data model ready for Route.</p>
+  <ul class="checklist">
+    <li><label><input type="checkbox"> Job code flow working, with hashed storage and attempt limits</label></li>
+    <li><label><input type="checkbox"> Worker onboarding collects UPI (required in phase 1) and bank (optional)</label></li>
+    <li><label><input type="checkbox"> Webhook signature verification and handlers that cope with repeats</label></li>
+    <li><label><input type="checkbox"> Cancellation, extra-charge and complaint flows designed</label></li>
+    <li><label><input type="checkbox"> Payout-change cooling period and notifications</label></li>
+    <li><label><input type="checkbox"> GST treatment per category confirmed with a CA</label></li>
+    <li><label><input type="checkbox"> Route eligibility documents ready once turnover crosses ₹40 lakh</label></li>
+  </ul>
+  <p class="small">This tutorial reflects Razorpay's documentation as of December 2026. Payment and tax rules change, so check the current docs and a qualified CA before building on it. The machine rounds money to ₹100 coins and charges the app fee on the base price only.</p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Marketplace payments on one card</h2>
+  <dl class="cheat">
+    <div><dt>Route</dt><dd>Each worker is a linked account; an order's transfers send their share, the rest stays as your commission.</dd></div>
+    <div><dt>Eligibility</dt><dd>Domestic turnover above ₹40 lakh (or export above ₹5 lakh), proved with GST-3B. Until then, run phase 1.</dd></div>
+    <div><dt>Phase 1</dt><dd>Lead fee or subscription from workers; customer pays the worker directly by UPI after the job code.</dd></div>
+    <div><dt>Hold</dt><dd><code>on_hold: true</code> on the transfer at order time; release with <code>{"on_hold": false}</code> when the code matches.</dd></div>
+    <div><dt>Confirm</dt><dd>Webhook <code>payment.captured</code> is the source of truth. Verify signatures; make handlers safe to repeat.</dd></div>
+    <div><dt>Refunds</dt><dd>Full: refund with <code>reverse_all: 1</code>. Partial: reverse part of the transfer, refund it, release the rest.</dd></div>
+    <div><dt>Money</dt><dd>Paise, whole numbers, INR only for Route.</dd></div>
+    <div><dt>Risks</dt><dd>Off-platform deals, GST under Section 9(5), stacked fees, payout-detail takeover.</dd></div>
+  </dl>
+</section>
+
+<section class="ch" id="sources">
+  <div class="kicker"><i style="background:var(--ink)"></i>Sources</div>
+  <h2>Official pages</h2>
+  <ul class="sources">
+    <li><a href="https://razorpay.com/docs/payments/route/">Razorpay Route overview</a></li>
+    <li><a href="https://razorpay.com/docs/payments/route/faqs.md">Razorpay Route FAQs, including RBI compliance requirements</a></li>
+    <li><a href="https://razorpay.com/docs/api/payments/route/create-linked-account-composite.md">Create a linked account with the composite API</a></li>
+    <li><a href="https://razorpay.com/docs/api/payments/route/create-transfers-orders.md">Create transfers from orders</a></li>
+    <li><a href="https://razorpay.com/docs/api/payments/route/modify-settlement-hold.md">Modify settlement hold</a></li>
+    <li><a href="https://razorpay.com/docs/developer-tools/integrations/standard-checkout/">Standard Checkout integration and signature verification</a></li>
+    <li><a href="https://razorpay.com/docs/webhooks/route/">Route webhook events</a></li>
+    <li><a href="https://razorpay.com/docs/api/payments/route/transfers/reverse-a-transfer/">Reverse a transfer</a></li>
+    <li><a href="https://razorpay.com/docs/payments/payments/test-upi-details/">Test UPI details</a></li>
+    <li><a href="https://razorpay.com/docs/payments/payment-gateway/s2s-integration/json/v2/test-integration">Test cards and UPI IDs</a></li>
+    <li><a href="https://cleartax.in/s/gst-on-notified-services-ecommerce-operators-95">GST Section 9(5) notified services for e-commerce operators (ClearTax)</a></li>
+  </ul>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const $ = (id) => document.getElementById(id);
+const COIN = 100, BASE = 10;
+const GOLD = { face: "#f6c84c", side: "#cf9a1c", rim: "#946405", ink: "#6d4800" };
+const INK = { soft: "#e7ecfc", deep: "#233a99", red: "#b8402e", redSoft: "#fdecea", greenSoft: "#e3f5ee" };
+const rs = (n) => "₹" + (n * COIN).toLocaleString("en-IN");
+const st = { phase: 2, scen: "normal", fee: 10, lid: 0, flap: 0, hi: null, hiT: 0, clock: 0, code: "4827", status: ["PENDING_PAYMENT", "NONE"], prevStatus: "", rowT: [0, 0], last: null, L: null, cardAt: null };
+
+/* ---------- the booking script ---------- */
+function newCode() { let c; do { c = String(1000 + Math.floor(Math.random() * 9000)); } while (c === st.code); st.code = c; }
+const feeCoins = () => Math.round((BASE * st.fee) / 100);
+function reset() {
+  Object.assign(st, {
+    stage: "idle", places: { cust: BASE + (st.scen === "extra" ? 2 : 0), app: 0, box: 0, worker: 0 }, coins: [], timers: [], q: [], wait: 0,
+    paused: false, settle: false, auto: false, until: null, typed: "", codeShown: false, paid: 0, back: 0, lidTo: 0, mail: null, flash: null,
+    end: null, manual: false, split: null, relN: 0, fromStep: false,
+  });
+  st.lid = 0; st.status = st.phase === 2 ? ["PENDING_PAYMENT", "NONE"] : ["CONFIRMED", "NONE"];
+  newCode(); resetD();
+}
+const later = (sec, fn) => st.timers.push({ at: st.clock + sec, fn });
+function fly(route, from, to, paid) {
+  if (from) { if (st.places[from] <= 0) return; st.places[from]--; }
+  if (paid) st.paid++;
+  st.coins.push({ route, to, d: 0 });
+}
+function arrive(co) { st.places[co.to]++; if (co.to === "cust") st.back++; }
+const stage = (s) => { st.stage = s; };
+const pauseOr = (sec) => (!st.auto || st.until === "wait" ? "pause" : sec);
+function typeCode() { st.typed = ""; for (let k = 0; k < 4; k++) later(0.28 * (k + 1), () => { st.typed = st.code.slice(0, k + 1); }); }
+function finish(end) { st.end = end; stage("done"); st.last = { phase: st.phase, scen: st.scen, fee: st.fee, end, manual: st.manual }; return 0; }
+
+function seq2() {
+  const f = feeCoins();
+  const S = [
+    () => { stage("paying"); for (let k = 0; k < BASE; k++) later(k * 0.19, () => fly(k < f ? "payApp" : "payBox", "cust", k < f ? "app" : "box", true)); return "settle"; },
+    () => { stage("webhook"); st.mail = { t: 0 }; return 1.15; },
+    () => { st.status = ["CONFIRMED", "HELD"]; st.codeShown = true; return 1.0; },
+    () => { if (st.until === "held") { st.q.length = 0; stage("held"); } return 0; },
+    () => { stage("assigned"); st.status = ["ASSIGNED", "HELD"]; return 1.2; },
+  ];
+  if (st.scen === "extra") S.push(() => { stage("extra"); for (let k = 0; k < 2; k++) later(0.5 + k * 0.3, () => fly("payBox", "cust", "box", true)); return "settle"; }, () => 0.5);
+  if (st.scen === "cancel") {
+    S.push(
+      () => { stage("noshow"); return pauseOr(1.3); },
+      () => {
+        stage("refund"); st.status = ["CANCELLED", "REVERSED"];
+        const nb = st.places.box, na = st.places.app;
+        for (let k = 0; k < nb; k++) later(k * 0.2, () => fly("boxBack", "box", "cust"));
+        for (let k = 0; k < na; k++) later(0.1 + k * 0.2, () => fly("appBack", "app", "cust"));
+        return "settle";
+      },
+      () => finish("refunded"));
+  } else if (st.scen === "complaint") {
+    S.push(
+      () => { stage("wait"); return pauseOr(1.6); },
+      () => { stage("dispute"); st.status = ["DISPUTED", "HELD"]; st.flash = { text: "Complaint open: the hold stays on", short: "Hold stays on", color: C.red }; return 2.6; },
+      () => {
+        stage("settle"); st.flash = null;
+        const nb = st.places.box, back = Math.floor(nb / 2); st.split = [back, nb - back]; st.status = ["CLOSED", "PARTLY_REVERSED"];
+        for (let k = 0; k < back; k++) later(k * 0.22, () => fly("boxBack", "box", "cust"));
+        later(0.25 + back * 0.22, () => { st.lidTo = 1; });
+        for (let k = 0; k < nb - back; k++) later(0.6 + back * 0.22 + k * 0.22, () => fly("boxWorker", "box", "worker"));
+        return "settle";
+      },
+      () => finish("partial"));
+  } else {
+    S.push(
+      () => { stage("wait"); return pauseOr(1.4); },
+      () => { stage("typing"); typeCode(); return 1.7; },
+      () => {
+        stage("release"); st.status = ["COMPLETED", "RELEASED"]; st.lidTo = 1;
+        const nb = st.places.box; st.relN = nb; for (let k = 0; k < nb; k++) later(0.4 + k * 0.2, () => fly("boxWorker", "box", "worker"));
+        return "settle";
+      },
+      () => finish("released"));
+  }
+  return S;
+}
+function seq1() {
+  const S = [
+    () => { stage("lead"); fly("lead", null, "app"); return "settle"; },
+    () => { stage("assigned"); st.status = ["ASSIGNED", "NONE"]; st.codeShown = true; return 1.5; },
+  ];
+  if (st.scen === "cancel") {
+    S.push(
+      () => { stage("noshow"); return pauseOr(1.3); },
+      () => { st.status = ["CANCELLED", "NONE"]; st.flash = { text: "No payment was made, so nothing to refund", short: "Nothing to refund", color: C.ink2 }; return finish("nothing"); });
+    return S;
+  }
+  if (st.scen === "extra") S.push(() => { stage("extra"); return 2.4; });
+  S.push(
+    () => { stage("wait"); return pauseOr(1.4); },
+    () => { stage("typing"); typeCode(); return 1.7; },
+    () => {
+      stage("direct"); st.status = ["COMPLETED", "PAID_DIRECT"];
+      const n = st.places.cust; st.relN = n; for (let k = 0; k < n; k++) later(k * 0.2, () => fly("direct", "cust", "worker", true));
+      return "settle";
+    });
+  if (st.scen === "complaint") S.push(() => { stage("stuck"); st.status = ["DISPUTED", "PAID_DIRECT"]; st.flash = { text: "Complaint, but the box is empty: nothing to refund from", short: "Nothing to refund from", color: C.red }; return 0.4; }, () => finish("stuck"));
+  else S.push(() => finish("paid-direct"));
+  return S;
+}
+function play(o = {}) {
+  reset();
+  st.auto = !!o.auto; st.until = o.until || null;
+  st.q = st.phase === 2 ? seq2() : seq1(); st.wait = 0.35;
+}
+function resume(auto) { if (!st.paused) return; st.paused = false; st.manual = !auto; st.wait = 0.1; }
+const codeWait = () => st.paused && st.stage === "wait" && !(st.scen === "complaint" && st.phase === 2);
+
+Lab.tick((dt) => {
+  if (Lab.reduce) dt *= 2.2;
+  st.clock += dt;
+  for (const tm of st.timers.slice()) if (st.clock >= tm.at) { st.timers.splice(st.timers.indexOf(tm), 1); tm.fn(); }
+  if (st.L) for (const co of st.coins.slice()) { const R = st.L.R[co.route]; co.d += st.L.speed * dt; if (co.d >= R.len) { st.coins.splice(st.coins.indexOf(co), 1); arrive(co); } }
+  st.lid += (st.lidTo - st.lid) * Math.min(1, dt * 5);
+  if (st.mail) { st.mail.t += dt / 1.15; if (st.mail.t >= 1) st.mail = null; }
+  st.hiT += dt;
+  if (st.status.join() !== st.prevStatus) { const prev = (st.prevStatus || "").split(","); st.status.forEach((v, i) => { if (v !== prev[i]) st.rowT[i] = 1; }); st.prevStatus = st.status.join(); }
+  st.rowT = st.rowT.map((v) => Math.max(0, v - dt * 0.7));
+  // the splitter flap points at whichever coin reaches it next
+  let fl = 0;
+  if (st.L) { let best = -1; for (const co of st.coins) { if (co.route !== "payApp" && co.route !== "payBox") continue; const R = st.L.R[co.route]; if (co.d < R.split && co.d > best) { best = co.d; fl = co.route === "payApp" ? 1 : 0; } } }
+  st.flap += (fl - st.flap) * Math.min(1, dt * 14);
+  const goLabel = st.scen === "cancel" ? "Cancel the booking" : st.scen === "complaint" && st.phase === 2 ? "Open a complaint" : "Enter the job code";
+  if (ui.go.el.textContent !== goLabel) ui.go.el.textContent = goLabel;
+  if (st.paused) return;
+  if (st.settle) { if (st.coins.length || st.timers.length) return; st.settle = false; st.wait = 0.3; }
+  st.wait -= dt;
+  while (st.wait <= 0 && st.q.length && !st.paused && !st.settle) {
+    const r = st.q.shift()();
+    if (r === "pause") st.paused = true; else if (r === "settle") st.settle = true; else st.wait += r || 0;
+  }
+});
+
+/* ---------- controls ---------- */
+const ui = Lab.controls([
+  { type: "seg", id: "phase", label: "Phase", value: 2, options: [[2, "2: locked box"], [1, "1: direct UPI"]], help: "Phase 2: the app holds the worker's share in Route until the job code. Phase 1: the customer pays the worker directly by UPI and the app only earns lead fees.", on: (v) => { st.phase = v; reset(); } },
+  { type: "seg", id: "scen", label: "What happens", value: "normal", options: [["normal", "Normal"], ["cancel", "Cancel"], ["extra", "Extra ₹200"], ["complaint", "Complaint"]], help: "Pick what happens on this booking, then press Play booking.", on: (v) => { st.scen = v; reset(); } },
+  { type: "range", id: "fee", label: "App fee", min: 0, max: 30, step: 10, value: 10, fmt: (v) => `${v}% (₹${v * 10})`, show: () => st.phase === 2, help: "The app's commission on the ₹1,000 price. The splitter sends this share up to the app's account at checkout.", on: (v) => { st.fee = v; syncFee(); if (st.stage !== "idle") reset(); } },
+  { type: "button", id: "play", label: "Play booking", primary: true, show: () => !st.paused, help: "Runs one booking. It stops when the worker finishes, so you can enter the job code yourself.", on: () => play({ auto: false }) },
+  { type: "button", id: "go", label: "Enter the job code", primary: true, show: () => st.paused, help: "Carries on from where the booking stopped.", on: () => resume(false) },
+  { type: "button", id: "reset", label: "Reset", help: "Puts the coins back in the customer's wallet.", on: () => { reset(); } },
+]);
+const ro = Lab.readouts([
+  ["spent", "Customer spent", "Money that left the customer's wallet, minus anything refunded."],
+  ["locked", "Locked", "The worker's share held in Route with on_hold: true. Nobody can spend it until it is released or reversed."],
+  ["worker", "Worker got", "Money that reached the worker's account."],
+  ["app", "App keeps", "The app's commission in phase 2, or the worker's lead fee in phase 1."],
+]);
+
+/* ---------- drawing ---------- */
+function layout(W, H) {
+  const small = W < 560, top = small ? 64 : 78;
+  const s = clamp(Math.min(W / 700, (H - top - 10) / 290), 0.55, 1.1);
+  const bw = 100 * s, bh = 96 * s, kw = 74 * s, kh = 52 * s, sr = 18 * s, vw = 124 * s, vh = bh * 1.04, aw = 156 * s, ah = 40 * s;
+  const xC = W * 0.1 + (small ? 3 : 0), xK = W * 0.28, xS = W * 0.45, xB = W * 0.665, xW = W * 0.885;
+  const block = ah + 34 * s + bh + 40 * s + 46 * s + 18 * s, off = Math.max(0, (H - 8 - top - block) / 2);
+  const yA = top + off + ah / 2 + 4 * s, yM = yA + ah / 2 + 34 * s + bh / 2, yR = yM + bh / 2 + 40 * s, yD = yR + 46 * s;
+  const P = { cust: [xC, yM + bh * 0.2], app: [xS + aw * 0.22, yA], box: [xB, yM + vh * 0.18], worker: [xW, yM + bh * 0.2] };
+  const R = {
+    payApp: [P.cust, [xC + bw / 2, yM], [xK - kw / 2, yM], [xK + kw / 2, yM], [xS, yM], [xS, yA + ah / 2], P.app],
+    payBox: [P.cust, [xC + bw / 2, yM], [xK - kw / 2, yM], [xK + kw / 2, yM], [xS, yM], [xB - vw / 2, yM], P.box],
+    boxWorker: [P.box, [xB + vw / 2, yM], [xW - bw / 2, yM], P.worker],
+    boxBack: [P.box, [xB, yM + vh / 2], [xB, yR], [xC - bw * 0.25, yR], [xC - bw * 0.25, yM + bh / 2], P.cust],
+    appBack: [P.app, [xS, yA + ah / 2], [xS, yM], [xS, yR], [xC - bw * 0.25, yR], [xC - bw * 0.25, yM + bh / 2], P.cust],
+    direct: [P.cust, [xC + bw * 0.25, yM + bh / 2], [xC + bw * 0.25, yD], [xW - bw * 0.25, yD], [xW - bw * 0.25, yM + bh / 2], P.worker],
+    lead: [[xW + bw * 0.3, yM - bh * 0.15], [xW + bw * 0.3, yM - bh / 2], [xW + bw * 0.3, yA], [xS + aw / 2, yA], P.app],
+  };
+  for (const k in R) {
+    const pts = R[k]; let len = 0; const cum = [0];
+    for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(len); }
+    R[k] = { pts, len, split: cum[4] ?? 0 };
+  }
+  return { small, top, s, bw, bh, kw, kh, sr, vw, vh, aw, ah, xC, xK, xS, xB, xW, yM, yA, yR, yD, R, speed: 330 * s };
+}
+function disc(c, x, y, r) {
+  const ry = r * 0.42, th = r * 0.34;
+  c.lineWidth = 1; c.strokeStyle = GOLD.rim;
+  c.beginPath(); c.ellipse(x, y + th, r, ry, 0, 0, Math.PI); c.lineTo(x - r, y); c.ellipse(x, y, r, ry, 0, Math.PI, 0, true); c.closePath(); c.fillStyle = GOLD.side; c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, Math.PI * 2); c.fillStyle = GOLD.face; c.fill(); c.stroke();
+}
+function stack(c, cx, by, n, r) {
+  const per = 5, cols = Math.max(1, Math.ceil(n / per)), gap = r * 2 + 3, x0 = cx - ((cols - 1) * gap) / 2;
+  for (let k = 0; k < n; k++) disc(c, x0 + Math.floor(k / per) * gap, by - (k % per) * r * 0.6, r);
+}
+function face(c, x, y, r) {
+  c.globalAlpha = 0.18; D.circ(c, x + 1.5, y + 2, r, { fill: "#1b2440", stroke: null }); c.globalAlpha = 1;
+  D.circ(c, x, y, r, { fill: GOLD.face, stroke: GOLD.rim, lw: 1.3 });
+  D.circ(c, x, y, r * 0.7, { fill: null, stroke: "rgba(148,100,5,.45)", lw: 1 });
+  D.text(c, "₹", x, y + 0.5, { size: r * 1.05, weight: 700, color: GOLD.ink, align: "center" });
+}
+function lock(c, x, y, s, open) {
+  const w = 16 * s, h = 12 * s, sw = w * 0.3, col = open ? C.green : C.ink, top = y - h / 2, lift = open ? 6 * s : 0, cy = top - 4 * s - lift;
+  c.lineWidth = 2.4 * s; c.strokeStyle = col; c.lineCap = "round";
+  c.beginPath(); c.moveTo(x - sw, top); c.lineTo(x - sw, cy); c.arc(x, cy, sw, Math.PI, 0); c.lineTo(x + sw, open ? cy + 3 * s : top); c.stroke();
+  D.box(c, x - w / 2, top, w, h, { r: 3 * s, fill: open ? C.green : C.ochre, stroke: col, lw: 1.4 });
+  D.circ(c, x, y, 1.8 * s, { fill: "#fff", stroke: null });
+}
+const VCOL = { PENDING_PAYMENT: C.ink3, NONE: C.ink3, CONFIRMED: INK.deep, ASSIGNED: INK.deep, HELD: C.ochre, COMPLETED: C.green, RELEASED: C.green, PAID_DIRECT: C.green, CLOSED: C.green, CANCELLED: C.red, DISPUTED: C.red, REVERSED: C.red, PARTLY_REVERSED: C.red };
+function dbCard(c, W, L) {
+  const s = L.s, small = L.small, fsz = small ? 8.5 : Math.max(10, 11.5 * s), pad = small ? 6 : 10 * s, rowH = small ? 13 : 19 * s, head = small ? 0 : 17 * s;
+  const keys = small ? ["status", "payout"] : ["status", "payout_status"];
+  c.font = `500 ${fsz}px "JetBrains Mono",ui-monospace,monospace`;
+  const kwid = Math.max(...keys.map((k) => c.measureText(k).width)) + (small ? 6 : 14 * s);
+  c.font = `700 ${fsz}px "JetBrains Mono",ui-monospace,monospace`;
+  const vwid = Math.max(c.measureText("PENDING_PAYMENT").width, c.measureText("PARTLY_REVERSED").width);
+  const w = pad * 2 + kwid + vwid, h = pad * 2 + head + rowH * 2, x = W - (small ? 10 : 14) - w, y = small ? 10 : 14;
+  D.box(c, x, y, w, h, { r: 10, fill: "rgba(255,255,255,.96)", stroke: C.rule, lw: 1 });
+  if (!small) D.text(c, "bookings row in your database", x + pad, y + pad + 5 * s, { size: fsz - 1.5, weight: 600, color: C.ink3 });
+  st.status.forEach((v, i) => {
+    const ry = y + pad + head + rowH * i + rowH / 2;
+    if (st.rowT[i] > 0) { c.globalAlpha = st.rowT[i]; D.box(c, x + 3, ry - rowH / 2 + 1, w - 6, rowH - 2, { r: 5, fill: INK.soft, stroke: null }); c.globalAlpha = 1; }
+    D.text(c, keys[i], x + pad, ry, { size: fsz, weight: 500, color: C.ink2, font: "code" });
+    D.text(c, v, x + pad + kwid, ry, { size: fsz, weight: 700, color: VCOL[v] || C.ink, font: "code" });
+  });
+  return [x - 4, y + h / 2];
+}
+function envelope(c, x, y, s) {
+  const w = 20 * s, h = 14 * s;
+  D.box(c, x - w / 2, y - h / 2, w, h, { r: 2.5 * s, fill: "#fff", stroke: INK.deep, lw: 1.6 });
+  D.line(c, [[x - w / 2 + 1, y - h / 2 + 1], [x, y + 1 * s], [x + w / 2 - 1, y - h / 2 + 1]], { stroke: INK.deep, lw: 1.4 });
+}
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const L = layout(W, H); st.L = L;
+  const { s, small, bw, bh, kw, kh, sr, vw, vh, aw, ah, xC, xK, xS, xB, xW, yM, yA, yR, yD } = L;
+  const p2 = st.phase === 2, fs = Math.max(9.5, 12 * s), fsm = Math.max(8.5, 10.5 * s), pw = Math.max(5, 9 * s), r = Math.max(5, 9.5 * s);
+  const accent = C.accent, on = (names) => st.coins.some((co) => names.includes(co.route));
+  const fade = (a, f) => { c.globalAlpha = a; f(); c.globalAlpha = 1; };
+  const label = (t, x, y, o = {}) => D.text(c, t, x, y, { size: fs, weight: 650, color: C.ink, base: "alphabetic", ...o });
+
+  /* pipes */
+  fade(p2 ? 1 : 0.25, () => {
+    const pay = on(["payApp", "payBox"]) ? C.ochre : null;
+    D.pipe(c, [[xC + bw / 2, yM], [xK - kw / 2, yM]], { w: pw, flow: pay, t: T });
+    D.pipe(c, [[xK + kw / 2, yM], [xS - sr, yM]], { w: pw, flow: pay, t: T });
+    D.pipe(c, [[xS + sr, yM], [xB - vw / 2, yM]], { w: pw, flow: on(["payBox"]) ? C.ochre : null, t: T });
+    D.pipe(c, [[xS, yM - sr], [xS, yA + ah / 2]], { w: pw, flow: on(["payApp"]) ? C.ochre : null, t: T });
+    D.pipe(c, [[xB + vw / 2, yM], [xW - bw / 2, yM]], { w: pw, flow: on(["boxWorker"]) ? C.green : null, t: T });
+    D.pipe(c, [[xB, yM + vh / 2], [xB, yR], [xC - bw * 0.25, yR], [xC - bw * 0.25, yM + bh / 2]], { w: pw * 0.8, fill: INK.redSoft, flow: on(["boxBack", "appBack"]) ? C.red : null, t: T });
+    D.pipe(c, [[xS, yM + sr], [xS, yR]], { w: pw * 0.8, fill: INK.redSoft, flow: on(["appBack"]) ? C.red : null, t: T });
+    if (p2) D.text(c, small ? "refunds" : "Refunds and reversals", (xC + xS) / 2, yR + pw + 7 * s, { size: fsm, weight: 600, color: INK.red, align: "center" });
+  });
+  if (!p2) {
+    D.pipe(c, [[xC + bw * 0.25, yM + bh / 2], [xC + bw * 0.25, yD], [xW - bw * 0.25, yD], [xW - bw * 0.25, yM + bh / 2]], { w: pw, fill: INK.greenSoft, flow: on(["direct"]) ? C.green : null, t: T });
+    D.text(c, small ? "direct UPI" : "Direct UPI: the customer scans the worker's QR", (xC + xW) / 2, yD - pw - 6 * s, { size: fsm, weight: 600, color: C.green, align: "center" });
+    D.pipe(c, [[xW + bw * 0.3, yM - bh / 2], [xW + bw * 0.3, yA], [xS + aw / 2, yA]], { w: pw * 0.8, fill: INK.soft, flow: on(["lead"]) ? accent : null, t: T });
+    D.text(c, small ? "lead fee" : "Lead fee from the worker", (xS + aw / 2 + xW + bw * 0.3) / 2, yA - pw - 5 * s, { size: fsm, weight: 600, color: INK.deep, align: "center" });
+  }
+
+  /* app account */
+  D.box(c, xS - aw / 2, yA - ah / 2, aw, ah, { r: 10 * s, fill: INK.soft, stroke: INK.deep, lw: 1.5 });
+  D.text(c, small ? "App" : "App account", xS - aw / 2 + 10 * s, yA, { size: fs, weight: 700, color: INK.deep });
+  { const n = st.places.app, rr = Math.max(5, 9 * s), show = Math.min(n, 4); for (let k = 0; k < show; k++) face(c, xS + aw / 2 - 14 * s - k * (rr * 2 + 2), yA, rr); if (n > 4) D.text(c, `+${n - 4}`, xS + aw / 2 - 14 * s - 4 * (rr * 2 + 2), yA, { size: fsm, weight: 700, color: INK.deep, align: "center" }); }
+  if (p2) D.text(c, `fee ${st.fee}%`, xS + pw / 2 + 5 * s, (yM - sr + yA + ah / 2) / 2, { size: fsm, weight: 700, color: INK.deep });
+
+  /* customer */
+  label("Customer", xC - bw / 2, yM - bh / 2 - 7 * s);
+  D.box(c, xC - bw / 2, yM - bh / 2, bw, bh, { r: 12 * s, fill: "#fff", stroke: C.ink, lw: 1.6 });
+  if (st.codeShown) D.text(c, `code ${st.code}`, xC, yM - bh / 2 + 13 * s, { size: fsm, weight: 700, color: INK.deep, align: "center", bg: INK.soft });
+  else D.text(c, `wallet ${rs(st.places.cust)}`, xC, yM - bh / 2 + 13 * s, { size: fsm, weight: 600, color: C.ink3, align: "center" });
+  stack(c, xC, yM + bh / 2 - r * 1.1, st.places.cust, r);
+
+  /* checkout and splitter */
+  fade(p2 ? 1 : 0.3, () => {
+    label("Checkout", xK - kw / 2, yM - kh / 2 - 7 * s);
+    D.box(c, xK - kw / 2, yM - kh / 2, kw, kh, { r: 10 * s, fill: "#f2f5fd", stroke: C.ink, lw: 1.6 });
+    D.box(c, xK - 11 * s, yM - 12 * s, 22 * s, 14 * s, { r: 3 * s, fill: INK.deep, stroke: null }); D.box(c, xK - 11 * s, yM - 9 * s, 22 * s, 3 * s, { r: 0, fill: "#f6c84c", stroke: null });
+    if (!small) D.text(c, "Razorpay", xK, yM + kh / 2 - 9 * s, { size: Math.max(8, 9.5 * s), weight: 600, color: C.ink3, align: "center" });
+    D.circ(c, xS, yM, sr, { fill: "#fff", stroke: C.ink, lw: 2 });
+    const a = lerp(0, -Math.PI / 2, st.flap);
+    D.line(c, [[xS - Math.cos(a) * sr * 0.2, yM - Math.sin(a) * sr * 0.2], [xS + Math.cos(a) * sr * 0.85, yM + Math.sin(a) * sr * 0.85]], { stroke: accent, lw: 3.2 * s });
+    D.circ(c, xS, yM, 2.6 * s, { fill: C.ink, stroke: null });
+  });
+
+  /* locked box */
+  fade(p2 ? 1 : 0.3, () => {
+    label(small ? "Locked box" : p2 ? "Locked box (on hold)" : "Locked box (unused)", xB - vw / 2, yM - vh / 2 - 15 * s - st.lid * 12 * s);
+    D.box(c, xB - vw / 2, yM - vh / 2, vw, vh, { r: 8 * s, fill: "#f1f4fa", stroke: C.ink, lw: 2.2 });
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) D.circ(c, xB + dx * (vw / 2 - 7 * s), yM + dy * (vh / 2 - 7 * s), 1.8 * s, { fill: C.steel, stroke: null });
+    c.save(); c.translate(xB, yM - vh / 2 - st.lid * 9 * s); c.rotate(-st.lid * 0.08);
+    D.box(c, -vw / 2 - 2 * s, -9 * s, vw + 4 * s, 10 * s, { r: 3 * s, fill: st.lid > 0.5 ? "#d9f1e7" : "#dfe4ee", stroke: C.ink, lw: 2 });
+    c.restore();
+    lock(c, xB, yM - vh * 0.16, s, st.lid > 0.5);
+    stack(c, xB, yM + vh / 2 - r * 1.1, st.places.box, r);
+  });
+
+  /* worker */
+  label("Worker", xW - bw / 2, yM - bh / 2 - 7 * s);
+  D.box(c, xW - bw / 2, yM - bh / 2, bw, bh, { r: 12 * s, fill: "#fff", stroke: C.ink, lw: 1.6 });
+  if (st.hi === "worker") { const p = 0.5 + 0.5 * Math.sin(st.hiT * 5); c.globalAlpha = 0.35 + 0.5 * p; D.box(c, xW - bw / 2 - 5 * s, yM - bh / 2 - 5 * s, bw + 10 * s, bh + 10 * s, { r: 15 * s, fill: null, stroke: accent, lw: 3 }); c.globalAlpha = 1; }
+  if (st.stage === "typing" || st.typed) D.text(c, `code ${(st.typed + "____").slice(0, 4)}`, xW, yM - bh / 2 + 13 * s, { size: fsm, weight: 700, color: st.typed.length === 4 ? C.green : INK.deep, align: "center", bg: st.typed.length === 4 ? INK.greenSoft : INK.soft });
+  else D.text(c, small ? "✓ UPI" : "✓ UPI verified", xW, yM - bh / 2 + 13 * s, { size: fsm, weight: 600, color: C.green, align: "center" });
+  stack(c, xW, yM + bh / 2 - r * 1.1, st.places.worker, r);
+
+  /* coins in flight */
+  for (const co of st.coins) { const R = L.R[co.route], [x, y] = D.along(R.pts, co.d / R.len); face(c, x, y, r); }
+
+  /* webhook */
+  if (st.mail) {
+    const t = ease(clamp(st.mail.t)), from = [xK, yM - kh / 2], to = st.cardAt || [W - 120, 40];
+    const x = lerp(from[0], to[0], t), y = lerp(from[1], to[1], t) - Math.sin(t * Math.PI) * 26 * s;
+    envelope(c, x, y, s); D.text(c, "payment.captured", x + 14 * s, y, { size: fsm, weight: 700, color: INK.deep, bg: "rgba(255,255,255,.92)" });
+  }
+  if (st.flash) D.text(c, small ? st.flash.short : st.flash.text, xB, yM + vh * 0.04, { size: fsm + 1, weight: 700, color: "#fff", align: "center", bg: st.flash.color });
+
+  st.cardAt = dbCard(c, W, L);
+  Lab.explain(explainNow());
+  Lab.status("");
+  ro("spent", rs(st.paid - st.back));
+  ro("locked", rs(st.places.box), st.places.box ? "on" : "");
+  ro("worker", rs(st.places.worker), st.places.worker ? "ok" : "");
+  ro("app", rs(st.places.app));
+});
+
+function explainNow() {
+  const P = st.places, f = feeCoins(), p2 = st.phase === 2;
+  switch (st.stage) {
+    case "idle":
+      if (st.fromStep) return "";
+      return p2 ? `The customer's wallet holds <b>${rs(P.cust)}</b>, one coin per ₹100. Press <b>Play booking</b> to follow every coin.` : `Phase 1: the app never holds the job money. Press <b>Play booking</b>: the worker pays a ₹100 lead fee, then the customer pays them directly by UPI.`;
+    case "lead": return "The worker pays a <b>₹100 lead fee</b> to accept this job, through ordinary Checkout into the app's own account. That is how the app earns in phase 1.";
+    case "paying": return f ? `The customer pays <b>₹1,000</b> through Razorpay Checkout. The splitter sends the app's ${st.fee}% (<b>${rs(f)}</b>) up to the app and drops <b>${rs(BASE - f)}</b> into the locked box, because the transfer has <code>on_hold: true</code>.` : "The customer pays <b>₹1,000</b> through Razorpay Checkout. At a 0% fee the app takes nothing, so all of it drops into the locked box.";
+    case "webhook": return `Razorpay's <b>payment.captured</b> webhook reaches your server. Only now does the booking become CONFIRMED, and the customer's app shows job code <b>${st.code}</b>.`;
+    case "held": return `Captured but held: <b>${rs(P.box)}</b> sits in the locked box and the worker can't spend it yet. The app already has its <b>${rs(P.app)}</b>.`;
+    case "assigned": return p2 ? "The worker accepts the job and heads over. The booking is ASSIGNED; the money stays locked." : `The worker accepts the job. The customer's app shows job code <b>${st.code}</b>, and no money has moved between them yet.`;
+    case "extra": return p2 ? "The worker finds a worn valve and adds <b>₹200 of parts</b>. The customer approves and pays a second order with its own held transfer, so it drops into the same box." : "The worker adds <b>₹200 of parts</b>. In phase 1 the customer simply pays more by UPI at the end, and nothing records it in the app.";
+    case "noshow": return `The worker never turns up. ${st.paused ? "Press <b>Cancel the booking</b> under the machine." : "The customer cancels."}`;
+    case "wait":
+      if (st.scen === "complaint" && p2) return `The worker says the job is done, but the pipe still leaks, so the customer keeps the code. ${st.paused ? "Press <b>Open a complaint</b> under the machine." : "The customer opens a complaint."}`;
+      return `The work is done. ${p2 ? "Only the customer's code opens the box." : "The customer shares the code."} ${st.paused ? `Press <b>Enter the job code</b> under the machine, or type <b>${st.code}</b> in widget D.` : "The customer reads out the code."}`;
+    case "typing": return `The worker types the code: <b>${st.typed || "…"}</b>. Your backend compares it with the stored hash.`;
+    case "release": return `The code matches. The backend sends <code>{"on_hold": false}</code>, the padlock opens and <b>${rs(st.relN)}</b> rolls to the worker in Razorpay's next settlement.`;
+    case "refund": return `One refund call with <code>reverse_all: 1</code> sends every coin back${f ? `, <b>including the app's ${rs(f)}</b>` : ""}. Nothing had reached the worker, so nobody has to chase anyone.`;
+    case "dispute": return "Complaint opened: the booking is DISPUTED and auto-release is skipped. The money stays locked while an admin looks at both sides.";
+    case "settle": return st.split ? `The admin decides the work was partly unsatisfactory: <b>${rs(st.split[0])}</b> is reversed and refunded to the customer, and <b>${rs(st.split[1])}</b> is released to the worker.` : "";
+    case "direct": return `Code entered. The customer scans the worker's UPI QR and pays <b>${rs(st.relN)}</b> straight to them. The app never touches it: payout_status is PAID_DIRECT.`;
+    case "stuck": return "The customer complains after paying. The money already went to the worker by UPI and the box is empty, so <b>there is nothing to refund from</b>. That is phase 1's weakness.";
+    case "done":
+      if (st.end === "released") return `Done. The customer spent <b>${rs(st.paid - st.back)}</b>, the worker got <b>${rs(P.worker)}</b> and the app kept <b>${rs(P.app)}</b>. Every coin is on record. Try another case under <b>What happens</b>.`;
+      if (st.end === "refunded") return `Cancelled and refunded: the customer's wallet is back to <b>${rs(P.cust)}</b>, and neither the worker nor the app kept anything from this booking.`;
+      if (st.end === "partial") return `Settled. The customer spent <b>${rs(st.paid - st.back)}</b>, the worker got <b>${rs(P.worker)}</b> and the app kept <b>${rs(P.app)}</b>. The booking is CLOSED.`;
+      if (st.end === "paid-direct") return `Done, phase 1 style: the customer paid the worker <b>${rs(P.worker)}</b> directly, and the app earned only the <b>${rs(P.app)}</b> lead fee.`;
+      if (st.end === "stuck") return "The customer complains after paying. The money already went to the worker by UPI and the box is empty, so <b>there is nothing to refund from</b>. That is phase 1's weakness.";
+      if (st.end === "nothing") return "Cancelled before anyone paid the worker, so there is nothing to refund. The app keeps the ₹100 lead fee the worker paid.";
+  }
+  return "";
+}
+
+/* ---------- steps ---------- */
+const STEPS = {
+  start: [1, "Follow one booking", "The customer's wallet holds ₹1,000 as ten gold coins of ₹100. Press <b>Play one ₹1,000 booking</b> in the step, or <b>Play booking</b> under the machine."],
+  why: [2, "Why hold the money", "The splitter takes the app's fee automatically and the locked box holds the worker's share. Drag <b>App fee</b> and press Play booking."],
+  catch: [3, "The ₹40 lakh rule", "The locked box only works once Route is switched on, and that needs ₹40 lakh of turnover. Check your own numbers in widget A."],
+  design: [4, "Phase 1 and phase 2", "Phase 1 is showing: the checkout, splitter and box are greyed out because the app never touches the job money. Press a button in the step to compare."],
+  onboard: [5, "Onboard the worker", "The worker on the right is a Route linked account. It needs one verified UPI ID or bank account before any booking. Try widget B."],
+  order: [6, "Pay and hold", "Press <b>Pay and hold</b>: the payment is captured, the app's fee goes up, and the worker's share stops in the locked box."],
+  webhook: [7, "Webhook and job code", "Press the step's button: the webhook confirms the payment, and the job code appears in the customer's box."],
+  release: [8, "Release with the code", "Press <b>Play it to the end</b>: the right code opens the padlock and the coins roll to the worker."],
+  edge: [9, "Cancel, extras, complaints", "Pick a case in the step. The hold is what makes each one safe: nothing has reached the worker yet."],
+};
+function cfg(phase, scen) { st.phase = phase; st.scen = scen; ui.phase.set(phase, false); ui.scen.set(scen, false); }
+function go(step, el, clicked) {
+  const key = STEPS[step] ? step : el?.closest?.(".ch")?.dataset.step;
+  if (STEPS[key]) Lab.now(...STEPS[key]);
+  const idle = () => { reset(); st.fromStep = true; };
+  st.hi = null;
+  switch (step) {
+    case "start": cfg(2, "normal"); if (clicked) play({ auto: true }); else idle(); break;
+    case "why": case "catch": case "edge": cfg(2, "normal"); idle(); break;
+    case "fee20": cfg(2, "normal"); ui.fee.set(20, false); st.fee = 20; syncFee(); play({ auto: true }); break;
+    case "design": cfg(1, "normal"); idle(); break;
+    case "p1": cfg(1, "normal"); play({ auto: true }); break;
+    case "p2": cfg(2, "normal"); play({ auto: true }); break;
+    case "p1complaint": cfg(1, "complaint"); play({ auto: true }); break;
+    case "onboard": cfg(2, "normal"); idle(); st.hi = "worker"; st.hiT = 0; break;
+    case "order": cfg(2, "normal"); if (clicked) play({ auto: true, until: "held" }); else idle(); break;
+    case "webhook": cfg(2, "normal"); if (clicked) play({ auto: false, until: "wait" }); else idle(); break;
+    case "release":
+      if (clicked) { if (codeWait() && st.phase === 2 && st.scen === "normal") resume(true); else { cfg(2, "normal"); play({ auto: true }); } }
+      else if (!codeWait()) { cfg(2, "normal"); idle(); }
+      break;
+    case "cancel": case "extra": case "complaint": cfg(2, step); play({ auto: true }); break;
+    case "normal": cfg(2, "normal"); play({ auto: true }); break;
+  }
+}
+
+/* ---------- widget A: turnover check ---------- */
+function paintA() {
+  const dom = $("tDom"), exp = $("tExp"), res = $("tRes");
+  const d = parseFloat(dom.value), e = parseFloat(exp.value);
+  dom.classList.toggle("bad", !(d >= 0)); exp.classList.toggle("bad", !(e >= 0));
+  if (!(d >= 0) || !(e >= 0)) { res.className = "wres"; res.textContent = "Type a number of lakhs, for example 12 or 0."; return; }
+  if (d > 40 || e > 5) { res.className = "wres ok"; res.innerHTML = `<span>Eligible on turnover${d > 40 ? ` (₹${d} lakh domestic)` : ` (₹${e} lakh export)`}. You still need GST-3B returns as proof, and each linked account must be the one doing the work.</span>`; return; }
+  res.className = "wres hot";
+  res.innerHTML = `<span>Not yet. You need <b>₹${(Math.floor((40 - d) * 100) / 100).toLocaleString("en-IN")} lakh</b> more domestic turnover to pass ₹40 lakh (or export above ₹5 lakh). Run phase 1 until then.</span>`;
+}
+$("tDom").addEventListener("input", paintA); $("tExp").addEventListener("input", paintA); paintA();
+
+/* ---------- widget B: register a worker ---------- */
+const randId = (n) => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+const wb = { m: "upi", acc: "acc_" + randId(14), verified: false, timer: 0 };
+const json = (o) => JSON.stringify(o, null, 2);
+function wbCheck() {
+  const name = $("wName").value.trim(), phone = $("wPhone").value.replace(/\s/g, ""), vpa = $("wVpa").value.trim(), acc = $("wAcc").value.replace(/\s/g, ""), ifsc = $("wIfsc").value.trim().toUpperCase();
+  const bad = {
+    wName: name.length < 2,
+    wPhone: !/^[6-9]\d{9}$/.test(phone),
+    wVpa: wb.m === "upi" && !/^[\w.-]{2,}@[a-zA-Z][a-zA-Z0-9]{1,}$/.test(vpa),
+    wAcc: wb.m === "bank" && !/^\d{9,18}$/.test(acc),
+    wIfsc: wb.m === "bank" && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc),
+  };
+  for (const k in bad) $(k).classList.toggle("bad", bad[k]);
+  const dest = wb.m === "upi"
+    ? { method: "upi", upi: { vpa, beneficiary_name: name, currency: "INR", is_default: true } }
+    : { method: "bank_account", bank_account: { account_number: acc, beneficiary_name: name, code_type: "ifsc", code: ifsc, currency: "INR", is_default: true } };
+  $("wJson").textContent = "POST /v2/accounts\n" + json({ type: "route", tnc_accepted: true, reference_id: "worker_1042", legal_business_name: name, business_type: "individual", phone, settlement_accounts: [dest] });
+  const msgs = { wName: "the name as on the bank or UPI account", wPhone: "a 10-digit mobile number", wVpa: "the UPI ID, which looks like name@bank", wAcc: "the account number (9 to 18 digits)", wIfsc: "the IFSC, 11 characters like HDFC0001234" };
+  const first = Object.keys(bad).find((k) => bad[k]);
+  return first ? `Check ${msgs[first]}.` : "";
+}
+function wbPaint(state, text) { const r = $("wRes"); r.className = "wres" + (state ? " " + state : ""); r.innerHTML = `<span>${text}</span>`; }
+document.querySelectorAll("#wB .seg button").forEach((b) => b.addEventListener("click", () => {
+  wb.m = b.dataset.m; clearTimeout(wb.timer);
+  document.querySelectorAll("#wB .seg button").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
+  document.querySelectorAll("#wB [data-for]").forEach((f) => { f.hidden = f.dataset.for !== wb.m; });
+  wbCheck(); wbPaint("", "Not verified yet");
+}));
+["wName", "wPhone", "wVpa", "wAcc", "wIfsc"].forEach((id) => $(id).addEventListener("input", () => { clearTimeout(wb.timer); wbCheck(); wbPaint("", "Not verified yet"); }));
+$("wVerify").addEventListener("click", () => {
+  const err = wbCheck(); clearTimeout(wb.timer);
+  if (err) { wbPaint("hot", err); return; }
+  const done = () => { wb.verified = true; wbPaint("ok", `Verified. Linked account <code>${wb.acc}</code> is active, so this worker is ready for bookings.`); st.hi = "worker"; st.hiT = 0; renderC(); };
+  if (wb.m === "upi") done();
+  else { wbPaint("wait", "Pending: penny drop in progress. Real bank checks take about 10 to 15 minutes."); wb.timer = setTimeout(done, 3000); }
+});
+wbCheck();
+
+/* ---------- widget C: build the order ---------- */
+function renderC() {
+  const price = parseFloat($("oPrice").value), fee = parseFloat($("oFee").value);
+  const okP = price >= 1, okF = fee >= 0 && fee <= 100;
+  $("oPrice").classList.toggle("bad", !okP); $("oFee").classList.toggle("bad", !okF);
+  const res = $("oRes");
+  if (!okP || !okF) { res.className = "wres hot"; res.innerHTML = `<span>${!okP ? "The price must be at least ₹1." : "The fee must be between 0 and 100%."}</span>`; return; }
+  const total = Math.round(price * 100), share = Math.floor((total * (100 - fee)) / 100);
+  $("oJson").textContent = "POST /v1/orders\n" + json({ amount: total, currency: "INR", receipt: "bk_1042", transfers: [{ account: wb.verified ? wb.acc : "acc_... (from step 1)", amount: share, currency: "INR", notes: { booking_id: "1042" }, on_hold: true }] });
+  const inr = (p) => "₹" + (p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  res.className = "wres ok"; res.innerHTML = `<span>The customer pays <b>${inr(total)}</b>. The worker's <b>${inr(share)}</b> is held, and the app keeps <b>${inr(total - share)}</b>.</span>`;
+}
+function syncFee() { $("oFee").value = st.fee; renderC(); }
+$("oPrice").addEventListener("input", renderC);
+$("oFee").addEventListener("input", () => { const v = parseFloat($("oFee").value); renderC(); if ([0, 10, 20, 30].includes(v) && v !== st.fee) { st.fee = v; ui.fee.set(v, false); if (st.stage !== "idle") reset(); } });
+syncFee();
+
+/* ---------- widget D: be the worker ---------- */
+const wd = { tries: 0, locked: false };
+function dPaint(state, text) { const r = $("dRes"); r.className = "wres" + (state ? " " + state : ""); r.innerHTML = `<span>${text}</span>`; }
+function resetD() { wd.tries = 0; wd.locked = false; const c = $("dCode"); if (c) c.textContent = st.code; const i = $("dIn"); if (i) { i.value = ""; i.classList.remove("bad"); } if ($("dRes")) dPaint("", "Waiting for the code"); }
+$("dUnlock").addEventListener("click", () => {
+  if (wd.locked) return;
+  const v = $("dIn").value.trim();
+  if (!/^\d{4}$/.test(v)) { $("dIn").classList.add("bad"); dPaint("", "Type the 4 digits the customer shows you."); return; }
+  $("dIn").classList.remove("bad");
+  if (v === st.code) {
+    if (codeWait()) { dPaint("ok", "Code matches. The booking is complete, so the money goes to the worker. Watch the machine."); resume(false); }
+    else dPaint("ok", "Code matches. In the app this marks the job complete and lifts the hold. Press <b>Play booking</b> to watch it on the machine.");
+    return;
+  }
+  wd.tries++;
+  if (wd.tries >= 3) { wd.locked = true; dPaint("hot", "Three wrong tries: the booking is locked and support is alerted. Press <b>New booking</b> to start again."); }
+  else dPaint("hot", `Wrong code. ${3 - wd.tries} ${3 - wd.tries === 1 ? "try" : "tries"} left before the booking locks.`);
+});
+$("dIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("dUnlock").click(); });
+$("dNew").addEventListener("click", () => reset());
+
+/* ---------- widget E: payment signature ---------- */
+const sha256 = (() => {
+  const K = [], H0 = [], frac = (x) => ((x - Math.floor(x)) * 4294967296) >>> 0;
+  for (let n = 2, i = 0; i < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (!p) continue; if (i < 8) H0[i] = frac(Math.sqrt(n)); K[i++] = frac(Math.cbrt(n)); }
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  return (msg) => {
+    const l = msg.length, total = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(total); b.set(msg); b[l] = 0x80;
+    const dv = new DataView(b.buffer); dv.setUint32(total - 4, (l * 8) >>> 0); dv.setUint32(total - 8, Math.floor((l * 8) / 4294967296));
+    const h = H0.slice(), w = new Uint32Array(64);
+    for (let o = 0; o < total; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const a = w[i - 15], c2 = w[i - 2]; w[i] = (w[i - 16] + (rot(a, 7) ^ rot(a, 18) ^ (a >>> 3)) + w[i - 7] + (rot(c2, 17) ^ rot(c2, 19) ^ (c2 >>> 10))) | 0; }
+      let [A, B, Cc, Dd, E, F, G, Hh] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (Hh + (rot(E, 6) ^ rot(E, 11) ^ rot(E, 25)) + ((E & F) ^ (~E & G)) + K[i] + w[i]) | 0;
+        const t2 = ((rot(A, 2) ^ rot(A, 13) ^ rot(A, 22)) + ((A & B) ^ (A & Cc) ^ (B & Cc))) | 0;
+        Hh = G; G = F; F = E; E = (Dd + t1) | 0; Dd = Cc; Cc = B; B = A; A = (t1 + t2) | 0;
+      }
+      [A, B, Cc, Dd, E, F, G, Hh].forEach((v, i) => { h[i] = (h[i] + v) | 0; });
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer); h.forEach((x, i) => ov.setUint32(i * 4, x >>> 0)); return out;
+  };
+})();
+function hmacHex(key, msg) {
+  const enc = new TextEncoder(); let k = enc.encode(key);
+  if (k.length > 64) k = sha256(k);
+  const kp = new Uint8Array(64); kp.set(k);
+  const ip = kp.map((x) => x ^ 0x36), op = kp.map((x) => x ^ 0x5c), m = enc.encode(msg);
+  const inner = new Uint8Array(64 + m.length); inner.set(ip); inner.set(m, 64);
+  const outer = new Uint8Array(96); outer.set(op); outer.set(sha256(inner), 64);
+  return [...sha256(outer)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+$("sCheck").addEventListener("click", () => {
+  const order = $("sOrder").value.trim(), pay = $("sPay").value.trim(), key = $("sKey").value, got = $("sGot").value.trim().toLowerCase();
+  if (!order || !pay || !key) { $("sOut").textContent = "Fill in order_id, razorpay_payment_id and the key secret first."; return; }
+  const sig = hmacHex(key, `${order}|${pay}`);
+  let verdict = "Paste a razorpay_signature above to compare it with this value.";
+  if (got) verdict = got === sig ? "MATCH: the payment is genuine, so mark it paid." : "MISMATCH: reject it with HTTP 400 and do not mark the booking paid.";
+  $("sOut").textContent = `message   = "${order}|${pay}"\nsignature = ${sig}\n\n${verdict}`;
+});
+
+/* ---------- developer steps and go-live checklist ---------- */
+const devKey = "gig-dev-done", devDone = Lab.store.get(devKey, {});
+const devs = [...document.querySelectorAll("details.dev")];
+function paintDev() {
+  const n = devs.filter((d) => d.classList.contains("done")).length;
+  $("devProg").innerHTML = `<span>${n} of ${devs.length} done</span><span class="bar" style="--p:${(n / devs.length) * 100}%"><i></i></span>`;
+}
+devs.forEach((d, i) => {
+  const cb = d.querySelector(".done-tick input"), num = d.querySelector(".dn");
+  const sync = () => { d.classList.toggle("done", cb.checked); num.textContent = cb.checked ? "✓" : String(i + 1); };
+  cb.checked = !!devDone[i]; sync();
+  cb.addEventListener("change", () => { devDone[i] = cb.checked ? 1 : 0; Lab.store.set(devKey, devDone); sync(); paintDev(); });
+});
+paintDev();
+const goKey = "gig-golive", goDone = Lab.store.get(goKey, {});
+document.querySelectorAll(".checklist input").forEach((cb, i) => { cb.checked = !!goDone[i]; cb.addEventListener("change", () => { goDone[i] = cb.checked ? 1 : 0; Lab.store.set(goKey, goDone); }); });
+
+/* ---------- start ---------- */
+reset(); st.fromStep = true;
+Lab.follow(go);
+Lab.experiments("gig-payments", [
+  { id: "code", text: "Pay a worker by entering the job code yourself", hint: "Press Play booking, then Enter the job code when the worker finishes (or type the code in widget D).", test: () => st.last?.end === "released" && st.last.manual },
+  { id: "fee", text: "Complete a booking with an app fee of 20% or more", hint: "Drag App fee to 20%, then press Play booking.", test: () => st.last?.end === "released" && st.last.fee >= 20 },
+  { id: "cancel", text: "Cancel a paid booking and refund every coin", hint: "Pick Cancel under What happens, then press Play booking.", test: () => st.last?.end === "refunded" },
+  { id: "complaint", text: "Settle a complaint with a partial refund", hint: "In phase 2, pick Complaint, then press Play booking.", test: () => st.last?.end === "partial" },
+  { id: "stuck", text: "Find the phase 1 complaint that has nothing to refund", hint: "Switch Phase to 1, pick Complaint, then press Play booking.", test: () => st.last?.end === "stuck" },
+]);
+Lab.drill([
+  ["Why hold the worker's share instead of paying it out at once?", "So cancellations, extra charges and complaints can be settled before the worker is paid. Once money is paid out, a reversal can fail for lack of balance. The hold also lets the job code act as proof that the work was done."],
+  ["Why trust the webhook over the frontend callback?", "A browser can close, lose network or be tampered with. Razorpay signs the webhook with a secret, so a verified payment.captured comes from Razorpay itself. Handlers must be safe to repeat, because webhooks can arrive twice or out of order."],
+  ["How would you make a 4-digit job code safe?", "Store only a hash, compare it on the server, allow a few tries and then lock the booking and alert support. Expire the code after the booking, and never show it to the worker's app."],
+  ["Why keep amounts in paise?", "Whole numbers avoid floating-point rounding. ₹10.10 is 1010 paise, which adds, splits and compares exactly, and payment APIs expect it."],
+  ["A new startup can't use Route yet. What do you ship?", "Phase 1: workers pay a lead fee or subscription, and customers pay workers directly by UPI after the job code. Keep the data model ready for phase 2, so switching is mostly turning Route on once turnover passes ₹40 lakh."],
+  ["Someone takes over a worker's login and changes the UPI ID. How do you stop the loss?", "Require a fresh OTP for payout changes, re-verify the new destination, notify the worker on the old contact, and pause releases for 24 to 48 hours so the real worker can object."],
+]);
+Lab.now(...STEPS.start);
+

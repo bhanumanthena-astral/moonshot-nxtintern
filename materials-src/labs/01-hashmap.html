@@ -1,0 +1,302 @@
+<!--
+file: lab-hash-map
+theme: navy
+title: Inside a hash map: the bucket machine
+description: Drop keys through a hash wheel into buckets, cause collisions, watch the load factor climb and the table resize. Interview drill and cheat sheet for coding rounds.
+fig: Fig. 01 · Data structures
+figtitle: The <em>bucket</em> machine
+alt: Interactive drawing of keys falling through a hash wheel into numbered buckets
+tag: Coding rounds · Hash maps · 15 min
+h1: Inside a <em>hash map</em>, one key at a time
+lede: Hash maps answer "have I seen this?" in one step, which is why they solve so many coding questions. Drop keys into the machine on the right and see why they're fast, when they slow down, and what the interviewer is really asking.
+-->
+<section class="ch" data-step="hash">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A hash turns a key into a bucket number</h2>
+  <p class="gist">A hash map does a quick sum on the key to pick a bucket, so it never has to search.</p>
+  <p>A hash map keeps an array of <dfn data-tip="Numbered slots in an array. Each key lives in exactly one of them.">buckets</dfn>. To store a key, it runs the key through a <dfn data-tip="A recipe that turns any key into a big number. The same key always gives the same number.">hash function</dfn>, which turns "riya" into a big number, then takes the remainder by the number of buckets. That remainder is the bucket.</p>
+  <p>Looking a key up repeats the same sum, so it goes straight to one bucket instead of scanning everything. That's the whole trick: no searching, just arithmetic.</p>
+  <div class="codebox"><div class="cap">the two lines inside every hash map</div><pre>h = hash("riya")          # 2,941,337 or so: same key, same number
+bucket = h % len(buckets)  # 2,941,337 % 8 = 1</pre></div>
+  <div class="row"><button class="btn show" data-do="hash">Drop three keys</button></div>
+  <div class="notice"><ul><li>The wheel turns to the bucket number before each ball drops.</li><li>The line under the machine's title shows the sum: hash value, then the remainder.</li><li>Add the same name twice: it's refused, because keys are unique.</li></ul></div>
+</section>
+
+<section class="ch" data-step="collide">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Collisions</div>
+  <h2>Two keys, one bucket</h2>
+  <p class="gist">Two keys can land in the same bucket. That's normal: the bucket keeps a short list.</p>
+  <p>There are far more possible keys than buckets, so sooner or later two keys land in the same one. That's a <dfn data-tip="Two different keys landing in the same bucket.">collision</dfn>, and it's normal. The machine handles it by <dfn data-tip="Handling collisions by keeping a small list inside each bucket.">chaining</dfn>: the bucket holds a short list, and a lookup checks each key in that list.</p>
+  <p>Java's <code>HashMap</code> chains like this. Python's <code>dict</code> uses <dfn data-tip="Handling collisions by moving to the next free bucket instead of keeping a list.">open addressing</dfn> instead: it probes for the next free slot. Either way, short chains keep lookups fast.</p>
+  <div class="row"><button class="btn show" data-do="collide">Show me a collision</button></div>
+  <div class="notice"><ul><li>Balls stack up in one bucket: that stack is the chain.</li><li>Callout 2 points at the longest chain.</li><li>Most buckets still hold zero or one ball, so most lookups stay quick.</li></ul></div>
+</section>
+
+<section class="ch" data-step="load">
+  <div class="kicker"><i style="background:var(--red)"></i>Load factor</div>
+  <h2>Too many keys per bucket slows everything down</h2>
+  <p class="gist">More keys per bucket means longer lists to check, so lookups slow down.</p>
+  <p>The <dfn data-tip="Items divided by buckets. 0.5 means half as many keys as buckets.">load factor</dfn> is items divided by buckets. At 0.5 most buckets hold zero or one key. At 3.0 every lookup walks a chain of about three. Watch the gauge: the red arc starts at 0.75, the point where Java's <code>HashMap</code> grows by default.</p>
+  <div class="row"><button class="btn show" data-do="load">Fill it up without resizing</button></div>
+  <div class="notice"><ul><li>The load factor dial turns red past 0.75.</li><li>The longest chain grows. That's how many keys an unlucky lookup has to check.</li></ul></div>
+</section>
+
+<section class="ch" data-step="resize">
+  <div class="kicker"><i style="background:var(--blue)"></i>Resizing</div>
+  <h2>Double the buckets, move every key</h2>
+  <p class="gist">When it gets too full, the map doubles its buckets and spreads the keys out again.</p>
+  <p>When the load factor crosses the limit, the map makes an array twice as big and re-hashes every key into it. One insert pays for that move, so a single insert can be slow, but spread over many inserts the cost per insert stays constant. That's what <dfn data-tip="Averaged over many operations, each one costs a constant amount, even if a rare one is slow.">amortised O(1)</dfn> means.</p>
+  <div class="row"><button class="btn show" data-do="resize">Trigger a resize</button></div>
+  <div class="notice"><ul><li>The bucket count doubles and every ball moves to a new bucket.</li><li>The load factor falls back to about half.</li><li>That one insert was slow, but it happens rarely, so the average stays fast.</li></ul></div>
+</section>
+
+<section class="ch" data-step="lookup">
+  <div class="kicker"><i style="background:var(--green)"></i>Lookups</div>
+  <h2>Count the comparisons</h2>
+  <p class="gist">Finding a key is one sum plus checking the few keys in one bucket.</p>
+  <p>A lookup hashes the key, jumps to its bucket and compares keys in that bucket until it finds a match. Type a name that's already in the machine and press <b>Look up</b>. The readout shows how many keys it had to compare.</p>
+  <p>This is why the classic interview answer is "O(1) on average, O(n) in the worst case": the worst case is every key in one bucket.</p>
+  <div class="row"><button class="btn show" data-do="lookup">Look up a key</button></div>
+  <div class="notice"><ul><li>Only one bucket lights up: the map never looks anywhere else.</li><li>Green means found. The Last lookup box counts how many keys it compared.</li><li>Type a name that isn't there and press Look up to see an "absent" result.</li></ul></div>
+</section>
+
+<section class="ch" data-step="bad">
+  <div class="kicker"><i style="background:var(--red)"></i>Break it</div>
+  <h2>A bad hash puts everything in one bucket</h2>
+  <p class="gist">A lazy hash sends similar keys to the same bucket and the speed is gone.</p>
+  <p>Switch to the <b>first-letter</b> hash. Now "sara", "sahil" and "sneha" all collide, and the map turns into a slow list. Real hash functions mix every character so similar keys spread out. Attackers have even sent crafted keys to web servers to force collisions, which is why many languages randomise their string hash per process.</p>
+  <div class="row"><button class="btn show" data-do="bad">Use the bad hash</button></div>
+  <div class="notice"><ul><li>Every name starting with S piles into one bucket.</li><li>Look up one of them: it needs several compares, just like searching a list.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Use it in a coding round</div>
+  <h2>The pattern: "have I seen what I need?"</h2>
+  <p>Most hash map questions are one loop with a map that remembers what you've seen. Two Sum is the classic: for each number, check whether its partner is already in the map.</p>
+  <div class="codebox"><div class="cap">two_sum.py · O(n) time, O(n) space</div><pre>def two_sum(nums, target):
+    seen = {}                      # value -> index
+    for i, x in enumerate(nums):
+        if target - x in seen:     # O(1) on average
+            return seen[target - x], i
+        seen[x] = i
+    return None</pre></div>
+  <p>The same shape solves: first repeated character, group anagrams (key = sorted word), counting frequencies, longest substring without repeats, and subarrays that sum to k (key = running total).</p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Hash maps on one card</h2>
+  <dl class="cheat">
+    <div><dt>Insert, lookup, delete</dt><dd>O(1) on average, O(n) worst case when keys pile into one bucket.</dd></div>
+    <div><dt>Load factor</dt><dd>Items ÷ buckets. Grow (usually double) past a limit: 0.75 in Java's HashMap, about 2/3 in CPython's dict.</dd></div>
+    <div><dt>Collisions</dt><dd>Chaining keeps a list per bucket; open addressing probes for the next free slot.</dd></div>
+    <div><dt>Keys</dt><dd>Must be hashable and must not change while stored. Equal keys must give equal hashes.</dd></div>
+    <div><dt>Order</dt><dd>Don't rely on it. Python dicts keep insertion order; Java's HashMap doesn't (use LinkedHashMap).</dd></div>
+    <div><dt>Spot it when</dt><dd>"Have I seen…", counting, grouping, pairs that sum to a target, de-duplicating.</dd></div>
+    <div><dt>Python / Java</dt><dd><code>dict</code>, <code>set</code>, <code>Counter</code>, <code>defaultdict</code> / <code>HashMap</code>, <code>HashSet</code>, <code>getOrDefault</code>.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const NAMES = ["riya","arjun","meera","kabir","ananya","rohan","isha","vikram","dev","nisha","aman","pooja","karan","zoya","yash","tara","neel","diya","om","farah","gautam","lakshmi","manav","rehan"];
+const S_NAMES = ["sara","sahil","sneha","sam","sana","suraj","shreya"];
+const fnv = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+const firstLetter = (s) => s.charCodeAt(0);
+const st = { m: 8, hash: "good", auto: false, items: [], anims: [], wheel: 0, wheelTo: 0, look: null, lastCmp: null, resized: false, maxLoad: 0, msg: "" };
+const hashOf = (k) => (st.hash === "good" ? fnv(k) : firstLetter(k));
+const chains = () => { const b = Array.from({ length: st.m }, () => []); st.items.forEach((it) => b[it.b].push(it)); return b; };
+const load = () => st.items.length / st.m;
+
+const ui = Lab.controls([
+  { type: "text", id: "key", help: "Any word or name. Press Enter or Add to drop it into the machine.", label: "Key", value: "riya", on: (v) => add(v) },
+  { type: "button", id: "add", help: "Drops the key in the box into the machine.", label: "Add", primary: true, on: () => add(ui.key.get()) },
+  { type: "button", id: "five", help: "Adds five sample names one after another.", label: "Add 5 names", on: () => addMany(5) },
+  { type: "button", id: "look", help: "Finds the key typed in the box and counts the compares.", label: "Look up", on: () => lookup(ui.key.get()) },
+  { type: "seg", id: "m", help: "How many buckets the map has.", label: "Buckets", value: 8, options: [[4, "4"], [8, "8"], [16, "16"]], on: (v) => rebuild(v) },
+  { type: "seg", id: "hash", help: "How a key becomes a number. First letter is a deliberately bad hash.", label: "Hash", value: "good", options: [["good", "good hash"], ["bad", "first letter"]], on: (v) => { st.hash = v; rebuild(st.m); } },
+  { type: "seg", id: "auto", help: "Auto-resize doubles the buckets once the load factor passes 0.75.", label: "Resize", value: "off", options: [["off", "no resize"], ["on", "auto-resize"]], on: (v) => { st.auto = v === "on"; maybeResize(); } },
+  { type: "button", id: "clear", help: "Empties the map.", label: "Clear", on: () => reset() },
+]);
+const ro = Lab.readouts([["n", "Items", "Keys stored in the map."], ["m", "Buckets", "Slots the keys are spread across."], ["lf", "Load factor", "Items ÷ buckets. Above 0.75 it's getting crowded."], ["chain", "Longest chain", "Most keys in one bucket: the worst lookup."], ["cmp", "Last lookup", "Keys compared to find the last key you looked up."]]);
+
+function geo(W, H) {
+  const small = W < 560, top = small ? 46 : Math.max(70, H * 0.13), wheelY = small ? H * 0.34 : H * 0.37, r = Math.min(W * 0.11, H * 0.12, 64);
+  const bTop = H * 0.62, bBot = H - 26, gap = 6, bw = Math.min(58, (W - 40 - gap * (st.m - 1)) / st.m), x0 = (W - (bw * st.m + gap * (st.m - 1))) / 2;
+  const ballR = Math.min(13, bw * 0.36);
+  return { top, wheelY, r, bTop, bBot, bw, x0, gap, ballR, cx: W / 2, bx: (i) => x0 + i * (bw + gap) + bw / 2 };
+}
+let G = geo(700, 500);
+function slotPos(b, idx) { const y = G.bBot - G.ballR - 4 - idx * (G.ballR * 2 + 3); return [G.bx(b), Math.max(G.bTop + G.ballR + 2, y)]; }
+
+function add(raw, delay = 0) {
+  const k = String(raw || "").trim().toLowerCase().slice(0, 10);
+  if (!k) { Lab.toast("Type a key first"); return; }
+  if (st.items.some((it) => it.k === k)) { Lab.toast(`"${k}" is already in the map: keys are unique`); lookup(k); return; }
+  const h = hashOf(k), b = h % st.m;
+  const it = { k, h, b, t: -delay, done: false };
+  st.items.push(it); st.anims.push(it);
+  st.msg = `hash("${k}") = ${h.toLocaleString("en-IN")} → % ${st.m} = ${b}`;
+  st.look = null;
+}
+function addMany(n, pool = NAMES) { const free = pool.filter((k) => !st.items.some((it) => it.k === k)); for (let i = 0; i < Math.min(n, free.length); i++) add(free[i], i * 0.45); if (!free.length) Lab.toast("All the sample names are in. Try your own."); }
+function rebuild(m) {
+  st.m = m; const keys = st.items.map((it) => it.k); st.items = []; st.anims = []; keys.forEach((k, i) => add(k, i * 0.08)); st.msg = `Rebuilt with ${m} buckets`; st.maxLoad = load();
+}
+function maybeResize() {
+  if (!st.auto || load() <= 0.75) return;
+  const old = st.m; st.m *= 2; st.resized = true;
+  st.items.forEach((it, i) => { const nb = hashOf(it.k) % st.m; it.from = slotPos(it.b, 0); it.b = nb; it.t = -0.04 * i; it.done = false; it.rehash = true; st.anims.push(it); });
+  st.msg = `Load passed 0.75: ${old} → ${st.m} buckets, every key re-hashed`;
+  Lab.toast(`Resized: ${old} → ${st.m} buckets`);
+}
+function lookup(raw) {
+  const k = String(raw || "").trim().toLowerCase();
+  if (!k) return;
+  const b = hashOf(k) % st.m, chain = chains()[b];
+  st.look = { k, b, chain: chain.map((x) => x.k), t: 0, found: chain.findIndex((x) => x.k === k) };
+  st.msg = `Look up "${k}": go straight to bucket ${b}`;
+}
+function reset() { st.items = []; st.anims = []; st.look = null; st.lastCmp = null; st.msg = "Empty map"; st.maxLoad = 0; }
+
+Lab.tick((dt) => {
+  for (const it of st.anims) { it.t += dt / (it.rehash ? 0.9 : 1.5); if (it.t >= 1) { it.done = true; } }
+  if (st.anims.some((a) => a.done)) { st.anims = st.anims.filter((a) => !a.done); if (!st.anims.length) { st.items.forEach((it) => { it.rehash = false; }); maybeResize(); } }
+  const live = st.anims.find((a) => !a.rehash && a.t > 0.2 && a.t < 0.6);
+  if (live) st.wheelTo = (live.b / st.m) * Math.PI * 2;
+  st.wheel += (st.wheelTo - st.wheel) * Math.min(1, dt * 8);
+  if (st.look) { st.look.t += dt; const n = st.look.found >= 0 ? st.look.found + 1 : Math.max(1, st.look.chain.length); if (!st.look.reported && st.look.t > 0.5 + n * 0.45) { st.look.reported = true; st.lastCmp = { k: st.look.k, n: st.look.found >= 0 ? n : st.look.chain.length, found: st.look.found >= 0 }; Lab.toast(st.lastCmp.found ? `Found "${st.look.k}" after ${n} ${n === 1 ? "comparison" : "comparisons"}` : `"${st.look.k}" isn't in the map`); } }
+  st.maxLoad = Math.max(st.maxLoad, load());
+});
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  G = geo(W, H);
+  const ch = chains(), longest = Math.max(0, ...ch.map((x) => x.length));
+  // hopper
+  if (W > 560) D.line(c, [[G.cx - 46, G.top - 30], [G.cx - 14, G.top + 6], [G.cx - 14, G.top + 18]], { lw: 1.6 });
+  if (W > 560) D.line(c, [[G.cx + 46, G.top - 30], [G.cx + 14, G.top + 6], [G.cx + 14, G.top + 18]], { lw: 1.6 });
+  D.pipe(c, [[G.cx, G.top + 16], [G.cx, G.wheelY - G.r - 2]], { w: 20, flow: st.anims.length ? C.blue : null, t: T });
+  // wheel
+  c.save(); c.translate(G.cx, G.wheelY);
+  D.circ(c, 0, 0, G.r + 7, { fill: C.fill });
+  for (let i = 0; i < st.m; i++) {
+    const a0 = (i / st.m) * Math.PI * 2 - st.wheel + Math.PI / 2 - Math.PI / st.m, a1 = a0 + (Math.PI * 2) / st.m;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, G.r, a0, a1); c.closePath(); c.fillStyle = i % 2 ? C.white : C.fill2; c.fill(); c.lineWidth = 0.8; c.strokeStyle = C.ink; c.stroke();
+    const am = (a0 + a1) / 2; if (st.m <= 16) D.text(c, String(i), Math.cos(am) * G.r * 0.72, Math.sin(am) * G.r * 0.72, { size: st.m > 8 ? 9 : 11, font: "mono", align: "center" });
+  }
+  D.circ(c, 0, 0, G.r * 0.25, { fill: C.paper }); D.text(c, "%" + st.m, 0, 0.5, { size: 10, font: "mono", align: "center" });
+  c.restore();
+  D.line(c, [[G.cx, G.wheelY + G.r + 2], [G.cx - 6, G.wheelY + G.r + 12], [G.cx + 6, G.wheelY + G.r + 12], [G.cx, G.wheelY + G.r + 2]], { stroke: C.red, lw: 1.6 });
+  // chute fan
+  for (let i = 0; i < st.m; i++) D.line(c, [[G.cx, G.wheelY + G.r + 12], [G.bx(i), G.bTop - 6]], { stroke: "rgba(22,27,38,.12)", lw: 1, dash: [3, 4] });
+  // buckets
+  for (let i = 0; i < st.m; i++) {
+    const x = G.bx(i) - G.bw / 2, n = ch[i].length, hot = n >= 3, lookB = st.look && st.look.b === i;
+    D.box(c, x, G.bTop, G.bw, G.bBot - G.bTop, { r: 4, fill: lookB ? C.blueT : hot ? C.redT : "rgba(255,255,255,.7)", lw: lookB ? 2 : 1.3, stroke: lookB ? C.blue : C.ink });
+    D.text(c, String(i), G.bx(i), G.bBot + 13, { size: 11, font: "mono", align: "center", color: C.ink2 });
+    const cap = Math.floor((G.bBot - G.bTop - 6) / (G.ballR * 2 + 3));
+    if (n > cap) D.text(c, `+${n - cap}`, G.bx(i), G.bTop - 10, { size: 11, font: "mono", align: "center", color: C.red });
+  }
+  // settled balls
+  const drawBall = (x, y, it, o = {}) => {
+    D.circ(c, x, y, G.ballR, { fill: o.fill ?? (st.hash === "bad" ? "#f6d7cf" : "#d6e6fb"), stroke: o.stroke ?? C.ink, lw: o.lw ?? 1.2 });
+    if (G.ballR >= 9) D.text(c, it.k.slice(0, G.ballR > 11 ? 5 : 3), x, y + 0.5, { size: G.ballR > 11 ? 9 : 8, font: "mono", align: "center" });
+  };
+  ch.forEach((list, b) => list.forEach((it, idx) => {
+    if (st.anims.includes(it)) return;
+    const [x, y] = slotPos(b, idx); let o = {};
+    if (st.look && st.look.b === b) { const step = Math.floor((st.look.t - 0.5) / 0.45); if (idx < step || (idx === step && st.look.t > 0.5)) o = idx === st.look.found ? { fill: "#c9ecd9", stroke: C.green, lw: 2.2 } : { fill: "#fde2db", stroke: C.red, lw: 1.6 }; }
+    drawBall(x, y, it, o);
+  }));
+  // moving balls
+  st.anims.forEach((it) => {
+    if (it.t < 0) return;
+    const idx = ch[it.b].indexOf(it), end = slotPos(it.b, Math.max(0, idx));
+    let p;
+    if (it.rehash) { const e = ease(clamp(it.t)); p = [lerp(it.from[0], end[0], e), lerp(it.from[1], end[1], e) - Math.sin(e * Math.PI) * 60]; }
+    else {
+      const t = clamp(it.t);
+      if (t < 0.25) p = [G.cx, lerp(G.top - 20, G.wheelY - G.r * 0.3, ease(t / 0.25))];
+      else if (t < 0.55) p = [G.cx, G.wheelY];
+      else { const e = ease((t - 0.55) / 0.45); p = D.along([[G.cx, G.wheelY + G.r + 14], [G.bx(it.b), G.bTop - 4], end], e); }
+    }
+    drawBall(p[0], p[1], it, { fill: "#fff4d6", stroke: C.ochre, lw: 1.8 });
+  });
+  // gauge and message
+  const lf = load();
+  if (W > 560) D.gauge(c, W - 58, 84, 34, Math.min(1, lf / 3), { label: "LOAD FACTOR", value: lf.toFixed(2), red: 0.25 });
+  else D.gauge(c, W - 36, 44, 20, Math.min(1, lf / 3), { value: lf.toFixed(2), red: 0.25 });
+  Lab.explain(explainNow());
+  Lab.status(st.msg);
+  if (W > 560) {
+    D.balloon(c, 1, "Hash wheel", G.cx + G.r * 0.7, G.wheelY - G.r * 0.7, G.cx + G.r + 70, G.wheelY - G.r - 6, "right");
+    const iL = ch.findIndex((x) => x.length === longest), bi = Math.max(0, iL);
+    D.balloon(c, 2, longest > 1 ? "Chain (collision)" : "Bucket", G.bx(bi) - G.bw / 2 + 2, G.bTop + 8, G.bx(bi) - G.bw / 2 - 26, G.bTop - 24, "left");
+  }
+  // readouts
+  ro("n", String(st.items.length)); ro("m", String(st.m)); ro("lf", lf.toFixed(2), lf > 0.75 ? "hot" : "on"); ro("chain", String(longest), longest >= 4 ? "hot" : "");
+  ro("cmp", st.lastCmp ? `${st.lastCmp.n} ${st.lastCmp.n === 1 ? "compare" : "compares"}${st.lastCmp.found ? "" : ", absent"}` : "—", st.lastCmp?.found ? "ok" : "");
+});
+
+const STEPS = {
+  hash: [1, "Hash", "A key goes in at the top, the wheel turns to hash % buckets, and the key drops into that bucket.", C.blue],
+  collide: [2, "Collide", "Two keys, same remainder, same bucket. The bucket keeps both in a short chain.", C.ochre],
+  load: [3, "Load", "Items ÷ buckets. The fuller it gets, the longer the chains a lookup has to walk.", C.red],
+  resize: [4, "Resize", "Past 0.75 the map doubles its buckets and re-hashes every key into the new array.", C.blue],
+  lookup: [5, "Look up", "Hash the key, jump to one bucket, compare only the keys inside it.", C.green],
+  bad: [6, "Break it", "A hash that only reads the first letter sends similar keys to one bucket.", C.red],
+};
+function go(step, _el, clicked) {
+  const s = STEPS[step]; if (!s) return;
+  Lab.now(...s);
+  if (step === "hash") { ui.hash.set("good", false); st.hash = "good"; ui.auto.set("off", false); st.auto = false; ui.m.set(8, false); st.m = 8; reset(); addMany(3); }
+  if (step === "collide") { ui.hash.set("good", false); st.hash = "good"; st.auto = false; ui.auto.set("off", false); if (st.m !== 8) { ui.m.set(8, false); st.m = 8; } reset(); ["riya", "ananya", "isha", "kabir", "dev", "zoya"].forEach((k, i) => add(k, i * 0.4)); }
+  if (step === "load") { st.auto = false; ui.auto.set("off", false); if (st.items.length < 8) addMany(8); else if (clicked) addMany(6); }
+  if (step === "resize") { ui.auto.set("on", false); st.auto = true; if (load() <= 0.75) addMany(Math.ceil(0.76 * st.m) - st.items.length + 1); else maybeResize(); }
+  if (step === "lookup") { if (!st.items.length) addMany(6); const k = st.items[Math.floor(st.items.length / 2)].k; ui.key.set(k); setTimeout(() => lookup(k), st.anims.length ? 1400 : 0); }
+  if (step === "bad") { ui.hash.set("bad", false); st.hash = "bad"; st.auto = false; ui.auto.set("off", false); ui.m.set(8, false); st.m = 8; reset(); S_NAMES.slice(0, 5).forEach((k, i) => add(k, i * 0.35)); ["riya", "om"].forEach((k, i) => add(k, 2 + i * 0.35)); }
+}
+function explainNow() {
+  const n = st.items.length, ch = chains(), lf = load(), longest = Math.max(0, ...ch.map((x) => x.length)), used = ch.filter((x) => x.length).length;
+  if (st.look && !st.look.reported) return `Looking up <b>"${st.look.k}"</b>: the map does the same sum, goes straight to <b>bucket ${st.look.b}</b> and checks only the keys inside it.`;
+  if (st.look && st.lastCmp && st.lastCmp.k === st.look.k) return st.lastCmp.found ? `Found <b>"${st.look.k}"</b> after <b>${st.lastCmp.n}</b> ${st.lastCmp.n === 1 ? "compare" : "compares"}. It never looked at the other ${st.m - 1} buckets.` : `<b>"${st.look.k}"</b> isn't in the map. Checking bucket ${st.look.b} alone was enough to be sure.`;
+  if (st.anims.some((a) => a.rehash)) return `Resizing: there are now <b>${st.m} buckets</b>, so every key gets a new remainder and moves. This is the slow, rare insert.`;
+  const live = st.anims.find((a) => a.t > 0);
+  if (live) return `<b>"${live.k}"</b> hashes to ${live.h.toLocaleString("en-IN")}. Divided by ${st.m} buckets, the remainder is <b>${live.b}</b>, so it drops into bucket ${live.b}.`;
+  if (!n) return "The map is empty. Type a name and press <b>Add</b>, or press a Try it button in the article.";
+  if (st.hash === "bad" && longest >= 4) return `The first-letter hash put <b>${longest} keys in one bucket</b>. A lookup there checks them one by one, like a plain list.`;
+  if (lf > 0.75 && !st.auto) return `Load factor <b>${lf.toFixed(2)}</b> is crowded: chains are up to ${longest} long. Turn on <b>auto-resize</b> to spread the keys out.`;
+  if (longest > 1) return `${n} keys in ${st.m} buckets. Some keys share a bucket (a collision), so it keeps a short chain. Longest chain: <b>${longest}</b>.`;
+  return `${n} keys spread over ${used} of ${st.m} buckets. No bucket holds more than one key, so every lookup is a single check.`;
+}
+Lab.follow(go);
+Lab.experiments("hashmap", [
+  { id: "collide", text: "Make two keys land in the same bucket", hint: "Add names until a bucket holds two.", test: () => chains().some((x) => x.length >= 2) },
+  { id: "over", text: "Push the load factor past 0.75 with resizing off", hint: "Set 4 buckets and add five names.", test: () => !st.auto && load() > 0.75 },
+  { id: "resize", text: "Watch a resize double the buckets", hint: "Turn on auto-resize, then keep adding.", test: () => st.resized },
+  { id: "one", text: "Find a key with exactly one comparison", hint: "Look up a key that sits alone in its bucket.", test: () => st.lastCmp && st.lastCmp.found && st.lastCmp.n === 1 },
+  { id: "bad", text: "Use the first-letter hash to build a chain of five", hint: "Add sara, sahil, sneha, sam and sana.", test: () => st.hash === "bad" && Math.max(...chains().map((x) => x.length)) >= 5 },
+]);
+Lab.drill([
+  ["Why is a hash map lookup O(1) on average but O(n) in the worst case?", "The hash takes you straight to one bucket, and with a good hash and a sensible load factor that bucket holds about one key. In the worst case every key collides into one bucket, so a lookup has to compare against all n keys."],
+  ["What is the load factor, and why does the map resize?", "Items divided by buckets. As it rises, chains get longer and lookups slow down. Past a limit (0.75 for Java's HashMap), the map doubles its buckets and re-hashes every key, which keeps chains short. The occasional slow insert averages out: amortised O(1)."],
+  ["Chaining or open addressing: what's the difference?", "Chaining stores a small list per bucket. Open addressing keeps one key per slot and probes for the next free slot on a collision; Python's dict does this. Open addressing is cache-friendly but needs a lower load factor and careful deletes."],
+  ["Why can't you use a list as a key in a Python dict?", "Lists are mutable. If a key changed after being stored, its hash would change and the map would look in the wrong bucket. Use a tuple, which can't change."],
+  ["How would you find the first non-repeating character in a string?", "One pass to count each character in a hash map, a second pass to return the first character whose count is 1. O(n) time and O(k) space for k distinct characters."],
+  ["What happens in Java's HashMap when one bucket gets very long?", "Since Java 8, a bucket with more than 8 entries (in a table of at least 64) turns into a balanced tree, so the worst case there becomes O(log n) instead of O(n)."],
+]);
+Lab.now(...STEPS.hash);
+addMany(3);

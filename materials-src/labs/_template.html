@@ -1,0 +1,88 @@
+<!--
+file: lab-your-topic
+theme: teal
+title: Your topic in one line
+description: One sentence on what the student will play with and which interviews it helps.
+fig: Fig. 00 · Area
+figtitle: The <em>thing</em> machine
+alt: Interactive drawing of the thing, for screen readers
+tag: Round type · Topic · 12 min
+h1: A promise with one <em>word</em> highlighted
+lede: Two sentences. What interviewers ask about this, and what the student will see on the machine.
+-->
+<section class="ch" data-step="start">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>The first idea, as a plain statement</h2>
+  <p class="gist">The whole step in one everyday sentence.</p>
+  <p>Explain the idea in short sentences. Define a <dfn data-tip="A plain definition, one sentence.">term</dfn> the first time it appears.</p>
+  <div class="row"><button class="btn show" data-do="start">Do the first thing</button></div>
+  <div class="notice"><ul><li>Point at something that changes on the machine.</li><li>Say what that change means.</li></ul></div>
+</section>
+
+<section class="ch" data-step="second">
+  <div class="kicker"><i style="background:var(--red)"></i>Next idea</div>
+  <h2>The second idea</h2>
+  <p class="gist">One sentence.</p>
+  <p>…</p>
+  <div class="row"><button class="btn show" data-do="second">Push it further</button></div>
+  <div class="notice"><ul><li>What to watch for.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>The topic on one card</h2>
+  <dl class="cheat">
+    <div><dt>Key idea</dt><dd>One line.</dd></div>
+    <div><dt>Formula</dt><dd>One line.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const st = { level: 3 };
+const ui = Lab.controls([
+  { type: "range", id: "level", label: "Level", help: "What this slider changes, in plain words.", min: 0, max: 10, step: 1, value: 3, on: (v) => { st.level = v; } },
+  { type: "button", id: "reset", label: "Reset", help: "Puts everything back.", on: () => ui.level.set(3) },
+]);
+const ro = Lab.readouts([["lv", "Level", "What this number means."]]);
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 66 : 112;
+  D.box(c, 30, top + 20, (W - 60) * (st.level / 10), 40, { r: 12, fill: C.accent, stroke: null });
+  Lab.explain(explainNow());
+  Lab.status(`level ${st.level}`);
+  ro("lv", String(st.level), st.level > 7 ? "hot" : "");
+});
+function explainNow() {
+  return st.level > 7 ? `Level <b>${st.level}</b> is high, so this happens.` : `Level ${st.level}: what the student is looking at, and why it matters.`;
+}
+const STEPS = {
+  start: [1, "Start", "Fallback explanation for this step.", C.blue],
+  second: [2, "Second", "Fallback explanation for this step.", C.red],
+};
+function go(step) {
+  const s = STEPS[step]; if (!s) return; Lab.now(...s);
+  if (step === "start") ui.level.set(3);
+  if (step === "second") ui.level.set(9);
+}
+Lab.follow(go);
+Lab.experiments("your-topic", [
+  { id: "high", text: "Push the level past 7", hint: "Drag the Level slider right.", test: () => st.level > 7 },
+]);
+Lab.drill([
+  ["A question an interviewer would ask.", "An answer a student could say out loud in 30 seconds."],
+]);
+Lab.now(...STEPS.start);

@@ -1,0 +1,246 @@
+<!--
+file: lab-gradient-descent
+theme: coral
+title: Gradient descent: roll the ball downhill
+description: Drop a ball on a loss landscape and train it: learning rate, divergence, ravines, momentum, local minima and mini-batch noise. For ML and data science interviews.
+fig: Fig. 04 · Machine learning
+figtitle: The <em>descent</em> table
+alt: Interactive contour map of a loss landscape with a ball rolling downhill by gradient descent
+tag: ML and data science rounds · Optimisation · 16 min
+h1: How a model <em>learns</em>: roll the ball downhill
+lede: Training a model means walking downhill on a loss surface, one gradient step at a time. Drop the ball anywhere on the map, change the learning rate and momentum, and you'll know the answer to half the ML theory questions you'll be asked.
+-->
+<section class="ch" data-step="bowl">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>The loss is a landscape, the weights are a position</h2>
+  <p class="gist">Training is rolling downhill on the loss, one small step at a time.</p>
+  <p>A model with two weights has a loss for every pair of values, so you can draw it as a map: contour lines join points with equal loss, and the dark centre is the best pair. Training starts somewhere random and repeats one rule:</p>
+  <div class="codebox"><div class="cap">one gradient step</div><pre>w = w - learning_rate * gradient(loss, w)</pre></div>
+  <p>The <dfn data-tip="The direction and steepness of the slope at the ball&#x27;s position. It points uphill.">gradient</dfn> points uphill (the red arrow), so we step the other way. Steep slopes mean big steps; near the bottom the gradient shrinks and the ball settles.</p>
+  <div class="row"><button class="btn show" data-do="bowl">Drop the ball and run</button></div>
+  <div class="notice"><ul><li>The red arrow points uphill; the ball always moves the other way.</li><li>The loss curve on the right falls fast, then flattens.</li><li>Steps get shorter as the ground gets flatter.</li></ul></div>
+</section>
+
+<section class="ch" data-step="big">
+  <div class="kicker"><i style="background:var(--red)"></i>Learning rate</div>
+  <h2>Too big and it bounces out of the valley</h2>
+  <p class="gist">If the learning rate is too big, the ball overshoots and training blows up.</p>
+  <p>With a large learning rate, each step overshoots the bottom and lands higher on the other side. The loss curve zig-zags upward and training <dfn data-tip="Gets worse every step instead of better, until the numbers blow up.">diverges</dfn>: in a real model you'd see the loss jump to <code>NaN</code>.</p>
+  <div class="row"><button class="btn show" data-do="big">Learning rate 1.05</button></div>
+  <div class="notice"><ul><li>The ball jumps from one side of the bowl to the other, higher each time.</li><li>The loss curve climbs and turns red.</li></ul></div>
+</section>
+
+<section class="ch" data-step="small">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Learning rate</div>
+  <h2>Too small and it takes forever</h2>
+  <p class="gist">If it's too small, training is safe but painfully slow.</p>
+  <p>A tiny learning rate is safe but slow: hundreds of steps for what a good rate does in twenty. In practice teams use a <dfn data-tip="A plan for changing the learning rate during training, usually starting bigger and shrinking.">schedule</dfn>: warm up, then decay the rate as training settles, or let an adaptive optimiser like <dfn data-tip="A popular optimiser that adds momentum and adjusts the step size for each weight on its own.">Adam</dfn> scale the step per weight.</p>
+  <div class="row"><button class="btn show" data-do="small">Learning rate 0.03</button></div>
+  <div class="notice"><ul><li>The dots on the path are packed close together.</li><li>Watch the Steps count and compare it with step 1.</li></ul></div>
+</section>
+
+<section class="ch" data-step="ravine">
+  <div class="kicker"><i style="background:var(--blue)"></i>Momentum</div>
+  <h2>A narrow ravine makes it zig-zag</h2>
+  <p class="gist">In a narrow valley the ball zig-zags. Momentum smooths the path out.</p>
+  <p>When one direction is much steeper than the other, the learning rate that's safe for the steep side is painfully slow along the gentle side. The ball ping-pongs across the ravine. <dfn data-tip="Keeping part of the previous step&#x27;s movement, like a rolling ball that doesn&#x27;t stop instantly.">Momentum</dfn> keeps a running average of past steps, so the back-and-forth cancels out while the steady downhill direction builds speed.</p>
+  <div class="codebox"><div class="cap">momentum</div><pre>v = 0.9 * v + gradient
+w = w - learning_rate * v</pre></div>
+  <div class="row"><button class="btn show" data-do="ravine">Ravine, no momentum</button><button class="btn show" data-do="momentum">Add momentum 0.9</button></div>
+  <div class="notice"><ul><li>Without momentum the path zig-zags across the ravine.</li><li>With momentum 0.9 it curves along the floor and arrives in far fewer steps.</li></ul></div>
+</section>
+
+<section class="ch" data-step="local">
+  <div class="kicker"><i style="background:var(--red)"></i>Local minima</div>
+  <h2>Two valleys: where you start decides where you end</h2>
+  <p class="gist">With two valleys, where you start decides which one you end up in.</p>
+  <p>This landscape has a shallow valley on the left and a deeper one on the right. Start on the left and plain gradient descent settles in the wrong one. That's a <dfn data-tip="A low point that isn&#x27;t the lowest point overall.">local minimum</dfn>. Real networks have huge numbers of dimensions, where true local minima are rarer than flat <dfn data-tip="Flat spots that go down in one direction and up in another, like a horse saddle.">saddle points</dfn>, but random initialisation, momentum and noise all help escape them.</p>
+  <div class="row"><button class="btn show" data-do="local">Start in the left valley</button></div>
+  <div class="notice"><ul><li>The ball stops in the left valley, even though the right one (marked +) is deeper.</li><li>Click on the right half of the map to drop it there instead.</li></ul></div>
+</section>
+
+<section class="ch" data-step="noise">
+  <div class="kicker"><i style="background:var(--green)"></i>Mini-batches</div>
+  <h2>Stochastic gradient descent is a wobbly walk</h2>
+  <p class="gist">Small batches of data make each step cheap but wobbly.</p>
+  <p>Computing the exact gradient over a million examples per step is expensive, so <dfn data-tip="Stochastic gradient descent: each step uses a small random batch of the data instead of all of it.">SGD</dfn> estimates it from a mini-batch of, say, 64. Each step is noisy (the wobble you see), but steps are cheap, and the noise can shake the ball out of shallow valleys. Smaller batches mean more noise; bigger batches mean smoother but more expensive steps.</p>
+  <div class="row"><button class="btn show" data-do="noise">Switch to mini-batches</button></div>
+  <div class="notice"><ul><li>The path wobbles instead of following a smooth line.</li><li>Sometimes the wobble carries the ball over the ridge into the deeper valley.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Optimisation on one card</h2>
+  <dl class="cheat">
+    <div><dt>Update</dt><dd>w ← w − η ∇L(w). η is the learning rate.</dd></div>
+    <div><dt>η too big</dt><dd>Oscillates or diverges; loss goes up or to NaN. Lower it, or clip gradients.</dd></div>
+    <div><dt>η too small</dt><dd>Slow and can stall on plateaus. Use a schedule: warm-up, then decay.</dd></div>
+    <div><dt>Momentum</dt><dd>v ← βv + ∇L; w ← w − ηv. Damps zig-zags, speeds up along consistent directions.</dd></div>
+    <div><dt>Adam</dt><dd>Momentum plus a per-weight step size from the running average of squared gradients.</dd></div>
+    <div><dt>SGD</dt><dd>Gradient from a mini-batch: cheap, noisy steps. Noise can help escape shallow minima.</dd></div>
+    <div><dt>Scaling</dt><dd>Standardise features so the loss surface is round, not a ravine.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const LAND = {
+  bowl: { f: (x, y) => 0.5 * x * x + 0.8 * y * y, g: (x, y) => [x, 1.6 * y], start: [-2.4, 2.1], min: [0, 0] },
+  ravine: { f: (x, y) => 0.06 * x * x + 2 * y * y, g: (x, y) => [0.12 * x, 4 * y], start: [-2.7, 1.2], min: [0, 0] },
+  valleys: { f: (x, y) => 0.12 * (x * x - 4) ** 2 + 0.6 * y * y + 0.35 * x + 1.4, g: (x, y) => [0.48 * x * (x * x - 4) + 0.35, 1.2 * y], start: [-2.7, 1.6], min: [-2.11, 0] },
+};
+const st = { land: "bowl", lr: 0.3, mom: 0, noise: false, w: [-2.4, 2.1], v: [0, 0], trail: [], loss: [], steps: 0, run: false, acc: 0, anim: 0, from: null, state: "ready", img: null, imgKey: "" };
+const L = () => LAND[st.land];
+const gnorm = () => Math.hypot(...L().g(...st.w));
+function drop(p) { st.w = [...(p || L().start)]; st.v = [0, 0]; st.trail = [[...st.w]]; st.loss = [L().f(...st.w)]; st.steps = 0; st.state = "ready"; st.from = null; }
+function step() {
+  if (st.state === "diverged") return;
+  let [gx, gy] = L().g(...st.w);
+  if (st.noise) { const s = 0.9 + Math.hypot(gx, gy) * 0.4; gx += (Lab.rnd() - 0.5) * s; gy += (Lab.rnd() - 0.5) * s; }
+  st.v = [st.mom * st.v[0] + gx, st.mom * st.v[1] + gy];
+  st.from = [...st.w]; st.anim = 0;
+  st.w = [st.w[0] - st.lr * st.v[0], st.w[1] - st.lr * st.v[1]];
+  st.steps++; st.trail.push([...st.w]); if (st.trail.length > 400) st.trail.shift();
+  const l = L().f(...st.w); st.loss.push(l); if (st.loss.length > 200) st.loss.shift();
+  if (Math.abs(st.w[0]) > 6 || Math.abs(st.w[1]) > 6 || !isFinite(l)) { st.state = "diverged"; st.run = false; ui.run.el.textContent = "Run"; Lab.toast("Diverged: the steps overshoot and grow"); }
+  else if (!st.noise && gnorm() < 0.02 && Math.hypot(st.v[0], st.v[1]) < 0.05) { st.state = "converged"; st.run = false; ui.run.el.textContent = "Run"; }
+  else st.state = "descending";
+}
+function setRun(on) { st.run = on; ui.run.el.textContent = on ? "Pause" : "Run"; if (on && st.state !== "descending") { if (st.state === "diverged" || st.state === "converged") drop(); } }
+
+const ui = Lab.controls([
+  { type: "range", id: "lr", help: "How big each step is. Too big overshoots, too small crawls.", label: "Learning rate", min: 0.01, max: 1.2, step: 0.01, value: 0.3, fmt: (v) => v.toFixed(2), on: (v) => { st.lr = v; } },
+  { type: "seg", id: "mom", help: "How much speed the ball keeps from earlier steps.", label: "Momentum", value: 0, options: [[0, "none"], [0.5, "0.5"], [0.9, "0.9"]], on: (v) => { st.mom = v; } },
+  { type: "seg", id: "land", help: "The shape of the loss surface.", label: "Landscape", value: "bowl", options: [["bowl", "bowl"], ["ravine", "ravine"], ["valleys", "two valleys"]], on: (v) => { st.land = v; drop(); } },
+  { type: "seg", id: "noise", help: "Full batch uses all the data for each step; mini-batch uses a small random sample.", label: "Gradient", value: "full", options: [["full", "full batch"], ["mini", "mini-batch"]], on: (v) => { st.noise = v === "mini"; } },
+  { type: "button", id: "run", help: "Starts or pauses training.", label: "Run", primary: true, on: () => setRun(!st.run) },
+  { type: "button", id: "step", help: "Takes one gradient step.", label: "Step", on: () => { st.run = false; ui.run.el.textContent = "Run"; if (st.state === "converged" || st.state === "diverged") drop(); step(); } },
+  { type: "button", id: "drop", help: "Puts the ball back at its starting point.", label: "Drop again", on: () => drop() },
+]);
+const ro = Lab.readouts([["steps", "Steps", "Updates made so far."], ["loss", "Loss", "How wrong the model is. Lower is better."], ["grad", "Gradient size", "How steep the ground is under the ball."], ["state", "State", "Ready, descending, converged or diverged."]]);
+
+Lab.tick((dt) => { st.anim = Math.min(1, st.anim + dt * 6); if (!st.run) return; st.acc += dt; const every = 0.12; while (st.acc > every) { st.acc -= every; if (st.run) step(); } });
+
+let G = { mx: 0, my: 0, ms: 1 };
+const RANGE = 3.2;
+const toPx = (x, y) => [G.mx + ((x + RANGE) / (2 * RANGE)) * G.ms, G.my + ((RANGE - y) / (2 * RANGE)) * G.ms];
+function renderMap(size) {
+  const key = st.land + size; if (st.imgKey === key) return; st.imgKey = key;
+  const n = Math.min(320, Math.round(size)), cv = document.createElement("canvas"); cv.width = cv.height = n; const cx = cv.getContext("2d"), im = cx.createImageData(n, n);
+  const f = L().f, vals = new Float32Array(n * n); let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -RANGE + (i / (n - 1)) * 2 * RANGE, y = RANGE - (j / (n - 1)) * 2 * RANGE, v = Math.sqrt(Math.max(0, f(x, y) - (st.land === "valleys" ? 0.6 : 0))); vals[j * n + i] = v; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const band = (v) => Math.floor(((v - lo) / (hi - lo)) * 14);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const t = (vals[j * n + i] - lo) / (hi - lo), b = band(vals[j * n + i]), edge = (i < n - 1 && band(vals[j * n + i + 1]) !== b) || (j < n - 1 && band(vals[(j + 1) * n + i]) !== b);
+    const r = lerp(70, 252, Math.pow(t, 0.7)), g = lerp(120, 246, Math.pow(t, 0.7)), bl = lerp(200, 236, t), k = (j * n + i) * 4, d = edge ? 0.72 : 1;
+    im.data[k] = r * d; im.data[k + 1] = g * d; im.data[k + 2] = bl * d; im.data[k + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0); st.img = cv;
+}
+Lab.$("cv").addEventListener("click", (e) => {
+  const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (px < G.mx || px > G.mx + G.ms || py < G.my || py > G.my + G.ms) return;
+  drop([((px - G.mx) / G.ms) * 2 * RANGE - RANGE, RANGE - ((py - G.my) / G.ms) * 2 * RANGE]); setRun(true); st.dropped = true;
+});
+Lab.$("cv").style.cursor = "crosshair";
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 66 : 96;
+  G.ms = Math.min(small ? W - 24 : W * 0.62, H - top - 14); G.mx = small ? (W - G.ms) / 2 : 18; G.my = top;
+  renderMap(G.ms);
+  c.save(); D.rr(c, G.mx, G.my, G.ms, G.ms, 8); c.clip(); c.imageSmoothingEnabled = true; c.drawImage(st.img, G.mx, G.my, G.ms, G.ms); c.restore();
+  D.box(c, G.mx, G.my, G.ms, G.ms, { r: 8, fill: null, lw: 1.2 });
+  const [mx, my] = toPx(...L().min); D.text(c, "+", mx, my, { size: 16, align: "center", color: "rgba(255,255,255,.9)" });
+  // trail
+  const pts = st.trail.map((p) => toPx(clamp(p[0], -RANGE - 1, RANGE + 1), clamp(p[1], -RANGE - 1, RANGE + 1)));
+  if (pts.length > 1) { c.save(); D.rr(c, G.mx, G.my, G.ms, G.ms, 8); c.clip(); D.line(c, pts, { stroke: C.white, lw: 3 }); D.line(c, pts, { stroke: C.ink, lw: 1.4 }); pts.forEach((p) => D.circ(c, p[0], p[1], 2, { fill: C.ink, stroke: null })); c.restore(); }
+  // ball
+  const cur = st.from ? [lerp(st.from[0], st.w[0], ease(st.anim)), lerp(st.from[1], st.w[1], ease(st.anim))] : st.w;
+  const [bx, by] = toPx(clamp(cur[0], -RANGE, RANGE), clamp(cur[1], -RANGE, RANGE));
+  const [gx, gy] = L().g(...cur), gl = Math.hypot(gx, gy);
+  if (gl > 0.02 && st.state !== "diverged") { const s = Math.min(60, gl * 22) / gl; D.arrow(c, bx, by, bx + gx * s, by - gy * s, { stroke: C.red, lw: 2 }); }
+  c.globalAlpha = 0.25; D.circ(c, bx + 3, by + 4, 9, { fill: C.ink, stroke: null }); c.globalAlpha = 1;
+  const grad = c.createRadialGradient(bx - 3, by - 3, 1, bx, by, 9); grad.addColorStop(0, "#fff"); grad.addColorStop(1, st.state === "diverged" ? C.red : C.ochre);
+  c.beginPath(); c.arc(bx, by, 8.5, 0, Math.PI * 2); c.fillStyle = grad; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+  if (!small) {
+    D.balloon(c, 1, "Gradient (uphill)", bx + 10, by - 10, Math.min(G.mx + G.ms - 40, bx + 60), Math.max(G.my + 14, by - 56), "right");
+    // loss curve
+    const lx = G.mx + G.ms + 26, lw = W - lx - 18, ly = G.my + 20, lh = Math.min(150, G.ms * 0.42);
+    D.text(c, "loss per step", lx, ly - 10, { size: 10, font: "mono", color: C.ink2 });
+    D.line(c, [[lx, ly], [lx, ly + lh], [lx + lw, ly + lh]], { lw: 1 });
+    if (st.loss.length > 1) { const mxl = Math.max(...st.loss), mnl = Math.min(...st.loss, 0); const lp = st.loss.map((v, i) => [lx + (i / Math.max(30, st.loss.length - 1)) * lw, ly + lh - ((v - mnl) / (mxl - mnl || 1)) * lh]); D.line(c, lp, { stroke: st.state === "diverged" ? C.red : C.blue, lw: 1.6 }); }
+    // update equation card
+    const ey = ly + lh + 34;
+    D.text(c, "w ← w − η · v", lx, ey, { size: 14, font: "mono" });
+    D.text(c, `η = ${st.lr.toFixed(2)}   β = ${st.mom}`, lx, ey + 22, { size: 11, font: "mono", color: C.ink2 });
+    D.text(c, `w = (${st.w[0].toFixed(2)}, ${st.w[1].toFixed(2)})`, lx, ey + 42, { size: 11, font: "mono", color: C.ink2 });
+    D.gauge(c, lx + Math.min(lw, 150) / 2, Math.min(H - 52, ey + 104), 30, clamp(st.lr / 1.2), { label: "LEARNING RATE", value: st.lr.toFixed(2), red: 0.8 });
+  }
+  Lab.explain(explainNow());
+  Lab.status(st.state === "diverged" ? "Diverged: lower the learning rate" : st.state === "converged" ? `Converged in ${st.steps} steps` : "Click the map to drop the ball");
+  const l = L().f(...st.w);
+  ro("steps", String(st.steps)); ro("loss", isFinite(l) && l < 1e4 ? l.toFixed(3) : "∞", st.state === "diverged" ? "hot" : ""); ro("grad", gnorm() < 1e4 ? gnorm().toFixed(3) : "∞");
+  ro("state", st.state, st.state === "converged" ? "ok" : st.state === "diverged" ? "hot" : "");
+});
+
+const STEPS = {
+  bowl: [1, "A round bowl", "Each step moves against the gradient. Steps shrink as the slope flattens.", C.blue],
+  big: [2, "Too big", "Every step overshoots, lands higher, and the loss grows.", C.red],
+  small: [3, "Too small", "Safe, but it crawls. Count the steps.", C.ochre],
+  ravine: [4, "Ravine", "Steep across, gentle along: the ball zig-zags.", C.blue],
+  momentum: [4, "Momentum", "Averaging past steps cancels the zig-zag and builds speed.", C.green],
+  local: [5, "Two valleys", "Plain descent settles in whichever valley it starts in.", C.red],
+  noise: [6, "Mini-batch noise", "Noisy steps: cheaper per step, and they can escape shallow valleys.", C.green],
+};
+const set = (o) => { ui.land.set(o.land, false); st.land = o.land; ui.lr.set(o.lr); ui.mom.set(o.mom ?? 0); ui.noise.set(o.noise ? "mini" : "full"); drop(o.start); setRun(o.run ?? true); };
+function go(stepName, el, clicked) {
+  const s = STEPS[stepName]; if (!s) return; Lab.now(...s); Lab.reseed(7);
+  if (stepName === "bowl") set({ land: "bowl", lr: 0.3, run: clicked });
+  if (stepName === "big") set({ land: "bowl", lr: 1.05, start: [-1.2, 0.5] });
+  if (stepName === "small") set({ land: "bowl", lr: 0.03 });
+  if (stepName === "ravine") set({ land: "ravine", lr: 0.45 });
+  if (stepName === "momentum") set({ land: "ravine", lr: 0.2, mom: 0.9 });
+  if (stepName === "local") set({ land: "valleys", lr: 0.12, start: [-2.6, 1.4] });
+  if (stepName === "noise") set({ land: "valleys", lr: 0.12, start: [-2.6, 1.4], noise: true });
+}
+function explainNow() {
+  const g = gnorm(), l = L().f(...st.w);
+  if (st.state === "diverged") return `The learning rate <b>${st.lr.toFixed(2)}</b> is too big: every step overshoots the bottom and lands higher, so the loss explodes. Lower it and press Run.`;
+  if (st.state === "converged") return `Settled at the bottom after <b>${st.steps} steps</b>: the slope is nearly flat, so the steps shrank to nothing.${st.land === "valleys" && st.w[0] < 0 ? " But this is the <b>shallow</b> valley; a deeper one is on the right." : ""}`;
+  if (st.state === "ready") return "Click anywhere on the map to drop the ball, then press <b>Run</b>. Darker blue means lower loss; the goal is the darkest spot.";
+  if (st.noise) return `Mini-batch steps: each one uses a noisy guess of the slope, so the path wobbles. Step ${st.steps}, loss ${l.toFixed(2)}.`;
+  if (st.mom >= 0.5) return `Momentum ${st.mom}: the ball keeps some speed from earlier steps, so back-and-forth moves cancel and it rolls along the valley floor. Step ${st.steps}.`;
+  if (st.land === "ravine" && st.steps > 3) return "A narrow ravine: steep across, gentle along, so the ball <b>zig-zags</b> and crawls forward. Try momentum 0.9.";
+  if (st.lr < 0.08) return `Learning rate <b>${st.lr.toFixed(2)}</b> is tiny: each step moves only a little, so it needs many steps (${st.steps} so far).`;
+  return `Step ${st.steps}: the red arrow points uphill, so the ball steps the opposite way. Slope <b>${g.toFixed(2)}</b>; steps shrink as the ground flattens.`;
+}
+Lab.follow(go);
+Lab.experiments("gd", [
+  { id: "fast", text: "Converge on the bowl in under 15 steps", hint: "Try a learning rate around 0.6.", test: () => st.land === "bowl" && st.state === "converged" && st.steps < 15 },
+  { id: "div", text: "Make training diverge", hint: "Push the learning rate past 1.", test: () => st.state === "diverged" },
+  { id: "rav", text: "Cross the ravine in under 60 steps", hint: "Momentum 0.9 with a learning rate near 0.2.", test: () => st.land === "ravine" && st.state === "converged" && st.steps < 60 },
+  { id: "deep", text: "Reach the deeper right-hand valley", hint: "Click to drop the ball on the right, or add momentum or mini-batch noise.", test: () => st.land === "valleys" && st.w[0] > 1.5 && gnorm() < 0.3 && st.steps > 5 },
+  { id: "click", text: "Drop the ball somewhere yourself", hint: "Click anywhere on the map.", test: () => !!st.dropped },
+]);
+Lab.drill([
+  ["Your training loss suddenly becomes NaN. What do you check?", "The learning rate first: too large and updates overshoot and explode. Then gradient clipping, bad inputs (NaN or huge values), unscaled features, log of zero in the loss, and mixed-precision overflow."],
+  ["Why does momentum help?", "It averages recent gradients. Components that flip sign each step (the zig-zag across a ravine) cancel out, while consistent directions add up, so the optimiser moves faster along the valley floor."],
+  ["Batch gradient descent vs stochastic vs mini-batch?", "Batch uses all data per step: exact but expensive. Stochastic uses one example: cheap but very noisy. Mini-batch (32–512) is the middle ground and uses GPUs efficiently; its noise also acts as mild regularisation."],
+  ["Why standardise features before training?", "If one feature ranges in thousands and another in fractions, the loss surface becomes a long ravine. Standardising makes it rounder, so one learning rate works for every direction and training converges faster."],
+  ["What does Adam do differently from SGD?", "It keeps a running mean of gradients (momentum) and of squared gradients, and divides each weight's step by the square root of the second, so every weight gets its own effective learning rate. It also corrects both averages for their bias at the start."],
+  ["How would you choose a learning rate?", "Run a quick learning-rate range test (increase it each batch and watch where the loss falls fastest before blowing up), pick a value a bit below that, and use warm-up plus decay. Then watch training and validation curves."],
+]);
+Lab.now(...STEPS.bowl); drop();

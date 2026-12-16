@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A/B testing: run an experiment without fooling yourself</title>
+<meta name="description" content="Two visitor dispensers, live confidence intervals and a p-value meter. See why sample size matters, why peeking creates false winners, and how to spot a broken split. For product, analyst and growth interviews.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* NxtIntern Labs template. NxtIntern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
+   matching the material's card in the app). The machine pins beside the article; every step reads as a card. */
+:root{color-scheme:light;
+--canvas:#f6f7fb;--white:#fff;--ink:#1b2440;--ink-2:#4b556b;--ink-3:#8790a5;--line:#e2e6ef;--line-2:#d3d9e5;--fill:#f1f3f8;
+--blue:#3478e5;--gold-d:#d48f0a;--ochre:#d48f0a;--red:#e8553e;--green:#12936f;--dot:rgba(84,96,128,.2);
+--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--sans:"Inter",ui-sans-serif,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+--shadow:0 1px 2px rgba(27,36,64,.06),0 6px 18px -8px rgba(27,36,64,.14);--lift:0 22px 44px -22px rgba(27,36,64,.34);
+--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#0f8a7e;--step:var(--accent)}
+body[data-theme=teal]{--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#11806f}
+body[data-theme=navy]{--accent:#3557d0;--accent-soft:#e7ecfc;--accent-ink:#233a99;--hero2:#2f4cb5}
+body[data-theme=coral]{--accent:#e4553d;--accent-soft:#fdebe6;--accent-ink:#ae3825;--hero2:#c8462f}
+body[data-theme=gold]{--accent:#c27f0c;--accent-soft:#fbf0d9;--accent-ink:#875804;--hero2:#b4760e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:18px;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16.5px/1.68 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;background-color:var(--canvas);
+background-image:radial-gradient(var(--dot) 1px,transparent 1.25px);background-size:24px 24px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;color:#fff;background:linear-gradient(118deg,#141b33 0%,#1b2440 38%,var(--hero2) 130%);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 55%);mask-image:linear-gradient(100deg,transparent 0%,#000 55%)}
+.hero::after{content:"";position:absolute;right:-12%;top:-40%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hero2) 70%,transparent),transparent);opacity:.55}
+.hero-in{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:30px max(4vw,16px) 26px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 44px;align-items:end}
+.crumbs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 12.5px/1 var(--sans)}
+.crumbs span{padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.crumbs .brand{background:#fff;color:var(--ink);border-color:#fff;font-weight:700;letter-spacing:.01em}
+.crumbs .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:0}
+.hero h1{font:700 clamp(34px,4.4vw,56px)/1.03 var(--display);letter-spacing:-.02em;margin:6px 0 12px;max-width:18ch;text-wrap:balance}
+.hero h1 em,.prose h2 em,.bench .fig b em{font-style:normal;color:var(--accent)}
+.hero h1 em{color:#fff;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--accent) 75%,transparent) 62%);padding:0 .06em}
+.lede{max-width:58ch;color:rgba(255,255,255,.84);margin:0;font-size:17.5px;line-height:1.6}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.how li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:14.5px;line-height:1.4;color:rgba(255,255,255,.86)}
+.how li b{color:#fff;display:block;font-weight:600}
+.how .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff;color:var(--accent);font:700 15px/1 var(--display)}
+.toc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.toc a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;font:500 13px/1 var(--sans);transition:background .2s}
+.toc a:hover{background:rgba(255,255,255,.18)}
+.toc a i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 var(--sans);font-style:normal;background:rgba(255,255,255,.16)}
+.toc a.seen i{background:#fff;color:var(--accent)}
+.toc a.on{background:#fff;color:var(--ink)}.toc a.on i{background:var(--accent);color:#fff}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:0 clamp(20px,2.6vw,40px);max-width:1500px;margin:0 auto;padding:6px max(4vw,16px) 70px;align-items:start}
+.prose{grid-column:1;grid-row:1;max-width:700px;padding-top:12px}
+.rig{grid-column:2;grid-row:1;position:sticky;top:14px;display:flex;flex-direction:column;gap:12px;padding-top:18px}
+
+/* ---------- bench ---------- */
+.bench{position:relative;height:clamp(420px,calc(100vh - var(--ph,380px) - 58px),600px);border-radius:22px;border:1px solid var(--line);background-color:#fff;overflow:hidden;box-shadow:var(--lift);
+background-image:radial-gradient(rgba(84,96,128,.17) 1px,transparent 1.25px);background-size:20px 20px}
+.bench::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 -40px 60px -50px color-mix(in srgb,var(--accent) 40%,transparent)}
+.bench canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.bench .fig{position:absolute;left:16px;top:14px;font:600 11px/1.4 var(--sans);color:var(--ink-3);pointer-events:none;max-width:40%;letter-spacing:.03em;text-transform:uppercase}
+.bench .fig b{display:block;font:700 21px/1.08 var(--display);letter-spacing:-.01em;color:var(--ink);margin-top:4px;text-transform:none}
+.bench .status{display:block;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;text-transform:none;letter-spacing:0;font:500 12px/1.4 var(--sans);color:var(--ink-2);background:rgba(255,255,255,.92);border:1px solid var(--line);padding:4px 9px;border-radius:999px;box-shadow:var(--shadow)}
+.bench .status:empty{display:none}
+.toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,24px);opacity:0;background:var(--ink);color:#fff;font:600 13px/1.3 var(--sans);padding:10px 16px;border-radius:999px;transition:.4s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:90%;text-align:center;box-shadow:var(--lift)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.win{background:var(--accent)}
+.confetti{position:absolute;left:50%;bottom:40px;width:9px;height:9px;border-radius:2px;pointer-events:none;animation:pop 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes pop{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+
+/* ---------- panel ---------- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 16px 12px;box-shadow:var(--shadow)}
+.phead{display:flex;align-items:center;gap:12px}
+.pstep{flex:none;font:600 12px/1 var(--sans);color:#fff;background:var(--accent);padding:7px 10px;border-radius:999px;white-space:nowrap}
+.pname{font:700 19px/1.15 var(--display);letter-spacing:-.01em;flex:1}
+.pnav{display:flex;gap:6px;flex:none}
+.pnav button{border:1px solid var(--line-2);background:#fff;border-radius:999px;height:34px;padding:0 13px;cursor:pointer;font:600 13px/1 var(--sans);color:var(--ink);transition:.2s}
+.pnav button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.pnav .next{background:var(--ink);border-color:var(--ink);color:#fff}
+.pnav .next:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.pnav .ctl-toggle{display:none}
+.explain{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin:12px 0 4px;padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:14.5px;line-height:1.5;color:var(--ink)}
+.explain .bulb{width:26px;height:26px;border-radius:8px;background:#fff;display:grid;place-items:center;color:var(--accent)}
+.explain .bulb svg{width:15px;height:15px}
+.explain b{color:var(--accent-ink)}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px 18px;align-items:center;margin:12px 0 2px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.ctl .lab{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ink)}
+.ctl output{font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--accent-ink);min-width:44px;text-align:right}
+.ctl.segw{grid-template-columns:auto minmax(0,1fr)}
+.ctl.textw{grid-template-columns:auto minmax(0,1fr)}
+.q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--fill);color:var(--ink-3);font:700 10px/1 var(--sans);font-style:normal;cursor:help;border:1px solid var(--line-2)}
+.q:hover,.q:focus-visible{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.seg button{background:transparent;border:0;padding:6px 10px;cursor:pointer;font:500 12.5px/1.1 var(--sans);color:var(--ink-2);min-height:30px;border-radius:9px;transition:.15s}
+.seg button:hover{color:var(--ink);background:#fff}
+.seg button.on{background:#fff;color:var(--accent-ink);font-weight:600;box-shadow:0 1px 3px rgba(27,36,64,.16)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.btn{background:#fff;border:1px solid var(--line-2);padding:8px 14px;cursor:pointer;font:600 13px/1.1 var(--sans);min-height:36px;border-radius:999px;color:var(--ink);transition:.18s}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.ctl input[type=text]{height:34px;border:1px solid var(--line-2);border-radius:10px;background:#fff;padding:0 10px;font:500 13.5px var(--sans);width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;margin:0;cursor:pointer;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) 0 var(--fill,50%),var(--line) var(--fill,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgba(27,36,64,.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.ro{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.ro div{padding:8px 10px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.ro dt{font:500 11px/1.25 var(--sans);color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.ro dt .q{width:14px;height:14px;font-size:9px}
+.ro dd{margin:4px 0 0;font:700 15px/1.2 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.ro dd.on{color:var(--blue)}.ro dd.hot{color:var(--red)}.ro dd.ok{color:var(--green)}
+.mission{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 12px;border-radius:14px;border:1.5px dashed var(--line-2);font-size:13.5px;line-height:1.4;cursor:pointer;transition:.2s}
+.mission:hover{border-color:var(--accent)}
+.mission .mdots{display:flex;gap:4px;flex:none}
+.mission .mdots i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.mission .mdots i.done{background:var(--accent)}
+.mission .mtext{flex:1}
+.mission .mtext b{font-weight:600}
+.mission .mtext span{color:var(--ink-2)}
+.mission.all{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.follow{display:flex;align-items:center;gap:7px;font:500 12px/1 var(--sans);cursor:pointer;justify-content:flex-end;color:var(--ink-3);margin-top:8px}
+.follow input{accent-color:var(--accent)}
+
+/* ---------- article ---------- */
+.ch{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 28px 22px;margin:16px 0;box-shadow:var(--shadow);transition:box-shadow .3s,border-color .3s}
+.ch.active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}
+.kicker{display:flex;align-items:center;gap:8px;margin-bottom:12px;font:600 12px/1 var(--sans);color:var(--ink-2)}
+.kicker .stepno{background:var(--ink);color:#fff;padding:6px 10px;border-radius:999px}
+.ch.active .kicker .stepno{background:var(--accent)}
+.kicker .topic{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:var(--fill);border:1px solid var(--line)}
+.kicker i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.prose h2{font:700 clamp(25px,2.6vw,31px)/1.14 var(--display);letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+.prose h3{font:600 16.5px/1.3 var(--sans);margin:20px 0 8px}
+.prose p{margin:0 0 14px}
+.prose ul,.prose ol{padding-left:1.3em;margin:0 0 14px}
+.prose li{margin:0 0 7px}
+.prose li::marker{color:var(--accent);font-weight:700}
+.prose b{font-weight:650;color:var(--ink)}
+.prose code{font:500 .86em var(--mono);background:var(--fill);border:1px solid var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.gist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;font-size:16px;line-height:1.5;padding:11px 14px;border-radius:14px;background:var(--accent-soft);margin:0 0 16px!important;color:var(--ink)}
+.gist::before{content:"In short";font:700 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:#fff;padding:5px 8px;border-radius:999px;align-self:center}
+dfn{font-style:normal;font-weight:600;text-decoration:underline dotted color-mix(in srgb,var(--accent) 80%,transparent);text-decoration-thickness:2px;text-underline-offset:4px;cursor:help}
+.tip{position:fixed;z-index:50;max-width:290px;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font:500 13.5px/1.45 var(--sans);box-shadow:var(--lift);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.tip.on{opacity:1;transform:none}
+.tip b{color:color-mix(in srgb,var(--accent) 35%,#fff)}
+.codebox{margin:14px 0 18px;border-radius:16px;overflow:hidden;background:#141a2e;box-shadow:var(--shadow)}
+.codebox .cap{padding:9px 14px;font:500 11.5px/1 var(--mono);color:#9aa4bf;background:#1b2238;display:flex;gap:7px;align-items:center}
+.codebox .cap::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:13px 0 0 #3a4360,26px 0 0 #3a4360;margin-right:26px}
+.codebox pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13px/1.6 var(--mono);color:#e6eaf5}
+.try{margin:16px 0 6px;padding:13px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.try-h{display:flex;align-items:center;gap:8px;font:700 13px/1 var(--sans);color:var(--accent-ink);margin-bottom:10px}
+.try-h svg{width:16px;height:16px}
+.try-h span{font-weight:500;color:var(--ink-3)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.show{display:inline-flex;align-items:center;gap:7px;background:var(--accent);border-color:var(--accent);color:#fff}
+.show:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.show::before{content:"";width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.show+.show{background:#fff;color:var(--accent-ink);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.show+.show:hover{background:var(--accent-soft)}
+details.notice{margin:10px 0 4px;border-radius:14px;border:1px solid var(--line);background:#fff;overflow:hidden}
+details.notice summary{list-style:none;cursor:pointer;padding:10px 14px;font:600 13.5px/1.3 var(--sans);display:flex;align-items:center;gap:8px;color:var(--ink)}
+details.notice summary::-webkit-details-marker{display:none}
+details.notice summary::before{content:"";width:22px;height:22px;flex:none;border-radius:7px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2440' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/14px no-repeat}
+details.notice summary::after{content:"Show";margin-left:auto;font-weight:500;font-size:12.5px;color:var(--ink-3)}
+details.notice[open] summary::after{content:"Hide"}
+details.notice[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.notice .nb{padding:0 14px 12px 44px;font-size:15px;color:var(--ink-2)}
+details.notice .nb p:last-child,details.notice .nb ul:last-child{margin-bottom:0}
+.callbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;border-radius:14px;padding:12px 14px;background:#fff4f1;border:1px solid #f6d3cb;margin:14px 0 18px;font-size:15px}
+.callbox::before{content:"!";width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 13px/1 var(--sans)}
+.callbox b{color:#b23a26}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--sans);color:var(--ink-2);background:var(--fill)}
+
+.exp{list-style:none;padding:0;margin:14px 0 6px;display:grid;gap:8px}
+.exp li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;padding:13px 14px;margin:0;border-radius:16px;border:1px solid var(--line);background:#fff;transition:.3s}
+.exp .tick{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2);color:var(--ink-2);transition:.3s}
+.exp li.done{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.exp li.done .tick{background:var(--accent);border-color:var(--accent);color:#fff}
+.exp li.next{border:1.5px dashed var(--accent)}
+.exp .what{font-weight:600;display:block}
+.exp .hint{display:block;font-size:14px;color:var(--ink-2);font-weight:400;margin-top:2px}
+.exp .state{font:600 11.5px/1 var(--sans);color:var(--ink-3);padding:6px 9px;border-radius:999px;background:var(--fill)}
+.exp li.done .state{color:#fff;background:var(--accent)}
+.exp-prog,.drill-prog{display:flex;align-items:center;gap:10px;font:600 13px/1 var(--sans);color:var(--ink-2);margin:6px 0 14px}
+.bar{flex:1;max-width:220px;height:8px;border-radius:8px;background:var(--fill);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:var(--p,0%);background:var(--accent);border-radius:8px;transition:width .5s}
+
+.drill{display:grid;gap:10px;margin:12px 0 8px}
+.card{border:1px solid var(--line);background:#fff;padding:16px 18px;border-radius:18px;transition:.25s}
+.card .qnum{font:700 11.5px/1 var(--sans);color:var(--accent-ink);letter-spacing:.03em;margin-bottom:8px}
+.card .qq{font:600 19px/1.3 var(--display);letter-spacing:-.01em}
+.card .a{display:none;color:var(--ink-2);font-size:15.5px;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill)}
+.card.open .a{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.card .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.card .say{font-size:12.5px;color:var(--ink-3)}
+.card.got{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.card.got .qnum::after{content:"  ·  You had this";color:var(--accent)}
+
+.cheat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.cheat div{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fff;border-top:3px solid var(--accent)}
+.cheat dt{font:700 14px/1.3 var(--sans);margin-bottom:3px}
+.cheat dd{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+.finish{text-align:center;background:linear-gradient(140deg,#1b2440,var(--hero2));color:#fff;border:0}
+.finish h2{color:#fff;margin-bottom:6px}
+.finish p{color:rgba(255,255,255,.85)}
+.finish .score{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.finish .score span{padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600}
+.finish .btn{background:#fff;border-color:#fff}
+.small{font-size:13px;color:var(--ink-3)}
+footer.end{margin-top:20px;font-size:13px;color:var(--ink-3);text-align:center}
+
+@media (max-height:820px) and (min-width:961px){.explain{font-size:13.5px;padding:9px 11px}.ro dd{font-size:14px}.pnav .ctl-toggle{display:inline-block}.ctrlbox{display:none}.rig.ctl-open .ctrlbox{display:block}.follow{display:none}}
+[hidden]{display:none!important}
+@media (max-width:960px){
+  .hero-in{grid-template-columns:minmax(0,1fr);padding:20px 14px 18px;gap:12px}
+  .hero h1{font-size:clamp(30px,8vw,40px)}
+  .lede{font-size:16px}
+  .how{display:none}
+  .toc{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px}
+  .toc a{flex:none}
+  .wrap{grid-template-columns:minmax(0,1fr);padding:0 12px 60px}
+  .rig{grid-column:1;grid-row:1;position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 10px 8px;gap:6px;background:rgba(246,247,251,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .prose{grid-row:2;padding-top:4px}
+  html{scroll-padding-top:calc(34vh + 150px)}
+  .bench{height:34vh;min-height:220px;border-radius:16px}
+  .bench .fig b{font-size:16px}
+  .bench .status{display:none}
+  .bench .fig{max-width:62%}
+  .panel{padding:8px 10px;border-radius:16px}
+  .pstep{padding:6px 8px;font-size:11px}
+  .pname{font-size:15px}
+  .pnav .prev{display:none}
+  .pnav .ctl-toggle{display:inline-block}
+  .pnav button{height:32px;padding:0 11px;font-size:12.5px}
+  .explain{margin:7px 0 2px;padding:7px 10px;font-size:13px;grid-template-columns:20px minmax(0,1fr);gap:8px}
+  .explain .bulb{width:20px;height:20px;border-radius:6px}
+  .explain .bulb svg{width:12px;height:12px}
+  .explain span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .ctrlbox{display:none}
+  .rig.ctl-open .ctrlbox{display:block;max-height:38vh;overflow-y:auto}
+  .ctrls{grid-template-columns:minmax(0,1fr);gap:8px}
+  .ro{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 0;gap:4px}
+  .ro div{padding:5px 8px;border-radius:10px}
+  .ro div:nth-child(n+4){display:none}
+  .ro dd{font-size:13px;margin-top:2px}
+  .ro dt{font-size:10px}
+  .mission,.follow{display:none}
+  .ch{padding:20px 18px 18px;border-radius:18px;margin:12px 0}
+  .prose h2{font-size:24px}
+  .cheat{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){table{font-size:13.5px}body{font-size:16px}}
+@media print{.rig,.hero::before,.hero::after,.try,details.notice{display:none}.wrap{display:block}.hero{background:#1b2440}}
+
+/* ---------- in-article widgets (forms, calculators), developer step lists, checklists ---------- */
+.widget{margin:16px 0;border:1.5px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:18px;background:#fff;overflow:hidden}
+.widget .wh{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--accent-soft);font:700 14px/1.2 var(--sans);color:var(--accent-ink)}
+.widget .wh b{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+.widget .wb{padding:14px;display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 12px}
+.field{display:grid;gap:5px;font:600 12.5px/1.3 var(--sans);color:var(--ink-2)}
+.field input,.field select{height:38px;border:1px solid var(--line-2);border-radius:10px;padding:0 11px;font:500 14.5px var(--sans);color:var(--ink);background:#fff;width:100%}
+.field input:focus{outline:2.5px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.field input.bad{border-color:var(--red);background:#fff6f4}
+.wout{margin:0;padding:12px 14px;border-radius:12px;background:#141a2e;color:#e6eaf5;font:400 12.5px/1.55 var(--mono);overflow-x:auto;max-height:280px}
+.wres{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14.5px;line-height:1.45}
+.wres::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:var(--ink-3)}
+.wres.ok{background:#e9f7f1}.wres.ok::before{background:var(--green)}
+.wres.hot{background:#fff1ee}.wres.hot::before{background:var(--red)}
+.wres.wait{background:#fdf5e4}.wres.wait::before{background:var(--gold-d);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.wrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wnote{font-size:13px;color:var(--ink-3);margin:0}
+.codebig{font:700 30px/1 var(--mono);letter-spacing:.3em;color:var(--accent-ink)}
+.devs{display:grid;gap:8px;margin:14px 0}
+details.dev{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+details.dev[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.dev summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px}
+details.dev summary::-webkit-details-marker{display:none}
+details.dev .dn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2)}
+details.dev.done .dn{background:var(--accent);border-color:var(--accent);color:#fff}
+details.dev .dt{font-weight:650;line-height:1.3}
+details.dev .dt small{display:block;font:500 12px/1.4 var(--mono);color:var(--ink-3);margin-top:3px}
+details.dev summary::after{content:"+";font:600 20px/1 var(--sans);color:var(--ink-3)}
+details.dev[open] summary::after{content:"–"}
+details.dev .db{padding:0 16px 14px 58px}
+details.dev .db .done-tick{display:inline-flex;gap:8px;align-items:center;font:600 13.5px var(--sans);cursor:pointer;margin-top:6px}
+details.dev .db .done-tick input{accent-color:var(--accent);width:18px;height:18px}
+.checklist{list-style:none;padding:0;display:grid;gap:6px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;line-height:1.45}
+.checklist input{accent-color:var(--accent);width:18px;height:18px;margin-top:2px;flex:none}
+.checklist label:has(input:checked){background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.sources li{margin-bottom:4px}
+.sources a,.prose a{color:var(--accent-ink);text-decoration-thickness:1.5px;text-underline-offset:3px}
+@media (max-width:960px){details.dev .db{padding:0 14px 14px}}
+</style>
+<script>
+/* NxtIntern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
+   explainer, scroll sync with Back/Next steps, missions (shown in the panel too), interview drill, tooltips and a finish card. */
+window.Lab = (() => {
+  const $ = (id) => document.getElementById(id);
+  const C = { ink: "#1b2440", ink2: "#4b556b", ink3: "#8790a5", rule: "#d3d9e5", paper: "#f6f7fb", fill: "#eef1f7", fill2: "#dfe4ee", steel: "#c4ccda", white: "#ffffff",
+    blue: "#3478e5", ochre: "#d48f0a", red: "#e8553e", grey: "#7d869a", green: "#12936f", glass: "rgba(141,188,242,.22)", blueT: "rgba(52,120,229,.14)", redT: "rgba(232,85,62,.13)", ochreT: "rgba(212,143,10,.15)", greenT: "rgba(18,147,111,.14)", accent: "#0f8a7e" };
+  // "mono" labels on the canvas use Inter too, so the machine reads like the rest of the page; code blocks keep a real monospace.
+  const F = { sans: '"Inter",system-ui,sans-serif', mono: '"Inter",system-ui,sans-serif', code: '"JetBrains Mono",ui-monospace,Menlo,monospace', serif: '"Bricolage Grotesque","Inter",system-ui,sans-serif' };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = () => matchMedia("(max-width: 960px)").matches;
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const reseed = (s) => { seed = s; };
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sandboxed: progress lives for this visit */ } } };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ---------- stage ---------- */
+  const stages = [];
+  function stage(canvas, draw) {
+    const ctx = canvas.getContext("2d");
+    const s = { canvas, ctx, W: 0, H: 0, draw };
+    const size = () => { const r = canvas.getBoundingClientRect(); const d = Math.min(devicePixelRatio || 1, 2); s.W = r.width; s.H = r.height; canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+    new ResizeObserver(size).observe(canvas); size();
+    s.point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    stages.push(s);
+    return s;
+  }
+  let last = performance.now(), T = 0, lastVis = 0;
+  const conditional = [];
+  function visible() { for (const [el, f] of conditional) { let on = true; try { on = !!f(); } catch { /* keep shown */ } if (el.hidden === on) el.hidden = !on; } }
+  const tickers = [];
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    if (!document.hidden) {
+      tickers.forEach((f) => f(dt, T));
+      stages.forEach((s) => { if (s.W) { s.ctx.clearRect(0, 0, s.W, s.H); s.draw(s.ctx, s.W, s.H, dt, T); } });
+      checkGoals(); flushExplain(now); if (now - lastVis > 250) { lastVis = now; visible(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const tick = (f) => tickers.push(f);
+
+  /* ---------- drawing ---------- */
+  const D = {
+    path(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); },
+    rr(c, x, y, w, h, r = 6) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); },
+    box(c, x, y, w, h, o = {}) {
+      D.rr(c, x, y, w, h, o.r ?? 6);
+      if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); }
+      if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); }
+    },
+    line(c, pts, o = {}) { D.path(c, pts); c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(); c.setLineDash([]); },
+    circ(c, x, y, r, o = {}) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, Math.PI * 2); if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); } if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); } },
+    text(c, s, x, y, o = {}) {
+      c.font = `${o.italic ? "italic " : ""}${o.weight ?? 500} ${o.size ?? 12}px ${F[o.font ?? "sans"]}`;
+      c.fillStyle = o.color ?? C.ink; c.textAlign = o.align ?? "left"; c.textBaseline = o.base ?? "middle";
+      if (o.bg) { const w = c.measureText(s).width, h = (o.size ?? 12) + 6, x0 = o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x; c.fillStyle = o.bg; D.rr(c, x0 - 4, y - h / 2, w + 8, h, 5); c.fill(); c.fillStyle = o.color ?? C.ink; }
+      c.fillText(s, x, y);
+    },
+    arrow(c, x1, y1, x2, y2, o = {}) {
+      D.line(c, [[x1, y1], [x2, y2]], o);
+      const a = Math.atan2(y2 - y1, x2 - x1), h = o.head ?? 7;
+      D.path(c, [[x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)], [x2, y2], [x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)]]);
+      c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke();
+    },
+    /** Callout: numbered dot, label and an elbow leader to (ax, ay). */
+    balloon(c, n, label, ax, ay, lx, ly, side = "right") {
+      const left = side === "left";
+      c.font = `600 11.5px ${F.sans}`; const w = c.measureText(label).width;
+      if (left && lx - 24 - w < 6) lx = 30 + w; if (!left && lx + 24 + w > c.canvas.clientWidth - 6) lx = c.canvas.clientWidth - 30 - w;
+      D.line(c, [[ax, ay], [lx + (left ? 8 : -8), ly], [lx, ly]], { stroke: "rgba(27,36,64,.55)", lw: 1 });
+      D.circ(c, ax, ay, 2.6, { fill: C.accent, stroke: null });
+      D.circ(c, lx + (left ? -10 : 10), ly, 9.5, { fill: C.accent, stroke: null });
+      D.text(c, String(n), lx + (left ? -10 : 10), ly + 0.5, { size: 10, weight: 700, align: "center", color: "#fff" });
+      D.text(c, label, lx + (left ? -24 : 24), ly, { size: 11.5, weight: 600, align: left ? "right" : "left", bg: "rgba(255,255,255,.92)" });
+    },
+    /** Dial gauge, value 0..1 swept over 240 degrees. red: where the red arc starts (0..1). */
+    gauge(c, x, y, r, v, o = {}) {
+      const a0 = (-210 * Math.PI) / 180, a1 = (30 * Math.PI) / 180, at = (f) => a0 + (a1 - a0) * clamp(f);
+      c.save(); c.shadowColor = "rgba(27,36,64,.18)"; c.shadowBlur = 10; c.shadowOffsetY = 3; D.circ(c, x, y, r + 6, { fill: "#fff", stroke: null }); c.restore();
+      D.circ(c, x, y, r + 6, { fill: null, stroke: C.rule, lw: 1 });
+      c.beginPath(); c.arc(x, y, r - 2, a0, a1); c.lineWidth = 4; c.strokeStyle = C.fill2; c.lineCap = "round"; c.stroke();
+      c.beginPath(); c.arc(x, y, r - 2, a0, at(v)); c.lineWidth = 4; c.strokeStyle = o.red != null && v >= o.red ? C.red : C.accent; c.stroke(); c.lineCap = "butt";
+      if (o.red != null) { const a = at(o.red); D.line(c, [[x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8)], [x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)]], { stroke: C.red, lw: 2 }); }
+      const a = at(v);
+      D.line(c, [[x - Math.cos(a) * 5, y - Math.sin(a) * 5], [x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9)]], { stroke: C.ink, lw: 2 });
+      D.circ(c, x, y, 3.5, { fill: C.ink, stroke: null });
+      if (o.value && r >= 26) D.text(c, o.value, x, y + r * 0.52, { size: 12, weight: 700, align: "center" });
+      if (o.label) D.text(c, o.label, x, y + r + 17, { size: 10, weight: 600, align: "center", color: C.ink2 });
+    },
+    hatch(c, x, y, w, h, gap = 7, color = "rgba(27,36,64,.22)") {
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.lineWidth = 1; c.strokeStyle = color;
+      for (let k = -h; k < w; k += gap) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); }
+      c.restore();
+    },
+    pipe(c, pts, o = {}) {
+      const w = o.w ?? 10;
+      D.line(c, pts, { stroke: C.ink, lw: w + 2.6 }); D.line(c, pts, { stroke: o.fill ?? "#e8f0fb", lw: w });
+      if (o.flow) { c.lineDashOffset = -(o.t ?? 0) * (o.speed ?? 40); D.path(c, pts); c.setLineDash([5, 9]); c.lineWidth = Math.max(2, w * 0.35); c.strokeStyle = o.flow; c.lineCap = "round"; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; }
+    },
+    along(pts, f) {
+      const seg = []; let total = 0;
+      for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(l); total += l; }
+      let d = clamp(f) * total;
+      for (let k = 0; k < seg.length; k++) { if (d <= seg[k] || k === seg.length - 1) { const t = seg[k] ? d / seg[k] : 0; return [lerp(pts[k][0], pts[k + 1][0], t), lerp(pts[k][1], pts[k + 1][1], t)]; } d -= seg[k]; }
+      return pts[pts.length - 1];
+    },
+    gear(c, x, y, r, teeth, angle, o = {}) {
+      c.save(); c.translate(x, y); c.rotate(angle); c.beginPath();
+      for (let k = 0; k <= teeth * 4; k++) { const a = (k / (teeth * 4)) * Math.PI * 2, rr = k % 4 < 2 ? r : r - (o.depth ?? 4); k ? c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      c.closePath(); c.fillStyle = o.fill ?? C.fill2; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+      D.circ(c, 0, 0, r * 0.28, { fill: "#fff" }); D.line(c, [[0, -r * 0.28], [0, -r + 6]], { stroke: C.accent, lw: 1.8 });
+      c.restore();
+    },
+    lamp(c, x, y, r, on, color = C.red) { if (on) { c.globalAlpha = 0.2; D.circ(c, x, y, r * 2.4, { fill: color, stroke: null }); c.globalAlpha = 1; } D.circ(c, x, y, r, { fill: on ? color : C.fill2, lw: 1.2 }); },
+  };
+
+  /* ---------- panel ---------- */
+  let steps = [], active = null, stepHandler = null, jumpUntil = 0, defaultExplain = "", pending = null, shown = "", lastFlush = 0;
+  function now(num, name, text) {
+    const i = active && steps.includes(active) ? steps.indexOf(active) + 1 : Math.min(num, steps.length || num);
+    $("pnum").textContent = `Step ${i} of ${steps.length || "?"}`; $("pname").textContent = name;
+    defaultExplain = text || ""; pending = defaultExplain;
+  }
+  /** Live plain-English description of what the machine is doing. Call it every frame; it repaints only when the text changes. */
+  function explain(html) { pending = html || defaultExplain; }
+  function flushExplain(t) { if (pending === null || pending === shown || t - lastFlush < 280) return; lastFlush = t; shown = pending; const e = $("explainText"); if (e) e.innerHTML = shown; }
+  const qmark = (help) => (help ? ` <i class="q" tabindex="0" role="button" aria-label="What is this?" data-tip="${esc(help)}">?</i>` : "");
+  function controls(spec) {
+    const box = $("ctrls"), acts = $("acts"); box.textContent = ""; if (acts) acts.textContent = "";
+    const api = {};
+    for (const s of spec) {
+      let el;
+      if (s.type === "range") {
+        el = document.createElement("label"); el.className = "ctl";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="range" min="${s.min}" max="${s.max}" step="${s.step ?? 1}" value="${s.value}" aria-label="${esc(s.label)}"><output></output>`;
+        const inp = el.querySelector("input"), out = el.querySelector("output");
+        const upd = (fire) => { const v = +inp.value; out.textContent = s.fmt ? s.fmt(v) : String(v); inp.style.setProperty("--fill", `${((v - s.min) / (s.max - s.min)) * 100}%`); if (fire) s.on?.(v); };
+        inp.addEventListener("input", () => upd(true)); upd(false);
+        api[s.id] = { get: () => +inp.value, set: (v, fire = true) => { inp.value = v; upd(fire); } };
+      } else if (s.type === "seg") {
+        el = document.createElement("div"); el.className = "ctl segw";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span>`;
+        const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", s.label); el.appendChild(seg);
+        let cur = s.value;
+        const paint = () => seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === String(cur); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+        s.options.forEach(([v, l]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = String(v); b.textContent = l; b.onclick = () => { cur = typeof s.value === "number" ? +v : v; paint(); s.on?.(cur); }; seg.appendChild(b); });
+        paint();
+        api[s.id] = { get: () => cur, set: (v, fire = true) => { cur = v; paint(); if (fire) s.on?.(v); } };
+      } else if (s.type === "button") {
+        el = document.createElement("button"); el.type = "button"; el.className = "btn" + (s.primary ? " primary" : ""); el.textContent = s.label; el.onclick = () => s.on?.();
+        if (s.help) el.dataset.tip = s.help;
+        api[s.id] = { el };
+        if (s.show) conditional.push([el, s.show]);
+        (acts || box).appendChild(el); continue;
+      } else if (s.type === "text") {
+        el = document.createElement("label"); el.className = "ctl textw"; el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="text" value="${esc(s.value ?? "")}" aria-label="${esc(s.label)}" spellcheck="false" autocomplete="off" placeholder="${esc(s.placeholder ?? "")}">`;
+        const inp = el.querySelector("input"); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") s.on?.(inp.value); });
+        api[s.id] = { get: () => inp.value, set: (v) => { inp.value = v; } };
+      }
+      if (s.show) conditional.push([el, s.show]);
+      box.appendChild(el);
+    }
+    return api;
+  }
+  function readouts(spec) {
+    const box = $("ro"); box.textContent = ""; box.style.setProperty("--n", spec.length);
+    const els = {};
+    spec.forEach(([k, label, help]) => { const d = document.createElement("div"); d.innerHTML = `<dt>${esc(label)}${qmark(help)}</dt><dd></dd>`; box.appendChild(d); els[k] = d.querySelector("dd"); });
+    return (k, text, cls = "") => { const e = els[k]; if (!e) return; if (e.textContent !== text) e.textContent = text; if (e.className !== cls) e.className = cls; };
+  }
+  let toastT = 0, lastStatus = "";
+  function status(msg) { if (msg === lastStatus) return; lastStatus = msg; const e = $("status"); if (e) e.textContent = msg; }
+  function toast(msg, win = false) { const t = $("toast"); if (!t) return; t.textContent = msg; t.classList.toggle("win", win); t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), win ? 3400 : 2600); }
+  function confetti() {
+    const b = document.querySelector(".bench"); if (!b || reduce) return;
+    const cols = [C.accent, C.blue, C.ochre, C.red, C.green];
+    for (let k = 0; k < 22; k++) { const s = document.createElement("i"); s.className = "confetti"; s.style.background = cols[k % cols.length]; s.style.setProperty("--x", `${(Math.random() - 0.5) * 360}px`); s.style.setProperty("--y", `${-80 - Math.random() * 200}px`); s.style.setProperty("--r", `${(Math.random() - 0.5) * 720}deg`); b.appendChild(s); setTimeout(() => s.remove(), 1400); }
+  }
+
+  /* ---------- steps, scroll sync, Back / Next ---------- */
+  function setActive(sec) {
+    active = sec;
+    document.querySelectorAll(".ch.active").forEach((s) => s !== sec && s.classList.remove("active"));
+    sec?.classList.add("active");
+    document.querySelectorAll(".toc a").forEach((a) => { const on = a.hash === `#${sec?.id}`; a.classList.toggle("on", on); if (on) a.classList.add("seen"); });
+    const nx = $("next"); if (nx) { const n = nextOf(sec); nx.textContent = n ? (steps.includes(n) ? "Next step →" : `${n.dataset.label || "Next"} →`) : "Top ↑"; }
+  }
+  const sections = () => [...document.querySelectorAll(".prose .ch")];
+  function nextOf(sec) { const all = sections(); const i = all.indexOf(sec); return all[i + 1] || null; }
+  function prevOf(sec) { const all = sections(); const i = all.indexOf(sec); return i > 0 ? all[i - 1] : null; }
+  function go(sec) {
+    if (!sec) { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); return; }
+    setActive(sec); jumpUntil = performance.now() + 1100;
+    if (sec.dataset.step && stepHandler && ($("follow")?.checked ?? true)) stepHandler(sec.dataset.step, sec);
+    sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+  function follow(handler) {
+    stepHandler = handler;
+    const box = $("follow");
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting || e.target === active || performance.now() < jumpUntil) continue;
+        setActive(e.target);
+        if (box && !box.checked) continue;
+        if (e.target.dataset.step) handler(e.target.dataset.step, e.target);
+      }
+    }, { rootMargin: phone() ? "-58% 0px -34% 0px" : "-42% 0px -52% 0px" });
+    sections().forEach((s) => io.observe(s));
+    document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => {
+      const sec = b.closest(".ch"); if (sec && sec !== active) setActive(sec);
+      handler(b.dataset.do, b, true);
+      const n = sec?.querySelector("details.notice"); if (n) setTimeout(() => { n.open = true; }, 900);
+    }));
+  }
+
+  /* ---------- missions ---------- */
+  let goals = [], goalKey = "";
+  function experiments(key, spec) {
+    goalKey = `lab-goals-${key}`;
+    const done = store.get(goalKey, {});
+    goals = spec.map((g, i) => ({ ...g, i, done: !!done[g.id] }));
+    const ol = $("exp"); ol.textContent = "";
+    goals.forEach((g) => {
+      const li = document.createElement("li"); g.el = li;
+      li.innerHTML = `<span class="tick" aria-hidden="true"></span><span><span class="what"></span><span class="hint"></span></span><span class="state"></span>`;
+      li.querySelector(".what").textContent = g.text; li.querySelector(".hint").textContent = g.hint ? `How: ${g.hint}` : "";
+      ol.appendChild(li);
+    });
+    paintGoals();
+  }
+  function paintGoals() {
+    const nextG = goals.find((g) => !g.done), n = goals.filter((g) => g.done).length;
+    goals.forEach((g) => { g.el.classList.toggle("done", g.done); g.el.classList.toggle("next", g === nextG); g.el.querySelector(".tick").textContent = g.done ? "✓" : String(g.i + 1); g.el.querySelector(".state").textContent = g.done ? "Done" : g === nextG ? "Up next" : "To do"; });
+    const p = $("expProg"); if (p) p.innerHTML = `<span>${n} of ${goals.length} missions done</span><span class="bar" style="--p:${(n / Math.max(1, goals.length)) * 100}%"><i></i></span>`;
+    const m = $("mission");
+    if (m) {
+      const dots = goals.map((g) => `<i class="${g.done ? "done" : ""}"></i>`).join("");
+      m.classList.toggle("all", !nextG);
+      m.innerHTML = `<span class="mdots">${dots}</span><span class="mtext">${nextG ? `<b>Mission ${nextG.i + 1}:</b> ${esc(nextG.text)}` : "<b>All missions done.</b> Try the interview drill next."}</span>`;
+      if (nextG?.hint) m.dataset.tip = `How: ${nextG.hint}`; else delete m.dataset.tip;
+    }
+    finishCard();
+  }
+  function checkGoals() {
+    let changed = false;
+    for (const g of goals) {
+      if (g.done || !g.test) continue;
+      let ok = false; try { ok = g.test(); } catch { ok = false; }
+      if (!ok) continue;
+      g.done = true; changed = true;
+      const all = store.get(goalKey, {}); all[g.id] = 1; store.set(goalKey, all);
+      toast(`Mission ${g.i + 1} complete: ${g.text}`, true); confetti();
+    }
+    if (changed) paintGoals();
+  }
+
+  /* ---------- interview drill ---------- */
+  let drillGot = 0, drillN = 0;
+  function drill(items) {
+    const box = $("drill"); box.textContent = ""; drillN = items.length;
+    const upd = () => { const p = $("drillProg"); if (p) p.innerHTML = `<span>${drillGot} of ${items.length} answered well</span><span class="bar" style="--p:${(drillGot / items.length) * 100}%"><i></i></span>`; finishCard(); };
+    items.forEach(([q, a], i) => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="qnum">Question ${i + 1}</div><div class="qq"></div><div class="a"></div><div class="acts"><button type="button" class="btn show-a">Show a good answer</button><button type="button" class="btn primary got" hidden>I had that</button><span class="say">Say your answer out loud first.</span></div>`;
+      card.querySelector(".qq").textContent = q; card.querySelector(".a").textContent = a;
+      const sa = card.querySelector(".show-a"), g = card.querySelector(".got"), say = card.querySelector(".say");
+      sa.onclick = () => { const o = card.classList.toggle("open"); sa.textContent = o ? "Hide the answer" : "Show a good answer"; g.hidden = !o || card.classList.contains("got"); say.hidden = o; };
+      g.onclick = () => { card.classList.add("got"); g.hidden = true; drillGot++; upd(); };
+      box.appendChild(card);
+    });
+    upd();
+  }
+
+  /* ---------- tooltips ---------- */
+  function tooltips() {
+    const tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+    let owner = null;
+    const show = (el) => { owner = el; tip.innerHTML = esc(el.dataset.tip); tip.classList.add("on"); const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; let x = r.left + r.width / 2 - w / 2; x = clamp(x, 8, innerWidth - w - 8); let y = r.top - h - 8; if (y < 8) y = r.bottom + 8; tip.style.left = `${x}px`; tip.style.top = `${y}px`; };
+    const hide = () => { owner = null; tip.classList.remove("on"); };
+    document.querySelectorAll("dfn[data-tip]").forEach((d) => { d.tabIndex = 0; });
+    const find = (e) => e.target.closest?.("[data-tip]");
+    document.addEventListener("mouseover", (e) => { const el = find(e); if (el && el !== owner) show(el); else if (!el && owner) hide(); });
+    document.addEventListener("focusin", (e) => { const el = find(e); if (el) show(el); });
+    document.addEventListener("focusout", hide);
+    document.addEventListener("click", (e) => { const el = find(e); if (el && el.matches("dfn,.q")) { if (owner === el) hide(); else show(el); } else if (!el) hide(); });
+    addEventListener("scroll", hide, { passive: true });
+  }
+
+  /* ---------- page decoration ---------- */
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  function finishCard() {
+    const f = $("finishScore"); if (!f) return;
+    f.innerHTML = `<span>${goals.filter((g) => g.done).length} of ${goals.length} missions</span><span>${drillGot} of ${drillN} drill answers</span>`;
+  }
+  function decorate() {
+    const prose = document.querySelector(".prose"); if (!prose) return;
+    steps = [...prose.querySelectorAll(".ch[data-step]")];
+    sections().forEach((sec, i) => {
+      const k = sec.querySelector(".kicker");
+      const label = k ? k.textContent.trim() : `Part ${i + 1}`;
+      if (!sec.id) sec.id = sec.querySelector("#exp") ? "missions" : sec.querySelector("#drill") ? "drill-sec" : sec.querySelector(".cheat") ? "cheat-sec" : sec.dataset.step ? `step-${sec.dataset.step}` : `part-${i + 1}`;
+      sec.dataset.label = sec.id === "missions" ? "Missions" : sec.id === "drill-sec" ? "Interview drill" : sec.id === "cheat-sec" ? "Cheat sheet" : label;
+      if (k) { const n = steps.indexOf(sec); k.innerHTML = `${n >= 0 ? `<span class="stepno">Step ${n + 1}</span>` : ""}<span class="topic">${k.innerHTML}</span>`; }
+      sec.querySelectorAll(".row").forEach((row) => { if (!row.querySelector("[data-do]") || row.parentElement.classList.contains("try")) return; const t = document.createElement("div"); t.className = "try"; t.innerHTML = `<div class="try-h">${PLAY}Try it on the machine <span>${phone() ? "(at the top)" : "(on the right)"}</span></div>`; row.replaceWith(t); t.appendChild(row); });
+      sec.querySelectorAll("div.notice").forEach((n) => { const d = document.createElement("details"); d.className = "notice"; d.innerHTML = `<summary>${esc(n.dataset.title || "What should I notice?")}</summary><div class="nb"></div>`; d.querySelector(".nb").innerHTML = n.innerHTML; n.replaceWith(d); });
+    });
+    const toc = $("toc");
+    if (toc) toc.innerHTML = sections().filter((s) => s.dataset.step || s.dataset.toc || ["missions", "drill-sec", "cheat-sec"].includes(s.id)).map((s) => { const n = steps.indexOf(s); return `<a href="#${s.id}"><i>${n >= 0 ? n + 1 : s.dataset.toc ? esc(s.dataset.toc) : s.id === "missions" ? "★" : s.id === "drill-sec" ? "?" : "≡"}</i>${esc(s.dataset.label)}</a>`; }).join("");
+    toc?.addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); go(document.querySelector(a.hash)); });
+    const fin = document.createElement("section"); fin.className = "ch finish"; fin.id = "finish"; fin.dataset.label = "Finish";
+    fin.innerHTML = `<h2>You've reached the end of the lab</h2><p>Go back to any step, finish the missions you skipped, or try the drill again tomorrow. Spaced practice sticks.</p><div class="score" id="finishScore"></div><button type="button" class="btn" id="toTop">Back to step 1</button>`;
+    prose.querySelector("footer.end")?.before(fin);
+    $("toTop").onclick = () => go(steps[0]);
+    finishCard();
+    $("next")?.addEventListener("click", () => go(nextOf(active) ?? (active ? null : steps[1])));
+    $("prev")?.addEventListener("click", () => go(prevOf(active) ?? steps[0]));
+    $("mission")?.addEventListener("click", () => go($("missions")));
+    $("ctlToggle")?.addEventListener("click", () => { const r = document.querySelector(".rig"); const o = r.classList.toggle("ctl-open"); $("ctlToggle").textContent = o ? "Done" : "Controls"; });
+    C.accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || C.accent;
+    const rig = document.querySelector(".rig"), panel = document.querySelector(".panel");
+    if (rig && panel) new ResizeObserver(() => rig.style.setProperty("--ph", `${panel.offsetHeight}px`)).observe(panel);
+    if (!active && steps[0]) setActive(steps[0]);
+    tooltips();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", decorate); else decorate();
+  document.addEventListener("DOMContentLoaded", () => { if (!steps.length) return; const p = $("pnum"); if (p && /\?/.test(p.textContent)) p.textContent = `Step ${Math.max(1, steps.indexOf(active) + 1)} of ${steps.length}`; });
+
+  return { C, F, D, $, clamp, lerp, ease, rnd, reseed, reduce, stage, tick, now, explain, controls, readouts, toast, status, follow, experiments, drill, store };
+})();
+</script>
+</head>
+<body data-theme="teal">
+<header class="hero"><div class="hero-in">
+  <div class="crumbs"><span class="brand"><i></i>NxtIntern Lab</span><span>Product and analyst rounds</span><span>Experiments</span><span>15 min</span></div>
+  <div><h1>A/B tests you can <em>trust</em></h1><p class="lede">"We shipped the new button and sign-ups went up 12%. Is that real?" Product and analyst interviews love this question. Run the experiment on the bench and you'll see when to believe a result, and when it's just noise.</p></div>
+  <ol class="how"><li><span class="ico">1</span><span><b>Read one step at a time</b>Each step explains one idea in plain words.</span></li><li><span class="ico">2</span><span><b>Play with the machine</b>Press Try it, move the sliders and watch what changes.</span></li><li><span class="ico">3</span><span><b>Finish the missions</b>Then practise the interview questions and keep the cheat sheet.</span></li></ol>
+  <nav class="toc" id="toc" aria-label="Parts of this lab"></nav>
+</div></header>
+<div class="wrap">
+<aside class="rig" aria-label="Interactive drawing of two visitor dispensers feeding conversion cups, with confidence intervals and a p-value gauge">
+  <div class="bench"><canvas id="cv" role="img" aria-label="Interactive drawing of two visitor dispensers feeding conversion cups, with confidence intervals and a p-value gauge"></canvas><div class="fig">Fig. 06 · Product analytics<b>The <em>experiment</em> bench</b><span class="status" id="status"></span></div><div class="toast" id="toast" role="status"></div></div>
+  <div class="panel">
+    <div class="phead"><span class="pstep" id="pnum">Step 1</span><div class="pname" id="pname"></div><div class="pnav"><button type="button" class="ctl-toggle" id="ctlToggle">Controls</button><button type="button" class="prev" id="prev" aria-label="Previous step">←</button><button type="button" class="next" id="next">Next step →</button></div></div>
+    <p class="explain" aria-live="polite"><span class="bulb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span id="explainText"></span></p>
+    <div class="ctrlbox"><div class="ctrls" id="ctrls"></div><div class="acts" id="acts"></div></div>
+    <dl class="ro" id="ro"></dl>
+    <div class="mission" id="mission" role="button" tabindex="0"></div>
+    <label class="follow"><input type="checkbox" id="follow" checked> Move the machine as I scroll</label>
+  </div>
+</aside>
+<article class="prose">
+<section class="ch" data-step="setup">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Two versions, random visitors, one metric</h2>
+  <p class="gist">Show half your visitors A and half B at random, then compare one number.</p>
+  <p>Every visitor is randomly sent to <b>A</b> (the current page) or <b>B</b> (the new button). Each one either converts (green cup) or leaves (grey cup). Randomisation is the whole trick: it makes the two groups alike in everything except the change, so a difference in conversion can be blamed on the change.</p>
+  <p>Before starting, write down the <b>one primary metric</b> and the minimum lift worth shipping. Here, B is truly 20% better than A's 10% conversion.</p>
+  <div class="row"><button class="btn show" data-do="setup">Run with a real 20% lift</button></div>
+  <div class="notice"><ul><li>Each ball is a visitor. Green cups are conversions; grey cups are people who left.</li><li>B's green cup fills a little faster, because B really is 20% better.</li></ul></div>
+</section>
+
+<section class="ch" data-step="ci">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Uncertainty</div>
+  <h2>Early numbers wobble; confidence intervals say how much</h2>
+  <p class="gist">Early results are noisy. Confidence intervals show how noisy.</p>
+  <p>After 50 visitors each, B might look 60% better or 30% worse. The whiskers on the right are <dfn data-tip="A range that, 95% of the time, contains the true conversion rate.">95% confidence intervals</dfn>: the range of true rates consistent with what we've seen. They shrink with the square root of the sample, so quartering the width takes 16 times the visitors.</p>
+  <div class="row"><button class="btn show" data-do="ci">Reset and watch them shrink</button></div>
+  <div class="notice"><ul><li>The whiskers are wide at first and shrink as visitors arrive.</li><li>Once the two whiskers stop overlapping, the difference is probably real.</li></ul></div>
+</section>
+
+<section class="ch" data-step="pvalue">
+  <div class="kicker"><i style="background:var(--red)"></i>Significance</div>
+  <h2>The p-value asks: could this be luck?</h2>
+  <p class="gist">The p-value asks: how likely is a gap this big if there's no real difference?</p>
+  <p>The <dfn data-tip="If A and B were truly the same, the chance of seeing a gap at least this big.">p-value</dfn> is the chance of seeing a difference at least this big if A and B were actually identical. Below 0.05 (the red zone on the meter), we call it statistically significant. It is <i>not</i> the probability that B is better.</p>
+  <p>Small lifts need big samples. For 80% <dfn data-tip="The chance your test detects a real improvement of the size you care about. 80% is usual.">power</dfn> at 5% significance, each arm needs about <code>16 × p(1 − p) / δ²</code> visitors, where δ is the absolute difference. A 2% relative lift on a 10% rate needs over 350,000 visitors per arm.</p>
+  <div class="row"><button class="btn show" data-do="small">Try a 3% lift</button></div>
+  <div class="notice"><ul><li>The p-value line drops below the red dashed 0.05 line once there's enough data.</li><li>With a 3% lift, it can take a very long time to get there.</li></ul></div>
+</section>
+
+<section class="ch" data-step="peek">
+  <div class="kicker"><i style="background:var(--red)"></i>Peeking</div>
+  <h2>Checking every day and stopping at p &lt; 0.05 invents winners</h2>
+  <p class="gist">Checking every day and stopping at the first "win" creates fake winners.</p>
+  <p>Look at the p-value trace: even with <b>no real difference</b>, it wanders and dips below 0.05 now and then. If you stop the test the first time it does, you'll declare far more false winners than 5%. Press the button to run 100 tests where A and B are identical, checking after every 100 visitors.</p>
+  <p>The fixes: decide the sample size up front and look once, or use a method built for continuous monitoring (sequential tests, or Bayesian with a pre-set decision rule).</p>
+  <div class="row"><button class="btn show" data-do="peek">Run 100 A/A tests</button></div>
+  <div class="notice"><ul><li>The p-value line wanders and dips below 0.05 now and then, even with no real difference.</li><li>The grid of 100 squares counts how many identical tests would have been called winners.</li></ul></div>
+</section>
+
+<section class="ch" data-step="srm">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Sanity checks</div>
+  <h2>Check the split before you read the result</h2>
+  <p class="gist">If the traffic split is wrong, the result can't be trusted.</p>
+  <p>If you asked for 50/50 and got 55/45, something is broken: a redirect drops users, a bot hits one variant, or a bug assigns people twice. This is a <dfn data-tip="When the share of visitors in each group differs from what you set, a sign that something is broken.">sample ratio mismatch</dfn>, and when it fires, the result can't be trusted however good it looks. The lamp runs a chi-square test on the split.</p>
+  <p>Other traps worth naming in an interview: <dfn data-tip="People click new things just because they&#x27;re new; the effect fades after a while.">novelty effects</dfn> (users click the new thing because it's new), <b>many metrics</b> (test 20 and one will "win" by chance), and <b>network effects</b> (in a marketplace, B's users change A's prices).</p>
+  <div class="row"><button class="btn show" data-do="srm">Break the split</button></div>
+  <div class="notice"><ul><li>The red lamp lights up: the split is far from 50/50.</li><li>The visitor counts in the first readout are clearly unequal.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Experiments on one card</h2>
+  <dl class="cheat">
+    <div><dt>Design</dt><dd>One primary metric, guardrail metrics, minimum detectable effect, sample size, duration of full weeks.</dd></div>
+    <div><dt>p-value</dt><dd>P(data this extreme | no real difference). Not P(B is better).</dd></div>
+    <div><dt>CI</dt><dd>p̂ ± 1.96 √(p̂(1 − p̂)/n). Width shrinks like 1/√n.</dd></div>
+    <div><dt>Sample size</dt><dd>≈ 16 p(1 − p) / δ² per arm for 80% power, α = 0.05.</dd></div>
+    <div><dt>Peeking</dt><dd>Stopping at the first p &lt; 0.05 inflates false positives. Fix n up front or use sequential tests.</dd></div>
+    <div><dt>SRM</dt><dd>Chi-square test on the traffic split. If it fails, don't trust the result.</dd></div>
+    <div><dt>Many metrics</dt><dd>More comparisons, more false wins. Correct (Bonferroni) or pick one primary metric.</dd></div>
+  </dl>
+</section>
+<footer class="end">NxtIntern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
+</article>
+</div>
+<script>
+const { C, D, clamp, lerp, ease } = Lab;
+const PA = 0.1;
+const st = { lift: 0.2, speed: 60, run: false, split: 0.5, nA: 0, cA: 0, nB: 0, cB: 0, balls: [], acc: 0, trace: [], aa: null, sig: false, sawSmall: false };
+const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+const Phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
+function pval(nA, cA, nB, cB) { if (nA < 10 || nB < 10) return 1; const pa = cA / nA, pb = cB / nB, pp = (cA + cB) / (nA + nB), se = Math.sqrt(pp * (1 - pp) * (1 / nA + 1 / nB)); if (!se) return 1; return 2 * (1 - Phi(Math.abs((pb - pa) / se))); }
+const ci = (n, c) => { if (!n) return [0, 0.3, 0.15]; const p = c / n, h = 1.96 * Math.sqrt(Math.max(p * (1 - p), 0.0001) / n); return [Math.max(0, p - h), p + h, p]; };
+const srmP = () => { const n = st.nA + st.nB; if (n < 200) return 1; const e = n / 2, chi = ((st.nA - e) ** 2 + (st.nB - e) ** 2) / e; return 2 * (1 - Phi(Math.sqrt(chi))); };
+function reset() { Object.assign(st, { nA: 0, cA: 0, nB: 0, cB: 0, balls: [], trace: [], sig: false }); }
+function visitor() {
+  const b = Lab.rnd() < st.split ? "B" : "A", conv = Lab.rnd() < (b === "A" ? PA : PA * (1 + st.lift));
+  if (b === "A") { st.nA++; st.cA += conv; } else { st.nB++; st.cB += conv; }
+  if (st.balls.length < 26) st.balls.push({ arm: b, conv, t: 0 });
+  if ((st.nA + st.nB) % 20 === 0) { st.trace.push(pval(st.nA, st.cA, st.nB, st.cB)); if (st.trace.length > 240) st.trace.splice(0, 2); }
+}
+function aaBatch() {
+  const res = []; Lab.reseed(Date.now() % 100000 + 1);
+  for (let k = 0; k < 100; k++) { let nA = 0, cA = 0, nB = 0, cB = 0, peekWin = false; for (let i = 1; i <= 2000; i++) { if (Lab.rnd() < 0.5) { nA++; cA += Lab.rnd() < PA; } else { nB++; cB += Lab.rnd() < PA; } if (i % 100 === 0 && pval(nA, cA, nB, cB) < 0.05) peekWin = true; } res.push({ peek: peekWin, end: pval(nA, cA, nB, cB) < 0.05 }); }
+  st.aa = { res, t: 0, peek: res.filter((r) => r.peek).length, end: res.filter((r) => r.end).length };
+}
+const ui = Lab.controls([
+  { type: "range", id: "lift", help: "How much better B really is. Zero means A and B are identical.", label: "True lift of B", min: 0, max: 40, step: 1, value: 20, fmt: (v) => `+${v}%`, on: (v) => { st.lift = v / 100; reset(); } },
+  { type: "seg", id: "speed", help: "How fast visitors arrive.", label: "Traffic", value: 60, options: [[20, "slow"], [60, "medium"], [400, "fast"]], on: (v) => { st.speed = v; } },
+  { type: "seg", id: "split", help: "The buggy split sends fewer visitors to B by mistake.", label: "Split", value: "ok", options: [["ok", "50/50"], ["bug", "50/50 with a bug"]], on: (v) => { st.split = v === "bug" ? 0.45 : 0.5; reset(); } },
+  { type: "button", id: "run", help: "Starts or pauses the experiment.", label: "Run", primary: true, on: () => setRun(!st.run) },
+  { type: "button", id: "reset", help: "Clears all counts.", label: "Reset", on: () => reset() },
+  { type: "button", id: "aa", help: "Runs 100 experiments where A and B are identical.", label: "100 A/A tests", on: () => aaBatch() },
+]);
+function setRun(on) { st.run = on; ui.run.el.textContent = on ? "Pause" : "Run"; }
+const ro = Lab.readouts([["n", "Visitors per arm", "How many saw A, then B."], ["a", "A converts", "Share of A's visitors who converted."], ["b", "B converts", "Share of B's visitors who converted."], ["lift", "Observed lift", "How much better B looks so far."], ["p", "p-value", "Below 0.05 means unlikely to be luck."]]);
+
+Lab.tick((dt) => {
+  if (st.run) { st.acc += st.speed * dt; while (st.acc >= 1) { st.acc--; visitor(); } }
+  st.balls.forEach((b) => { b.t += dt * 1.3; }); st.balls = st.balls.filter((b) => b.t < 1);
+  if (st.aa) st.aa.t += dt;
+});
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 110, f = small ? 10 : 11;
+  const leftW = small ? W : W * 0.48, armX = (arm) => (arm === "A" ? leftW * 0.27 : leftW * 0.73), hopY = top + 6, splitY = top + (small ? 44 : 70), cupY = small ? H - 44 : H - 70, cupW = small ? 44 : 54;
+  ["A", "B"].forEach((arm) => {
+    const x = armX(arm), n = arm === "A" ? st.nA : st.nB, cv = arm === "A" ? st.cA : st.cB;
+    D.path(c, [[x - 30, hopY], [x + 30, hopY], [x + 8, hopY + 26], [x - 8, hopY + 26]]); c.closePath(); c.fillStyle = arm === "A" ? C.blueT : C.ochreT; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+    D.text(c, arm === "A" ? "A · current" : "B · new button", x, hopY - 10, { size: f, align: "center", weight: 600 });
+    D.line(c, [[x, hopY + 26], [x, splitY]], { lw: 1.2 });
+    D.path(c, [[x - 10, splitY + 12], [x, splitY], [x + 10, splitY + 12]]); c.lineWidth = 1.4; c.strokeStyle = C.ink; c.stroke();
+    const lx = x - cupW * 0.7, rx = x + cupW * 0.7;
+    D.line(c, [[x - 6, splitY + 8], [lx, cupY - 12]], { lw: 1, stroke: "rgba(22,27,38,.35)" }); D.line(c, [[x + 6, splitY + 8], [rx, cupY - 12]], { lw: 1, stroke: "rgba(22,27,38,.35)" });
+    [[lx, cv, C.green, "converted"], [rx, n - cv, C.grey, "left"]].forEach(([cx, k, col, lab]) => {
+      const h = small ? 30 : 46, fill = clamp(k / Math.max(40, (arm === "A" ? st.nA : st.nB) * (lab === "left" ? 1 : 0.25)));
+      D.box(c, cx - cupW / 2, cupY - h + h * (1 - fill), cupW, h * fill, { r: 0, fill: col, stroke: null }); c.globalAlpha = 1;
+      D.line(c, [[cx - cupW / 2, cupY - h], [cx - cupW / 2 + 3, cupY], [cx + cupW / 2 - 3, cupY], [cx + cupW / 2, cupY - h]], { lw: 1.4 });
+      D.text(c, String(k), cx, cupY + 12, { size: f, font: "mono", align: "center" }); if (!small) D.text(c, lab, cx, cupY + 28, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+    });
+  });
+  st.balls.forEach((b) => { const x = armX(b.arm), side = b.conv ? -1 : 1, pts = [[x, hopY + 10], [x, splitY], [x + side * cupW * 0.7, cupY - 14]], p = D.along(pts, ease(b.t)); D.circ(c, p[0], p[1], 3.6, { fill: b.t > 0.55 ? (b.conv ? C.green : C.grey) : C.blue, stroke: null }); });
+  const p = pval(st.nA, st.cA, st.nB, st.cB), srm = srmP() < 0.01;
+  if (!small) {
+    // CI chart
+    const gx = W * 0.54, gw = W - gx - 24, gy = top, lo = 0.04, hi = 0.2, X = (v) => gx + ((clamp(v, lo, hi) - lo) / (hi - lo)) * gw;
+    D.text(c, "conversion rate, 95% CI", gx, gy - 8, { size: 10, font: "mono", color: C.ink2 });
+    for (let v = 0.05; v <= 0.2001; v += 0.05) { D.line(c, [[X(v), gy + 4], [X(v), gy + 76]], { stroke: "rgba(22,27,38,.12)", lw: 1 }); D.text(c, `${Math.round(v * 100)}%`, X(v), gy + 88, { size: 9.5, font: "mono", align: "center", color: C.ink3 }); }
+    [["A", st.nA, st.cA, C.blue, 24], ["B", st.nB, st.cB, C.ochre, 56]].forEach(([arm, n, cc, col, yy]) => { const [a, b, m] = ci(n, cc), y = gy + yy; if (n) { D.line(c, [[X(a), y], [X(b), y]], { stroke: col, lw: 3 }); D.line(c, [[X(a), y - 6], [X(a), y + 6]], { stroke: col, lw: 1.5 }); D.line(c, [[X(b), y - 6], [X(b), y + 6]], { stroke: col, lw: 1.5 }); D.circ(c, X(m), y, 4.5, { fill: col, stroke: C.ink, lw: 1 }); } D.text(c, arm, gx - 10, y, { size: 11, align: "right", weight: 600 }); });
+    // p gauge + trace
+    const py = gy + 150;
+    D.gauge(c, gx + 40, py, 30, 1 - clamp(p), { label: "1 − p", value: p < 0.001 ? "<.001" : p.toFixed(3), red: 0.95 });
+    const tx = gx + 96, tw = gw - 96, th = 70, ty = py - 34, Y = (v) => ty + th - (Math.log10(Math.max(v, 1e-4)) / -4) * th;
+    D.line(c, [[tx, ty], [tx, ty + th], [tx + tw, ty + th]], { lw: 1 }); D.line(c, [[tx, Y(0.05)], [tx + tw, Y(0.05)]], { stroke: C.red, lw: 1, dash: [4, 3] });
+    D.text(c, "p = 0.05", tx + tw, Y(0.05) - 8, { size: 9.5, font: "mono", align: "right", color: C.red }); D.text(c, "p-value over time", tx, ty - 8, { size: 9.5, font: "mono", color: C.ink2 });
+    if (st.trace.length > 1) D.line(c, st.trace.map((v, i) => [tx + (i / 239) * tw, Y(v)]), { stroke: C.ink, lw: 1.3 });
+    // SRM lamp and sample size hint
+    const sy = py + 66; D.lamp(c, gx + 8, sy, 6, srm, C.red); D.text(c, srm ? "Sample ratio mismatch: don't trust this" : "Split looks healthy", gx + 22, sy, { size: 11, color: srm ? C.red : C.ink2 });
+    const d = PA * st.lift, need = d > 0 ? Math.round((16 * PA * (1 - PA)) / (d * d)) : Infinity;
+    D.text(c, `Needed for 80% power: ${isFinite(need) ? need.toLocaleString("en-IN") : "∞"} per arm`, gx + 22, sy + 22, { size: 11, font: "mono", color: C.ink2 });
+    // A/A batch grid
+    if (st.aa) { const ay = sy + 44, cell = Math.min(11, (gw - 10) / 20); st.aa.res.forEach((r, i) => { if (i / 100 > st.aa.t * 1.5) return; const x = gx + (i % 20) * (cell + 2), y = ay + Math.floor(i / 20) * (cell + 2); D.box(c, x, y, cell, cell, { r: 2, fill: r.peek ? C.red : C.fill2, stroke: null }); }); if (st.aa.t > 0.7) { D.text(c, `${st.aa.peek} of 100 identical tests "won" with peeking`, gx, ay + 5 * (cell + 2) + 12, { size: 10.5, color: C.red, weight: 600 }); D.text(c, `${st.aa.end} of 100 when checked once at the end`, gx, ay + 5 * (cell + 2) + 28, { size: 10.5, color: C.ink2 }); } }
+    D.balloon(c, 1, "Splitter", armX("A") + 2, splitY + 2, armX("A") + 40, splitY - 28, "right");
+  } else if (st.aa && !st.aa.toasted) { st.aa.toasted = true; Lab.toast(`${st.aa.peek} of 100 identical tests "won" with peeking`); }
+  if (p < 0.05 && st.lift >= 0.15 && st.nA > 300) st.sig = true;
+  Lab.explain(explainNow());
+  Lab.status(srm ? "Split is off: check assignment before reading results" : p < 0.05 && st.nA > 100 ? `Significant at 5% (p = ${p.toFixed(3)})` : st.run ? "Collecting visitors…" : "Press Run to send visitors");
+  const ra = st.nA ? st.cA / st.nA : 0, rb = st.nB ? st.cB / st.nB : 0;
+  ro("n", `${st.nA.toLocaleString("en-IN")} / ${st.nB.toLocaleString("en-IN")}`, srm ? "hot" : ""); ro("a", `${(ra * 100).toFixed(1)}%`); ro("b", `${(rb * 100).toFixed(1)}%`);
+  ro("lift", ra ? `${rb >= ra ? "+" : ""}${Math.round(((rb - ra) / ra) * 100)}%` : "—"); ro("p", st.nA > 10 ? (p < 0.001 ? "< 0.001" : p.toFixed(3)) : "—", p < 0.05 && st.nA > 10 ? "ok" : "");
+});
+
+const STEPS = {
+  setup: [1, "Randomised split", "Visitors go to A or B at random; each converts or leaves.", C.blue],
+  ci: [2, "Confidence intervals", "Whiskers show the plausible range; they shrink like 1/√n.", C.ochre],
+  pvalue: [3, "p-value", "How surprising would this gap be if A and B were identical?", C.red],
+  small: [3, "Small lift", "A 3% lift is real but needs a huge sample to detect.", C.red],
+  peek: [4, "Peeking", "Stopping at the first p < 0.05 creates false winners.", C.red],
+  srm: [5, "Broken split", "Asked for 50/50, got 55/45: the result can't be trusted.", C.ochre],
+};
+function go(step, el, clicked) {
+  const s = STEPS[step]; if (!s) return; Lab.now(...s); Lab.reseed(11);
+  if (step === "setup") { ui.split.set("ok"); ui.lift.set(20); ui.speed.set(60); setRun(!!clicked || st.run); }
+  if (step === "ci") { ui.split.set("ok"); ui.lift.set(20); ui.speed.set(20); reset(); setRun(true); }
+  if (step === "pvalue") { ui.split.set("ok"); ui.speed.set(400); setRun(true); }
+  if (step === "small") { ui.split.set("ok"); ui.lift.set(3); ui.speed.set(400); setRun(true); st.sawSmall = true; }
+  if (step === "peek") { ui.lift.set(0); ui.speed.set(400); setRun(true); if (clicked) aaBatch(); }
+  if (step === "srm") { ui.lift.set(20); ui.split.set("bug"); ui.speed.set(400); setRun(true); }
+}
+function explainNow() {
+  const p = pval(st.nA, st.cA, st.nB, st.cB), ra = st.nA ? st.cA / st.nA : 0, rb = st.nB ? st.cB / st.nB : 0, lift = ra ? Math.round(((rb - ra) / ra) * 100) : 0, sg = lift >= 0 ? "+" : "";
+  if (st.aa && st.aa.t > 0.7) return `Of 100 tests where A and B were <b>identical</b>, ${st.aa.peek} looked like a win at some point when checked after every 100 visitors. Checked once at the end, only ${st.aa.end} did.`;
+  if (srmP() < 0.01) return `The split is off: <b>${st.nA.toLocaleString("en-IN")}</b> visitors got A but only <b>${st.nB.toLocaleString("en-IN")}</b> got B. Something in the setup is broken, so don't trust any result.`;
+  if (st.nA < 50) return st.run ? "Visitors are arriving. With so few, the numbers jump around a lot. Give it time." : "Press <b>Run</b> to start sending visitors to A and B.";
+  if (p < 0.05) return `B converts <b>${(rb * 100).toFixed(1)}%</b> vs A's ${(ra * 100).toFixed(1)}% (${sg}${lift}%). p = ${p.toFixed(3)}: a gap this big would rarely happen by luck, so it's <b>significant</b>.`;
+  if (st.lift === 0) return `A and B are actually identical, yet B shows ${sg}${lift}% right now. That's pure noise, and the p-value (${p.toFixed(2)}) agrees.`;
+  return `B looks ${sg}${lift}% better, but p = ${p.toFixed(2)}: luck could still explain it. The confidence intervals overlap, so keep collecting visitors.`;
+}
+Lab.follow(go);
+Lab.experiments("ab", [
+  { id: "sig", text: "Reach significance on a real lift", hint: "True lift 15% or more; run until p < 0.05.", test: () => st.sig },
+  { id: "sep", text: "Watch the confidence intervals separate", hint: "Lift 20% or more and a few thousand visitors.", test: () => { const a = ci(st.nA, st.cA), b = ci(st.nB, st.cB); return st.nA > 200 && b[0] > a[1]; } },
+  { id: "aa", text: "Run 100 A/A tests and count the false winners", hint: "Press 100 A/A tests.", test: () => !!st.aa && st.aa.t > 0.8 },
+  { id: "under", text: "Show a real but tiny lift that isn't significant at 5,000 per arm", hint: "True lift 5% or less, fast traffic.", test: () => st.lift > 0 && st.lift <= 0.05 && st.nA >= 5000 && pval(st.nA, st.cA, st.nB, st.cB) > 0.05 },
+  { id: "srm", text: "Catch a sample ratio mismatch", hint: "Switch the split to the buggy one and run.", test: () => srmP() < 0.01 },
+]);
+Lab.drill([
+  ["Sign-ups rose 12% after a launch. How do you know it was the launch?", "Without a randomised control you don't: seasonality, marketing or a holiday could explain it. Run an A/B test, or at least compare with a holdout or a similar period and check for other changes."],
+  ["What does a p-value of 0.03 mean?", "If there were truly no difference, we'd see a gap at least this large only 3% of the time. It doesn't mean there's a 97% chance B is better, and it says nothing about whether the effect is big enough to matter."],
+  ["How do you choose the sample size?", "Pick the minimum effect worth detecting, the baseline rate, significance (usually 5%) and power (usually 80%). Roughly 16·p(1−p)/δ² per arm. Then run whole weeks to cover weekday and weekend behaviour."],
+  ["Why is peeking a problem?", "Each look is another chance for noise to cross the threshold. If you stop at the first p < 0.05, the false positive rate can be several times 5%. Fix the sample size or use a sequential method designed for repeated looks."],
+  ["The test shows B wins, but the split is 52/48 on a million users. What now?", "That's a sample ratio mismatch: with a million users, 52/48 is far beyond chance. Something in assignment or logging is broken, so the result isn't trustworthy. Find the bug first."],
+  ["You tested 20 metrics and one is significant. Ship it?", "Not on that alone. At 5% significance you expect about one false win in 20. Decide the primary metric in advance, treat the rest as guardrails or exploration, and correct for multiple comparisons."],
+]);
+Lab.now(...STEPS.setup);
+</script>
+</body>
+</html>

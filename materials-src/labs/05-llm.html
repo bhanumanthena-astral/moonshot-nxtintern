@@ -1,0 +1,274 @@
+<!--
+file: lab-llm-agent
+theme: navy
+title: Inside an LLM app: sampling, retrieval and agent loops
+description: Spin the next-token wheel with temperature and top-p, run retrieval over a shelf of documents, then watch an agent loop call tools and recover from errors. For AI, GenAI and agent internships.
+fig: Fig. 05 · Generative AI
+figtitle: The <em>token</em> works
+alt: Interactive drawing of a next-token probability wheel, a document retrieval map and an agent loop
+tag: AI and GenAI rounds · LLMs and agents · 18 min
+h1: How an <em>AI agent</em> actually works
+lede: Most AI internship interviews ask the same three things: how does the model pick words, how do you stop it making things up, and how does an agent use tools safely? The machine on the right does all three.
+-->
+<section class="ch" data-step="wheel">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>An LLM predicts one token at a time</h2>
+  <p class="gist">An LLM writes one word-piece at a time, picking each from a list of likely options.</p>
+  <p>Given the text so far, the model scores every token in its vocabulary. A <dfn data-tip="A formula that turns raw scores into probabilities that add up to 100%.">softmax</dfn> turns those scores (logits) into probabilities, and the app <b>samples</b> one. Then it appends that token and does it all again. The wheel shows the candidates for the next word, with slice size equal to probability.</p>
+  <div class="row"><button class="btn show" data-do="spin">Spin once</button><button class="btn show" data-do="spin20">Spin 20 times</button></div>
+  <div class="notice"><ul><li>Bigger slices win more often, but any slice can win.</li><li>After 20 spins, the colour bar under the list shows how often each word came up.</li></ul></div>
+</section>
+
+<section class="ch" data-step="temp">
+  <div class="kicker"><i style="background:var(--red)"></i>Temperature</div>
+  <h2>Temperature reshapes the wheel</h2>
+  <p class="gist">Temperature decides how adventurous each pick is.</p>
+  <p>Logits are divided by the <dfn data-tip="A number the scores are divided by before softmax. Low makes the top word dominate; high evens things out.">temperature</dfn> before the softmax. Low temperature (0.2) sharpens the wheel until the top word takes almost all of it: predictable, good for code and extraction. High temperature (1.5) flattens it so odd words like "pizza" get real slices: more varied, more mistakes. Temperature 0 means always take the top word (greedy).</p>
+  <div class="row"><button class="btn show" data-do="cold">Temperature 0.2</button><button class="btn show" data-do="hot">Temperature 1.6</button></div>
+  <div class="notice"><ul><li>At 0.2 one colour fills almost the whole wheel.</li><li>At 1.6 the slices even out and odd words start appearing.</li></ul></div>
+</section>
+
+<section class="ch" data-step="topp">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Top-p</div>
+  <h2>Top-p cuts off the long tail</h2>
+  <p class="gist">Top-p throws away the unlikely options before picking.</p>
+  <p><dfn data-tip="Keep only the likeliest words whose chances add up to p (say 80%), then pick among those.">Top-p</dfn> (nucleus sampling) keeps the smallest set of words whose probabilities add up to p, drops the rest (the greyed bars), and renormalises. At p = 0.8 the silly tail never gets sampled, even at a higher temperature. <b>Top-k</b> does the same with a fixed count instead.</p>
+  <div class="row"><button class="btn show" data-do="topp">Top-p 0.8 at temperature 1.3</button></div>
+  <div class="notice"><ul><li>Hatched grey bars are words that were cut. They vanish from the wheel.</li><li>The kept words are scaled up so they still add to 100%.</li></ul></div>
+</section>
+
+<section class="ch" data-step="rag">
+  <div class="kicker"><i style="background:var(--green)"></i>Retrieval</div>
+  <h2>RAG: look it up before answering</h2>
+  <p class="gist">RAG looks up your documents first, so the answer is based on facts instead of guesses.</p>
+  <p>A model only knows what was in its training data, and it will confidently invent the rest. <dfn data-tip="RAG: search your own documents for relevant passages and paste them into the prompt before the model answers.">Retrieval-augmented generation</dfn> fixes that for your own documents: split them into chunks, turn each chunk into an <dfn data-tip="A list of numbers that captures what a piece of text means, so similar texts get similar numbers.">embedding</dfn> (a point where similar meanings sit close together), and at question time fetch the nearest <b>k</b> chunks and paste them into the prompt.</p>
+  <p>Ask a question and watch the radar find the nearest chunks and load them into the context window. Turn retrieval off and the model guesses.</p>
+  <div class="row"><button class="btn show" data-do="rag">Ask with retrieval</button><button class="btn show" data-do="norag">Ask without it</button></div>
+  <div class="notice"><ul><li>The green ring reaches out to the nearest chunks.</li><li>Those chunks fill the context window, then the answer appears with citations like [1].</li><li>Turn retrieval off and ask again: the answer turns red.</li></ul></div>
+</section>
+
+<section class="ch" data-step="agent">
+  <div class="kicker"><i style="background:var(--blue)"></i>Agents</div>
+  <h2>An agent is a loop: think, call a tool, read the result</h2>
+  <p class="gist">An agent is a loop: think, use a tool, read the result, repeat.</p>
+  <p>An agent gives the model a list of <dfn data-tip="Functions the model is allowed to ask your code to run, like search or send email.">tools</dfn> (functions with a name, description and JSON arguments). The model replies either with a final answer or with a tool call; your code runs the tool, appends the result, and asks again. That loop repeats until the task is done.</p>
+  <div class="codebox"><div class="cap">the whole loop</div><pre>while steps &lt; max_steps:
+    reply = model(messages, tools)
+    if reply.tool_call is None:
+        return reply.text
+    result = run(reply.tool_call)   # validate first
+    messages.append(result)
+    steps += 1</pre></div>
+  <p>Real agents fail in boring ways: a tool times out, returns an error, or the model loops. Turn on tool errors and watch it retry, then hit the step budget and hand over to a human.</p>
+  <div class="row"><button class="btn show" data-do="agent">Run the agent</button><button class="btn show" data-do="fail">Run with a flaky tool</button></div>
+  <div class="notice"><ul><li>The dot travels round Think, Tool and Result.</li><li>The transcript shows each tool call and what came back.</li><li>With the flaky tool, watch the retries and the step budget dial.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>LLM apps on one card</h2>
+  <dl class="cheat">
+    <div><dt>Sampling</dt><dd>softmax(logits / T). T → 0 is greedy; higher T is more varied. Top-p keeps the smallest set reaching p.</dd></div>
+    <div><dt>Context window</dt><dd>Prompt + retrieved text + history + answer must fit. Long contexts cost more and can bury the key fact.</dd></div>
+    <div><dt>RAG</dt><dd>Chunk → embed → store → retrieve top-k by cosine similarity → answer with citations.</dd></div>
+    <div><dt>Hallucination</dt><dd>Ground answers in retrieved text, ask for citations, let the model say "not found", and evaluate.</dd></div>
+    <div><dt>Tools</dt><dd>Name, description and JSON schema. Validate arguments; never run what the model writes blindly.</dd></div>
+    <div><dt>Agent safety</dt><dd>Step and cost budgets, timeouts, retries with backoff, human approval for irreversible actions.</dd></div>
+    <div><dt>Evaluation</dt><dd>A fixed test set with expected answers; measure accuracy, groundedness, latency and cost per task.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const TOK = [["Monday", 3.0], ["Friday", 2.6], ["Zoom", 2.1], ["campus", 1.6], ["time", 1.2], ["Tuesday", 1.0], ["pizza", -0.6], ["Mars", -1.6]];
+const COL = [C.blue, C.ochre, C.green, C.red, "#7a5af5", "#0f9bb0", "#c2558a", "#8a8f99"];
+const DOCS = [
+  ["Stipend: ₹25,000 a month", 0.78, 0.22, 40, "stipend"], ["Interviews: 3 rounds", 0.25, 0.3, 30, "rounds"], ["Round 2 is live coding", 0.3, 0.42, 28, "rounds"],
+  ["Office: Bengaluru, hybrid", 0.62, 0.7, 30, "where"], ["Laptop is provided", 0.6, 0.94, 24, "where"], ["Duration: 6 months", 0.86, 0.38, 24, "stipend"],
+  ["Apply by 20 Dec", 0.12, 0.62, 22, "rounds"], ["Dress code: casual", 0.58, 0.52, 22, "where"], ["Paid leave: 1 day a month", 0.9, 0.12, 30, "stipend"], ["Mentor for each intern", 0.06, 0.84, 26, "rounds"],
+];
+const QS = { stipend: ["What is the monthly stipend?", 0.74, 0.27, "₹25,000 a month [1]", "₹40,000 a month"], rounds: ["How many interview rounds?", 0.26, 0.37, "3 rounds; round 2 is live coding [1][2]", "Usually 5 rounds"], where: ["Where will I work?", 0.6, 0.62, "Bengaluru, hybrid [1]", "Fully remote"] };
+const st = { mode: "sample", T: 1, p: 1, angle: 0, spin: 0, spinV: 0, picked: null, tally: {}, n: 0, queue: 0, q: "stipend", k: 3, rag: true, ask: 0, answered: false, agentT: 0, agent: null, flaky: false, budget: 8, seenHot: false, seenCold: false, cut: false };
+function dist() {
+  const ex = TOK.map(([, l]) => Math.exp(l / Math.max(0.05, st.T))), s = ex.reduce((a, b) => a + b, 0), pr = ex.map((e) => e / s);
+  const order = pr.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]); let cum = 0; const keep = new Set();
+  for (const [p, i] of order) { if (cum < st.p - 1e-9 || keep.size === 0) { keep.add(i); cum += p; } }
+  const ks = pr.reduce((a, p, i) => a + (keep.has(i) ? p : 0), 0);
+  return TOK.map((t, i) => ({ t: t[0], raw: pr[i], p: keep.has(i) ? pr[i] / ks : 0, keep: keep.has(i), i }));
+}
+function sample() { const d = dist(); let r = Lab.rnd(), acc = 0; for (const x of d) { acc += x.p; if (r <= acc) return x.i; } return d.find((x) => x.keep).i; }
+function spin(n = 1) { if (st.spinV > 0) { st.queue += n; return; } st.picked = sample(); st.spin = 0; st.spinV = 1; st.queue += n - 1; }
+const nearest = () => { const q = QS[st.q]; return DOCS.map((d, i) => ({ i, d, dist: Math.hypot(d[1] - q[1], d[2] - q[2]) })).sort((a, b) => a.dist - b.dist); };
+function ask() { st.ask = 0.0001; st.answered = false; }
+const SCRIPT = [
+  ["think", "Plan: find ML internships closing this week"], ["tool", "search_listings(role=\"ML\", closes_within=7)"], ["obs", "→ 5 results"],
+  ["think", "Keep the ones open to 3rd years"], ["tool", "filter(year=3)"], ["obs", "→ 3 results"],
+  ["think", "Draft a note to the TPO about them"], ["tool", "draft_email(to=\"TPO\", items=3)"], ["obs", "→ draft saved, not sent"], ["done", "Done: 3 listings and a draft for you to review"],
+];
+function runAgent() { st.agent = { i: 0, log: [], steps: 0, t: 0, fails: 0, end: "" }; st.agentT = 0; }
+function agentTick(dt) {
+  const a = st.agent; if (!a || a.end) return; a.t += dt; if (a.t < 0.9) return; a.t = 0;
+  const [kind, text] = SCRIPT[a.i];
+  if (kind === "tool") { a.steps++; if (a.steps > st.budget) { a.log.push(["stop", `Step budget of ${st.budget} used up: handing over to a human`]); a.end = "budget"; return; } }
+  if (kind === "obs" && st.flaky && SCRIPT[a.i - 1][1].startsWith("filter") && a.fails < 3) { a.fails++; a.log.push(["err", `→ error 503, retry ${a.fails} after ${a.fails * 2}s backoff`]); a.i -= 1; a.log.push(["tool", SCRIPT[a.i][1]]); a.steps++; if (a.steps > st.budget) { a.log.push(["stop", `Step budget of ${st.budget} used up: handing over to a human`]); a.end = "budget"; } a.i++; return; }
+  a.log.push([kind, text]); a.i++; if (kind === "done") a.end = "done";
+}
+const ui = Lab.controls([
+  { type: "seg", id: "mode", help: "Which part of the machine to show.", label: "View", value: "sample", options: [["sample", "sampling"], ["rag", "retrieval"], ["agent", "agent loop"]], on: (v) => { st.mode = v; } },
+  { type: "range", id: "T", show: () => st.mode === "sample", help: "Below 1 is focused, above 1 is adventurous.", label: "Temperature", min: 0.1, max: 2, step: 0.1, value: 1, fmt: (v) => v.toFixed(1), on: (v) => { st.T = v; if (v <= 0.3) st.seenCold = true; if (v >= 1.5) st.seenHot = true; } },
+  { type: "range", id: "p", show: () => st.mode === "sample", help: "Keep only the likeliest words that add up to this share.", label: "Top-p", min: 0.3, max: 1, step: 0.05, value: 1, fmt: (v) => v.toFixed(2), on: (v) => { st.p = v; } },
+  { type: "button", id: "spin", show: () => st.mode === "sample", help: "Samples one word from the wheel.", label: "Spin", primary: true, on: () => { ui.mode.set("sample"); spin(1); } },
+  { type: "seg", id: "q", show: () => st.mode === "rag", help: "The question to ask about the internship documents.", label: "Question", value: "stipend", options: [["stipend", "stipend"], ["rounds", "rounds"], ["where", "location"]], on: (v) => { st.q = v; ui.mode.set("rag"); ask(); } },
+  { type: "range", id: "k", show: () => st.mode === "rag", help: "How many nearest chunks to fetch.", label: "Top k", min: 1, max: 6, step: 1, value: 3, on: (v) => { st.k = v; ask(); } },
+  { type: "seg", id: "rag", show: () => st.mode === "rag", help: "Off means the model answers from memory.", label: "Retrieval", value: "on", options: [["on", "on"], ["off", "off"]], on: (v) => { st.rag = v === "on"; ask(); } },
+  { type: "seg", id: "flaky", show: () => st.mode === "agent", help: "Flaky makes the search tool fail sometimes.", label: "Search tool", value: "ok", options: [["ok", "reliable"], ["flaky", "flaky"]], on: (v) => { st.flaky = v === "flaky"; } },
+  { type: "button", id: "agent", show: () => st.mode === "agent", help: "Runs the agent on its task.", label: "Run agent", on: () => { ui.mode.set("agent"); runAgent(); } },
+]);
+const ro = Lab.readouts([["a", "Temperature"], ["b", "Top-p"], ["c", "Words kept"], ["d", "Top word"], ["e", "Last pick"]]);
+const relabel = (ls) => document.querySelectorAll("#ro dt").forEach((d, i) => { if (d.textContent !== ls[i]) d.textContent = ls[i]; });
+
+Lab.tick((dt) => {
+  if (st.spinV > 0) { st.spin += dt * 1.6; if (st.spin >= 1) { st.spinV = 0; st.n++; const w = TOK[st.picked][0]; st.tally[w] = (st.tally[w] || 0) + 1; if (st.queue > 0) { st.queue--; spin(1); } } }
+  if (st.ask > 0 && st.ask < 4) { st.ask += dt; if (st.ask > 2.2) st.answered = true; }
+  agentTick(dt);
+});
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, f = small ? 10 : 11.5, top = small ? 62 : 104;
+  if (st.mode === "sample") {
+    const d = dist(), R = Math.min(small ? W * 0.27 : W * 0.2, (H - top) * 0.34), cx = small ? R + 20 : W * 0.26, cy = top + R + 44;
+    D.text(c, "Your internship interview is on ___", small ? 14 : 22, top + 6, { size: small ? 12 : 15, font: "serif", italic: true }); relabel(["Temperature", "Top-p", "Words kept", "Top word", "Last pick"]);
+    // wheel angle: the picked slice centre lands under the top pointer
+    const target = st.picked != null ? -Math.PI / 2 - (d.slice(0, st.picked).reduce((s, x) => s + x.p, 0) + d[st.picked].p / 2) * Math.PI * 2 : -Math.PI / 2;
+    const rot = st.spinV > 0 ? target - (1 - ease(st.spin)) * Math.PI * 8 : target;
+    let a = rot;
+    d.forEach((x, i) => { if (x.p <= 0) return; const a2 = a + x.p * Math.PI * 2; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, a, a2); c.closePath(); c.fillStyle = COL[i]; c.globalAlpha = st.picked === i && st.spinV === 0 ? 1 : 0.78; c.fill(); c.globalAlpha = 1; c.lineWidth = 1.2; c.strokeStyle = C.paper; c.stroke(); if (x.p > 0.06) { const am = (a + a2) / 2; D.text(c, x.t, cx + Math.cos(am) * R * 0.64, cy + Math.sin(am) * R * 0.64, { size: f - 1, align: "center", color: "#fff", weight: 600 }); } a = a2; });
+    D.circ(c, cx, cy, R, { fill: null, lw: 1.4 }); D.circ(c, cx, cy, 6, { fill: C.paper });
+    c.beginPath(); c.moveTo(cx, cy - R + 10); c.lineTo(cx - 8, cy - R - 10); c.lineTo(cx + 8, cy - R - 10); c.closePath(); c.fillStyle = C.ink; c.fill();
+    if (st.picked != null && st.spinV === 0) D.text(c, `→ "${TOK[st.picked][0]}"`, cx, cy + R + 22, { size: f + 2, font: "mono", align: "center", color: C.ink });
+    // bars
+    const bx = small ? cx + R + 26 : W * 0.5, bw = W - bx - (small ? 12 : 26), rowH = Math.min(26, (H - top - 50) / TOK.length);
+    d.forEach((x, i) => { const y = top + 26 + i * rowH, w = x.p * bw * 0.9; D.text(c, x.t, bx, y + rowH / 2 - 1, { size: f - 1, font: "mono", color: x.keep ? C.ink : C.ink3 }); const ox = bx + (small ? 50 : 64); D.box(c, ox, y + 4, Math.max(1, (bw - (small ? 50 : 64)) * (x.keep ? x.p : x.raw)), rowH - 9, { r: 2, fill: x.keep ? COL[i] : C.fill2, stroke: null }); if (!x.keep) D.hatch(c, ox, y + 4, Math.max(2, (bw - (small ? 50 : 64)) * x.raw), rowH - 9, 4, "rgba(22,27,38,.35)"); if (!small) D.text(c, `${Math.round((x.keep ? x.p : x.raw) * 100)}%`, W - 26, y + rowH / 2 - 1, { size: 10, font: "mono", align: "right", color: C.ink2 }); });
+    if (!small) {
+      const ty = top + TOK.length * rowH + 50; D.text(c, `last ${st.n} samples`, bx, ty, { size: 10, font: "mono", color: C.ink2 });
+      let x0 = bx; TOK.forEach(([t], i) => { const n = st.tally[t] || 0; if (!n) return; const w = (n / Math.max(1, st.n)) * bw; D.box(c, x0, ty + 10, w, 14, { r: 2, fill: COL[i], stroke: C.paper, lw: 1 }); x0 += w; });
+      D.balloon(c, 1, "Pointer", cx + 6, cy - R - 6, cx + R * 0.7, cy - R - 26, "right");
+    }
+    const top1 = d.filter((x) => x.keep).sort((a, b) => b.p - a.p)[0];
+    ro("a", st.T.toFixed(1)); ro("b", st.p.toFixed(2)); ro("c", `${d.filter((x) => x.keep).length} of ${TOK.length}`, d.some((x) => !x.keep) ? "on" : ""); ro("d", `${top1.t} ${Math.round(top1.p * 100)}%`); ro("e", st.picked != null && st.spinV === 0 ? TOK[st.picked][0] : "—");
+    if (d.some((x) => !x.keep) && st.T >= 1.2) st.cut = true;
+    Lab.explain(explainNow());
+  Lab.status(`softmax(logits / ${st.T.toFixed(1)}), top-p ${st.p.toFixed(2)}`);
+  } else if (st.mode === "rag") {
+    const q = QS[st.q], mw = small ? W - 24 : W * 0.56, mh = H - top - (small ? 70 : 90), mx = 14, my = top;
+    D.box(c, mx, my, mw, mh, { r: 8, fill: "rgba(255,255,255,.55)", lw: 1 });
+    D.text(c, "embedding space", mx + 8, my + 12, { size: 10, font: "mono", color: C.ink2 });
+    const P = (u, v) => [mx + 14 + u * (mw - (small ? 90 : 160)), my + 26 + v * (mh - 44)]; relabel(["Question", "Asked", "Chunks", "Context used", "Answer"]);
+    const near = nearest(), chosen = st.rag ? near.slice(0, st.k).map((n) => n.i) : [], t = clamp(st.ask / 1.2);
+    const [qx, qy] = P(q[1], q[2]);
+    if (st.rag && st.ask > 0) { const rr = near[Math.min(st.k, near.length) - 1].dist * (mw - 28) * ease(t); D.circ(c, qx, qy, rr, { fill: "rgba(23,160,96,.08)", stroke: C.green, dash: [4, 4], lw: 1.2 }); }
+    DOCS.forEach((d, i) => { const [x, y] = P(d[1], d[2]), on = chosen.includes(i) && t >= 1; D.circ(c, x, y, 5, { fill: on ? C.green : C.white, lw: 1.2 }); if (!small || on) D.text(c, small ? d[0].split(":")[0] : d[0], x + 8, y, { size: f - 1.5, color: on ? C.ink : C.ink2 }); });
+    D.circ(c, qx, qy, 7, { fill: C.blue, stroke: C.ink }); D.text(c, "?", qx, qy + 0.5, { size: 10, align: "center", color: "#fff", weight: 700 });
+    // context window
+    const cwx = small ? 14 : mx + mw + 24, cww = small ? W - 28 : W - cwx - 20, cwy = small ? my + mh + 10 : my, CAP = 120;
+    if (!small) D.text(c, "context window", cwx, cwy + 4, { size: 10, font: "mono", color: C.ink2 });
+    const cy0 = small ? cwy : cwy + 16, ch = small ? 22 : mh - 90;
+    D.box(c, cwx, cy0, cww, ch, { r: 6, fill: C.white, lw: 1.2 });
+    let used = 12; D.box(c, cwx + 3, cy0 + 3, small ? cww * 0.1 : cww - 6, small ? 16 : ch * 0.1 - 4, { r: 3, fill: C.blueT, stroke: null });
+    if (!small) D.text(c, "question", cwx + 8, cy0 + 3 + (ch * 0.1 - 4) / 2, { size: 10, font: "mono" });
+    chosen.forEach((i, k) => { const tk = clamp((st.ask - 1.2 - k * 0.2) / 0.5); if (tk <= 0) return; const d = DOCS[i], hh = (d[3] / CAP) * ch, over = used + d[3] > CAP; if (small) { const ww = (d[3] / CAP) * cww; D.box(c, cwx + 3 + (used / CAP) * cww, cy0 + 3, ww - 2, 16, { r: 3, fill: over ? C.redT : C.greenT, stroke: null }); } else { D.box(c, cwx + 3, cy0 + 3 + (used / CAP) * ch, cww - 6, hh - 3, { r: 3, fill: over ? C.redT : C.greenT, stroke: over ? C.red : null }); D.text(c, `[${k + 1}] ${d[0]}`, cwx + 8, cy0 + 3 + (used / CAP) * ch + hh / 2 - 1, { size: 10, color: C.ink }); } used += d[3]; });
+    // answer
+    const ay = small ? H - 26 : cy0 + ch + 30;
+    if (st.answered) { const ok = st.rag && chosen.some((i) => DOCS[i][4] === st.q); D.text(c, ok ? q[3] : q[4], small ? 14 : cwx, ay, { size: small ? 12 : 13, font: "mono", color: ok ? C.green : C.red, weight: 600 }); if (!small) D.text(c, ok ? "grounded: cites the chunks it used" : st.rag ? "missed: k too small to reach the right chunk" : "made up: the model guessed", cwx, ay + 20, { size: 10.5, color: C.ink2 }); }
+    ro("a", st.q); ro("b", st.rag ? "with retrieval" : "from memory"); ro("c", st.rag ? `top ${st.k}` : "none"); ro("d", `${Math.min(used, 999)} / ${CAP} tokens`, used > CAP ? "hot" : ""); ro("e", st.answered ? (st.rag && chosen.some((i) => DOCS[i][4] === st.q) ? "grounded" : "made up") : "—", st.answered ? (st.rag && chosen.some((i) => DOCS[i][4] === st.q) ? "ok" : "hot") : "");
+    Lab.status(st.rag ? `retrieve top ${st.k} by similarity` : "retrieval off: the model answers from memory");
+  } else {
+    const R = Math.min(small ? 58 : 84, (H - top) * 0.3), cx = small ? W / 2 : W * 0.76, cy = small ? top + R + 10 : top + R + 40;
+    const nodes = [["Think", -Math.PI / 2, C.blue], ["Tool", Math.PI / 6, C.ochre], ["Result", (5 * Math.PI) / 6, C.green]];
+    D.circ(c, cx, cy, R, { fill: null, lw: 1.2, dash: [5, 5] });
+    const a = st.agent, last = a && a.log.length ? a.log[a.log.length - 1][0] : "", hot = { think: 0, tool: 1, obs: 2, err: 1 }[last];
+    nodes.forEach(([n, an, col], i) => { const x = cx + Math.cos(an) * R, y = cy + Math.sin(an) * R; D.circ(c, x, y, small ? 20 : 26, { fill: hot === i && !a.end ? col : C.white, lw: 1.4 }); D.text(c, n, x, y, { size: small ? 8.5 : 10, align: "center", color: hot === i && !a.end ? "#fff" : C.ink, weight: 600 }); });
+    if (a && !a.end) { const ang = -Math.PI / 2 + (T * 1.4) % (Math.PI * 2); D.circ(c, cx + Math.cos(ang) * R, cy + Math.sin(ang) * R, 4, { fill: C.ink, stroke: null }); }
+    D.gauge(c, cx, cy, small ? 22 : 30, a ? clamp(a.steps / st.budget) : 0, { label: small ? "" : "STEP BUDGET", value: a ? `${a.steps}/${st.budget}` : `0/${st.budget}`, red: 0.75 });
+    // transcript
+    const lx = small ? 14 : 22, lw = small ? W - 28 : W * 0.5, ly = small ? cy + R + 34 : top + 14; relabel(["Steps", "Budget used", "Search tool", "Retries", "Result"]);
+    const lines = a ? a.log.slice(small ? -4 : -11) : [];
+    if (!a) D.text(c, "Task: find ML internships closing this week and draft a note to the TPO", lx, ly, { size: f, color: C.ink2 });
+    lines.forEach(([k, t2], i) => { const y = ly + i * (small ? 17 : 24), col = { think: C.blue, tool: C.ochre, obs: C.green, err: C.red, stop: C.red, done: C.green }[k]; D.text(c, { think: "think", tool: "tool ", obs: "  ", err: "  ", stop: "stop ", done: "done " }[k], lx, y, { size: f - 1.5, font: "mono", color: col }); const s = small && t2.length > 46 ? t2.slice(0, 45) + "…" : !small && t2.length > 58 ? t2.slice(0, 57) + "…" : t2; D.text(c, s, lx + 44, y, { size: f - 1.5, font: "mono", color: k === "err" || k === "stop" ? C.red : C.ink }); });
+    ro("a", a ? String(a.steps) : "0"); ro("b", a ? `${Math.round((a.steps / st.budget) * 100)}%` : "0%"); ro("c", st.flaky ? "flaky search" : "reliable", st.flaky ? "hot" : ""); ro("d", a ? `${a.fails} retries` : "—"); ro("e", a ? (a.end === "done" ? "finished" : a.end === "budget" ? "handed over" : "running") : "—", a && a.end === "done" ? "ok" : a && a.end ? "hot" : "");
+    Lab.status("model → tool → result → model");
+  }
+});
+
+const STEPS = {
+  wheel: [1, "Next-token wheel", "Slice size is probability. Spin to sample the next word.", C.blue],
+  temp: [2, "Temperature", "Divide logits by T: low T sharpens, high T flattens.", C.red],
+  topp: [3, "Top-p", "Keep the smallest set reaching p, renormalise, drop the tail.", C.ochre],
+  rag: [4, "Retrieval", "Embed the question, fetch the nearest k chunks, answer from them.", C.green],
+  agent: [5, "Agent loop", "Think, call a tool, read the result, repeat within a budget.", C.blue],
+};
+function go(step) {
+  const map = { spin: "wheel", spin20: "wheel", cold: "temp", hot: "temp", norag: "rag", fail: "agent" };
+  const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "wheel") { ui.mode.set("sample"); ui.T.set(1); ui.p.set(1); }
+  if (step === "spin") { ui.mode.set("sample"); spin(1); }
+  if (step === "spin20") { ui.mode.set("sample"); st.tally = {}; st.n = 0; spin(20); }
+  if (step === "temp" || step === "cold") { ui.mode.set("sample"); ui.p.set(1); ui.T.set(step === "cold" ? 0.2 : 0.5); }
+  if (step === "hot") { ui.mode.set("sample"); ui.p.set(1); ui.T.set(1.6); spin(1); }
+  if (step === "topp") { ui.mode.set("sample"); ui.T.set(1.3); ui.p.set(0.8); }
+  if (step === "rag" || step === "norag") { ui.mode.set("rag"); ui.rag.set(step === "rag" ? "on" : "off"); }
+  if (step === "agent" || step === "fail") { ui.flaky.set(step === "fail" ? "flaky" : "ok"); ui.mode.set("agent"); runAgent(); }
+}
+function explainNow() {
+  if (st.mode === "sample") {
+    const d = dist(), kept = d.filter((x) => x.keep), top = [...kept].sort((a, b) => b.p - a.p)[0];
+    if (st.spinV > 0) return "Spinning… the pointer lands on each word with a chance equal to its slice size.";
+    const pick = st.picked != null ? `Last pick: <b>"${TOK[st.picked][0]}"</b>. ` : "";
+    if (st.T <= 0.3) return pick + `Low temperature: <b>${top.t}</b> takes ${Math.round(top.p * 100)}% of the wheel, so the model almost always says the same thing.`;
+    if (kept.length < TOK.length) return pick + `Top-p ${st.p.toFixed(2)} keeps only the ${kept.length} likeliest words (grey bars are cut), so silly words like "Mars" can't be picked.`;
+    if (st.T >= 1.4) return pick + `High temperature flattens the wheel: even <b>"pizza"</b> gets a ${Math.round(d[6].p * 100)}% slice. More variety, more nonsense.`;
+    return pick + `Temperature ${st.T.toFixed(1)}: <b>${top.t}</b> is likeliest at ${Math.round(top.p * 100)}%, but other words still win sometimes. Spin a few times.`;
+  }
+  if (st.mode === "rag") {
+    if (!st.answered && st.ask > 0) return st.rag ? `Turning the question into a point, then fetching the <b>${st.k} nearest</b> chunks into the context window.` : "Retrieval is off, so nothing goes into the context window. The model has to answer from memory.";
+    if (st.answered) { const ok = st.rag && nearest().slice(0, st.k).some((n) => n.d[4] === st.q); return ok ? "Grounded answer: the right chunk was in the context, so the model could quote it and cite it." : st.rag ? `The ${st.k} nearest chunks missed the one with the answer. Raise <b>Top k</b> and ask again.` : "Without retrieval the model made up a confident, wrong answer. That's called a <b>hallucination</b>."; }
+    return "Pick a question. Each dot is a chunk of an internship's documents, placed so similar meanings sit close together.";
+  }
+  const a = st.agent;
+  if (!a) return "Press <b>Run agent</b>. The model will think, call tools and read the results in a loop until the task is done.";
+  if (a.end === "done") return "Finished within budget: the agent searched, filtered and drafted a note, and left the sending to you.";
+  if (a.end === "budget") return "The flaky tool kept failing, so the agent used up its step budget and handed over to a human instead of looping forever.";
+  const lastE = a.log[a.log.length - 1];
+  if (lastE && lastE[0] === "err") return "The tool returned an error. The agent waits a little longer each time, then retries. Each retry costs a step.";
+  return `Step ${a.steps} of ${st.budget}: the model picks the next action, your code runs the tool, and the result goes back to the model.`;
+}
+Lab.follow(go);
+Lab.experiments("llm", [
+  { id: "greedy", text: "Make the wheel nearly greedy", hint: "Temperature 0.2 or lower: the top word takes most of the wheel.", test: () => st.T <= 0.25 && dist()[0].p > 0.85 },
+  { id: "tail", text: "Cut off the silly tail at a high temperature", hint: "Temperature 1.2 or more, top-p below 1.", test: () => st.cut },
+  { id: "rag", text: "Get a grounded answer for every question", hint: "Retrieval on; ask about stipend, rounds and location.", test: () => { st.okQ = st.okQ || {}; if (st.mode === "rag" && st.answered && st.rag && nearest().slice(0, st.k).some((n) => n.d[4] === st.q)) st.okQ[st.q] = 1; return Object.keys(st.okQ).length === 3; } },
+  { id: "halluc", text: "Catch the model making something up", hint: "Turn retrieval off and ask.", test: () => st.mode === "rag" && st.answered && !st.rag },
+  { id: "budget", text: "Watch the agent hand over to a human", hint: "Flaky search tool, then run the agent.", test: () => !!(st.agent && st.agent.end === "budget") },
+]);
+Lab.drill([
+  ["What does temperature do?", "It divides the logits before the softmax. Below 1 the distribution gets sharper and outputs become predictable; above 1 it flattens and rare tokens appear more often. Use low temperature for extraction and code, higher for brainstorming."],
+  ["Explain RAG in 30 seconds.", "Split your documents into chunks, embed each one, and store the vectors. For a question, embed it, retrieve the most similar chunks, and put them in the prompt with an instruction to answer only from them and cite them. It grounds answers in your data without retraining."],
+  ["Your RAG bot gives wrong answers. How do you debug it?", "Check retrieval first: are the right chunks in the top k? If not, fix chunking, embeddings, add keyword search (hybrid) or a reranker. If they are, fix the prompt, the context order, or the model. Measure both with a labelled test set."],
+  ["What is an agent, and how is it different from a chatbot?", "An agent is a model in a loop with tools: it decides which function to call, your code runs it, the result goes back, and it continues until the task is done. A chatbot only produces text."],
+  ["How would you make an agent safe to run?", "Validate tool arguments against a schema, limit steps, time and cost, add timeouts and retries with backoff, log every call, keep tools least-privilege, and require human approval for anything irreversible like sending, paying or deleting."],
+  ["How do you reduce hallucinations?", "Ground answers in retrieved sources, ask for citations, let the model say it doesn't know, lower temperature for factual tasks, and evaluate on a test set that includes unanswerable questions."],
+]);
+Lab.now(...STEPS.wheel);

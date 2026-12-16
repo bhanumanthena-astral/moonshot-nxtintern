@@ -1,0 +1,268 @@
+<!--
+file: lab-traffic
+theme: teal
+title: Keeping a service up: load balancers, queues and caches
+description: Push traffic through servers, watch queues and p95 latency explode near full load, then fix it with more servers, a cache and health checks. For backend, SRE and DevOps interviews.
+fig: Fig. 02 · System design
+figtitle: The <em>traffic</em> rig
+alt: Interactive drawing of requests flowing from users through a cache and a load balancer into server queues
+tag: Backend and SRE rounds · System design · 18 min
+h1: Keep the service up when <em>traffic</em> doubles
+lede: Every backend and SRE interview gets here eventually: what happens when load grows? Pour requests into the rig, watch queues form and latency explode near full load, then fix it the way real teams do.
+-->
+<section class="ch" data-step="one">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>One server, a steady stream</h2>
+  <p class="gist">A server does one request at a time. Everything else waits in its queue.</p>
+  <p>Each dot is a request. It travels to a server, waits in that server's <dfn data-tip="A waiting line. Requests sit here until the server is free.">queue</dfn> if the server is busy, gets processed, and leaves. This server handles about 20 requests a second (50 ms each). At 12 a second it's busy 60% of the time and nobody waits long.</p>
+  <p>Watch the two numbers interviewers care about: <dfn data-tip="Sort all response times: 95% are faster than this number. It shows what your slower users feel.">p95 latency</dfn> (95% of requests are faster than this) and <dfn data-tip="Requests turned away because the queue was full. The user sees an error.">dropped requests</dfn> (the queue was full, so the user got an error).</p>
+  <div class="notice"><ul><li>Blue dots travel to the server, wait in the queue, then leave on the right.</li><li>The utilisation dial sits near 60%: busy, with room to spare.</li><li>p95 latency stays low because the queue is nearly always empty.</li></ul></div>
+</section>
+
+<section class="ch" data-step="queue">
+  <div class="kicker"><i style="background:var(--red)"></i>Queueing</div>
+  <h2>At 95% busy, latency doesn't creep up. It explodes</h2>
+  <p class="gist">When a server is almost always busy, waiting time shoots up, not just a little.</p>
+  <p>Push the traffic to 19 a second. The server is still "keeping up" on average, but requests arrive in bursts, so a queue builds and takes ages to drain. The little chart in the corner is the textbook curve: wait time grows like <code>1 / (1 − utilisation)</code>. Going from 50% to 90% busy multiplies waiting by five.</p>
+  <p>That's why teams alert well before 100% CPU, and why "the average looks fine" is never a good answer. Averages hide the slow tail; percentiles show it.</p>
+  <div class="row"><button class="btn show" data-do="queue">Push it to 95% busy</button></div>
+  <div class="notice"><ul><li>The queue fills with dots, even though traffic only went up a little.</li><li>The dot on the small "wait vs busy" curve climbs the steep part.</li><li>When the queue is full, dots fall into the dropped tray: those users got an error.</li></ul></div>
+</section>
+
+<section class="ch" data-step="scale">
+  <div class="kicker"><i style="background:var(--blue)"></i>Scale out</div>
+  <h2>Add servers behind a load balancer</h2>
+  <p class="gist">More servers share the work, and a load balancer decides who gets each request.</p>
+  <p><dfn data-tip="Adding more machines that share the work.">Horizontal scaling</dfn> adds more machines; <dfn data-tip="Replacing a machine with a bigger, faster one.">vertical scaling</dfn> buys a bigger one. A load balancer spreads requests across the servers. <b>Round robin</b> takes turns; <dfn data-tip="Send each request to the server with the shortest queue. Also called least connections.">least busy</dfn> sends each request to the shortest queue, which copes better when some requests take longer than others.</p>
+  <div class="row"><button class="btn show" data-do="scale">Three servers, 50 requests a second</button></div>
+  <div class="notice"><ul><li>Three queues now, each much shorter.</li><li>Switch Balancing to round robin and back: least busy keeps the queues more even.</li></ul></div>
+</section>
+
+<section class="ch" data-step="cache">
+  <div class="kicker"><i style="background:var(--green)"></i>Caching</div>
+  <h2>The fastest request is the one that never reaches a server</h2>
+  <p class="gist">Answers kept in memory skip the server entirely, so the servers do less work.</p>
+  <p>A cache keeps recent answers in memory. A <b>hit</b> returns in a couple of milliseconds (the green dots going back), and a <b>miss</b> goes on to a server and stores the answer for next time. At a 70% hit rate, the servers only see 30% of the traffic.</p>
+  <p>The hard part is <dfn data-tip="Removing or refreshing cached answers when the real data changes, so users don&#x27;t see old values.">invalidation</dfn>: when the data changes, stale answers must expire (a TTL) or be deleted. Payment balances are rarely cached for that reason; product pages almost always are.</p>
+  <div class="row"><button class="btn show" data-do="cache">Turn the cache up to 70%</button></div>
+  <div class="notice"><ul><li>Green dots loop back from the cache without touching a server.</li><li>The server gears slow down and the utilisation dial drops.</li></ul></div>
+</section>
+
+<section class="ch" data-step="fail">
+  <div class="kicker"><i style="background:var(--red)"></i>Failure</div>
+  <h2>A server dies. Does anyone notice?</h2>
+  <p class="gist">Servers die. Spare capacity, health checks and safe retries keep users happy.</p>
+  <p>Kill a server. Requests already in its queue are lost, and until the load balancer's <dfn data-tip="A small request the load balancer sends every few seconds to see if a server still answers.">health check</dfn> notices (about a second here), new requests keep going to it and fail too. After that, traffic flows to the survivors, so you need enough spare capacity to absorb the loss. This is why teams run N+1 servers.</p>
+  <p>Clients should <b>retry</b> failed requests with <dfn data-tip="Wait 1s, then 2s, then 4s between retries, plus a little randomness so clients don&#x27;t all retry at once.">exponential backoff and jitter</dfn>, and the server should make retries safe with <dfn data-tip="A unique id sent with a request so the server can spot a repeat and not do it twice.">idempotency keys</dfn>, so a retried payment isn't charged twice.</p>
+  <div class="row"><button class="btn show" data-do="fail">Kill server 1</button><button class="btn show" data-do="spike">Send a 3x spike</button></div>
+  <div class="notice"><ul><li>Server 1 turns red. For about a second its traffic still goes there and fails.</li><li>Then the load balancer sends everything to the survivors.</li><li>Press 3x spike: with one server down, is there still enough room?</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Use it in an interview</div>
+  <h2>A system design answer in five moves</h2>
+  <ol>
+    <li><b>Ask for numbers.</b> Requests per second, read/write mix, latency target, how much data.</li>
+    <li><b>Draw the path.</b> Client, load balancer, stateless app servers, cache, database.</li>
+    <li><b>Do the sum.</b> 2,000 req/s ÷ 300 per server ≈ 7 servers; add headroom so none runs above about 70%.</li>
+    <li><b>Find the bottleneck.</b> Usually the database: add read replicas, a cache, or queue slow work in the background.</li>
+    <li><b>Plan for failure.</b> Health checks, retries with backoff, idempotency, and what you'd alert on.</li>
+  </ol>
+  <p><dfn data-tip="Items in a system = arrival rate × time each spends there.">Little's law</dfn> ties it together: requests in the system = arrival rate × time each spends there. At 100 req/s and 0.2 s each, about 20 are in flight at any moment.</p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Load, queues and caches on one card</h2>
+  <dl class="cheat">
+    <div><dt>Utilisation</dt><dd>Arrival rate ÷ capacity. Keep steady state well under 100%; waiting grows like 1 / (1 − utilisation).</dd></div>
+    <div><dt>Little's law</dt><dd>L = λ × W: items in the system = arrival rate × time in the system.</dd></div>
+    <div><dt>p95 / p99</dt><dd>The latency 95% or 99% of requests beat. Report these, not the average.</dd></div>
+    <div><dt>Scale out</dt><dd>Stateless servers behind a load balancer: round robin, least connections, or hashing for stickiness.</dd></div>
+    <div><dt>Cache</dt><dd>Hit rate, TTL, invalidation on write, and stampede protection (one request refills, others wait).</dd></div>
+    <div><dt>Failure</dt><dd>Health checks, N+1 capacity, timeouts, retries with exponential backoff and jitter, idempotency keys.</dd></div>
+    <div><dt>Overload</dt><dd>Shed load early (rate limits, 429s) rather than letting every request time out.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const SCALE = 5; // 1 simulated second shows 5x slower than real: 1 s on screen = 200 ms real
+const SERVICE = 0.25; // per request, simulated seconds (50 ms real)
+const CAP = 9; // queue slots per server
+const st = { rate: 12, n: 1, hit: 0, algo: "rr", reqs: [], servers: [], rr: 0, lat: [], drops: [], served: 0, hits: 0, misses: 0, spikeUntil: 0, acc: 0, simT: 0, msg: "" };
+function mkServers(n) { const keep = st.servers.slice(0, n); while (keep.length < n) keep.push({ q: [], busy: null, up: true, downAt: 0, gear: 0, busyT: 0, seen: 0 }); st.servers = keep; }
+mkServers(1);
+
+const ui = Lab.controls([
+  { type: "range", id: "rate", help: "How many requests arrive each second.", label: "Traffic", min: 4, max: 90, step: 1, value: 12, fmt: (v) => `${v} req/s`, on: (v) => { st.rate = v; } },
+  { type: "seg", id: "n", help: "How many servers sit behind the load balancer.", label: "Servers", value: 1, options: [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], on: (v) => { st.n = v; mkServers(v); } },
+  { type: "range", id: "hit", help: "Share of requests the cache can answer without a server.", label: "Cache hits", min: 0, max: 90, step: 5, value: 0, fmt: (v) => `${v}%`, on: (v) => { st.hit = v; } },
+  { type: "seg", id: "algo", help: "How the load balancer picks a server for each request.", label: "Balancing", value: "rr", options: [["rr", "round robin"], ["least", "least busy"]], on: (v) => { st.algo = v; } },
+  { type: "button", id: "kill", help: "Crashes server 1. Press again to restart it.", label: "Kill server 1", on: () => kill(0) },
+  { type: "button", id: "spike", help: "Sends three times the traffic for eight seconds.", label: "3x spike", on: () => spike() },
+]);
+const ro = Lab.readouts([["rate", "Traffic", "Requests arriving per second right now."], ["up", "Servers up", "Healthy servers taking traffic."], ["hit", "Cache hits", "Share of requests answered by the cache."], ["p95", "p95 latency", "95% of requests finished faster than this."], ["drop", "Dropped, 10 s", "Requests that got an error in the last 10 seconds."]]);
+
+function kill(i) {
+  const s = st.servers[i]; if (!s) return;
+  if (!s.up) { s.up = true; ui.kill.el.textContent = "Kill server 1"; st.msg = "Server 1 is back: the health check marks it healthy"; return; }
+  s.up = false; s.downAt = st.simT; s.q.forEach((r) => drop(r)); s.q = []; if (s.busy) { drop(s.busy); s.busy = null; }
+  ui.kill.el.textContent = "Restart server 1"; st.msg = "Server 1 died. Until the health check notices, its traffic fails";
+}
+function spike() { st.spikeUntil = st.simT + 8; st.msg = "Traffic spike: 3x for 8 seconds"; }
+function drop(r) { r.stage = "drop"; r.t = 0; st.drops.push(st.simT); }
+const rateNow = () => st.rate * (st.simT < st.spikeUntil ? 3 : 1);
+function pick() {
+  const list = st.servers.map((s, i) => ({ s, i })).filter(({ s }) => s.up || st.simT - s.downAt < 1);
+  if (!list.length) return null;
+  if (st.algo === "least") return list.reduce((a, b) => (b.s.q.length + (b.s.busy ? 1 : 0) < a.s.q.length + (a.s.busy ? 1 : 0) ? b : a)).i;
+  st.rr = (st.rr + 1) % list.length; return list[st.rr].i;
+}
+
+Lab.tick((dt) => {
+  st.simT += dt;
+  st.acc += (rateNow() / SCALE) * dt;
+  while (st.acc >= 1 && st.reqs.length < 400) { st.acc -= 1 + (Lab.rnd() - 0.5) * 0.9; st.reqs.push({ stage: "in", t: 0, born: st.simT }); }
+  for (const r of st.reqs) {
+    r.t += dt;
+    if (r.stage === "in" && r.t > 0.35) { if (Lab.rnd() * 100 < st.hit) { r.stage = "hit"; r.t = 0; st.hits++; } else { r.stage = "lb"; r.t = 0; st.misses++; } }
+    else if (r.stage === "hit" && r.t > 0.5) { r.stage = "gone"; st.lat.push({ at: st.simT, v: 0.01 }); st.served++; }
+    else if (r.stage === "lb" && r.t > 0.25) { const i = pick(); if (i === null) drop(r); else { const s = st.servers[i]; r.server = i; if (!s.up) drop(r); else if (s.q.length >= CAP) drop(r); else { r.stage = "q"; r.t = 0; s.q.push(r); s.seen++; } } }
+    else if (r.stage === "out" && r.t > 0.4) r.stage = "gone";
+    else if (r.stage === "drop" && r.t > 0.7) r.stage = "gone";
+  }
+  st.servers.forEach((s) => {
+    if (!s.up) return;
+    if (s.busy) { s.busyT += dt; s.gear += dt * 6; if (s.busy.t >= s.busy.need) { const r = s.busy; r.stage = "out"; r.t = 0; st.lat.push({ at: st.simT, v: st.simT - r.born }); st.served++; s.busy = null; } else s.busy.t += dt; }
+    if (!s.busy && s.q.length) { const r = s.q.shift(); r.stage = "serve"; r.t = 0; r.need = SERVICE * (0.4 + Lab.rnd() * 1.2); s.busy = r; }
+  });
+  st.reqs = st.reqs.filter((r) => r.stage !== "gone");
+  st.lat = st.lat.filter((x) => st.simT - x.at < 12).slice(-300);
+  st.drops = st.drops.filter((t) => st.simT - t < 10);
+});
+const p95 = () => { if (st.lat.length < 8) return 0; const v = st.lat.map((x) => x.v).sort((a, b) => a - b); return v[Math.floor(v.length * 0.95)] * 1000 / SCALE; };
+const util = () => { const up = st.servers.filter((s) => s.up).length; if (!up) return 1; return clamp(((rateNow() / SCALE) * (1 - st.hit / 100) * SERVICE) / up); };
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560;
+  const midY = H * 0.56, ux = small ? 26 : 46, cx = W * 0.25, lbx = W * 0.42, qx0 = W * 0.48, qx1 = W * (small ? 0.76 : 0.74), sx = W * (small ? 0.8 : 0.79), sw = small ? 46 : 62;
+  const n = st.servers.length, y0 = H * (small ? 0.3 : 0.38), y1 = H * 0.86, laneY = (i) => (n === 1 ? midY : lerp(y0, y1, i / (n - 1)));
+  // users
+  for (let k = 0; k < 6; k++) { const x = ux + (k % 2) * 18 - 8, y = midY - 28 + Math.floor(k / 2) * 24; D.circ(c, x, y - 6, 4.5, { fill: C.white, lw: 1.1 }); c.beginPath(); c.arc(x, y + 6, 7, Math.PI, 0); c.lineWidth = 1.1; c.strokeStyle = C.ink; c.stroke(); }
+  if (!small) D.text(c, "Users", ux + 2, midY + 50, { size: 11, font: "mono", align: "center", color: C.ink2 });
+  // pipes
+  D.pipe(c, [[ux + 24, midY], [cx - 30, midY]], { w: 10, flow: C.blue, t: T, speed: 30 });
+  D.pipe(c, [[cx + 30, midY], [lbx - 14, midY]], { w: 10 });
+  D.line(c, [[cx, midY - 26], [cx, midY - 60], [ux + 10, midY - 60], [ux + 10, midY - 40]], { stroke: C.green, lw: 1.5, dash: [4, 4] });
+  // cache
+  D.box(c, cx - 30, midY - 26, 60, 52, { fill: st.hit ? C.greenT : C.white, r: 6 });
+  D.text(c, "Cache", cx, midY - 7, { size: 11, align: "center" }); D.text(c, `${st.hit}% hits`, cx, midY + 9, { size: 10, font: "mono", align: "center", color: C.ink2 });
+  // load balancer
+  D.circ(c, lbx, midY, 14, { fill: C.fill2 }); D.text(c, "LB", lbx, midY + 0.5, { size: 9.5, font: "mono", align: "center" });
+  st.servers.forEach((s, i) => {
+    const y = laneY(i), dead = !s.up;
+    D.line(c, [[lbx + 12, midY], [qx0 - 6, y]], { stroke: dead ? C.red : "rgba(22,27,38,.45)", lw: 1.2, dash: dead ? [3, 4] : [] });
+    D.box(c, qx0 - 4, y - 11, qx1 - qx0 + 8, 22, { fill: "#eef4fd", r: 11, lw: 1.2 });
+    const slotW = (qx1 - qx0) / CAP;
+    for (let k = 1; k < CAP; k++) D.line(c, [[qx0 + k * slotW, y - 8], [qx0 + k * slotW, y + 8]], { stroke: "rgba(22,27,38,.12)", lw: 1 });
+    s.q.forEach((r, k) => D.circ(c, qx1 - (k + 0.5) * slotW, y, Math.min(6, slotW * 0.38), { fill: k >= CAP - 2 ? C.ochre : C.blue, stroke: null }));
+    D.box(c, sx, y - 20, sw, 40, { fill: dead ? C.redT : C.white, r: 6 });
+    if (dead) { D.hatch(c, sx, y - 20, sw, 40, 7, "rgba(229,72,47,.35)"); D.line(c, [[sx + 8, y - 12], [sx + sw - 8, y + 12]], { stroke: C.red, lw: 2 }); D.line(c, [[sx + sw - 8, y - 12], [sx + 8, y + 12]], { stroke: C.red, lw: 2 }); }
+    else { D.gear(c, sx + 18, y, 11, 9, s.gear, { depth: 3 }); D.lamp(c, sx + sw - 12, y - 9, 3.5, !!s.busy, C.green); if (!small) D.text(c, `S${i + 1}`, sx + sw - 12, y + 9, { size: 9.5, font: "mono", align: "center", color: C.ink2 }); }
+  });
+  // requests in motion
+  for (const r of st.reqs) {
+    let p = null, col = C.blue;
+    if (r.stage === "in") p = [lerp(ux + 24, cx - 6, r.t / 0.35), midY];
+    else if (r.stage === "hit") { p = D.along([[cx, midY - 26], [cx, midY - 60], [ux + 10, midY - 60], [ux + 10, midY - 40]], r.t / 0.5); col = C.green; }
+    else if (r.stage === "lb") p = [lerp(cx + 30, lbx, r.t / 0.25), midY];
+    else if (r.stage === "serve") { const y = laneY(r.server); p = [sx + 34, y]; col = C.ochre; }
+    else if (r.stage === "out") { const y = laneY(r.server); p = [lerp(sx + sw, W - 6, r.t / 0.4), y]; }
+    else if (r.stage === "drop") { const y = r.server != null ? laneY(r.server) : midY; p = [lerp(r.server != null ? qx0 : lbx, W * 0.6, r.t / 0.7), lerp(y, H - 22, ease(r.t / 0.7))]; col = C.red; }
+    if (p) D.circ(c, p[0], p[1], 4, { fill: col, stroke: null });
+  }
+  // dropped tray
+  D.line(c, [[W * 0.52, H - 26], [W * 0.54, H - 12], [W * 0.66, H - 12], [W * 0.68, H - 26]], { lw: 1.4 });
+  D.text(c, `${st.drops.length} dropped`, W * 0.6, H - 34, { size: 10.5, font: "mono", align: "center", color: st.drops.length ? C.red : C.ink3 });
+  // instruments
+  const p = p95(), u = util();
+  if (!small) {
+    D.gauge(c, W - 186, 62, 28, Math.min(1, p / 1000), { label: "P95 LATENCY", value: `${Math.round(p)}ms`, red: 0.2 });
+    D.gauge(c, W - 64, 62, 28, u, { label: "UTILISATION", value: `${Math.round(u * 100)}%`, red: 0.8 });
+    // queueing curve
+    const gx = 18, gy = H - 22, gw = Math.min(150, W * 0.2), gh = 70;
+    D.line(c, [[gx, gy - gh], [gx, gy], [gx + gw, gy]], { lw: 1 });
+    const pts = []; for (let k = 0; k <= 40; k++) { const rho = (k / 40) * 0.97; pts.push([gx + rho * gw, gy - Math.min(gh, (1 / (1 - rho) - 1) * 6)]); }
+    D.line(c, pts, { stroke: C.red, lw: 1.6 });
+    D.circ(c, gx + Math.min(0.97, u) * gw, gy - Math.min(gh, (1 / (1 - Math.min(0.97, u)) - 1) * 6), 4.5, { fill: C.ink, stroke: null });
+    D.text(c, "wait vs busy", gx + 4, gy - gh - 8, { size: 10, font: "mono", color: C.ink2 });
+    D.balloon(c, 1, "Load balancer", lbx, midY - 14, lbx - 30, midY - 90, "left");
+    D.balloon(c, 2, "Queue", qx0 + 10, laneY(0) - 11, qx0 + 60, laneY(0) - 40, "right");
+  }
+  Lab.explain(explainNow());
+  Lab.status(st.msg || `${rateNow()} req/s · ${Math.round(u * 100)}% busy`);
+  ro("rate", `${rateNow()} req/s`, st.simT < st.spikeUntil ? "hot" : ""); ro("up", `${st.servers.filter((s) => s.up).length} of ${n}`, st.servers.some((s) => !s.up) ? "hot" : "");
+  ro("hit", `${st.hits + st.misses ? Math.round((st.hits / (st.hits + st.misses)) * 100) : 0}%`); ro("p95", st.lat.length < 8 ? "—" : `${Math.round(p)} ms`, p > 200 ? "hot" : "ok"); ro("drop", String(st.drops.length), st.drops.length ? "hot" : "ok");
+});
+
+const STEPS = {
+  one: [1, "One server", "Requests queue at one server. At 60% busy, waits are short.", C.blue],
+  queue: [2, "Queueing", "Near full load, bursts build a queue faster than it drains.", C.red],
+  scale: [3, "Scale out", "A load balancer spreads requests across several servers.", C.blue],
+  cache: [4, "Cache", "Hits return straight away; only misses reach a server.", C.green],
+  fail: [5, "Failure", "A dead server loses its queue until the health check removes it.", C.red],
+  spike: [5, "Spike", "Three times the traffic for eight seconds. Is there headroom?", C.ochre],
+};
+function setAll(o) { if ("rate" in o) ui.rate.set(o.rate); if ("n" in o) ui.n.set(o.n); if ("hit" in o) ui.hit.set(o.hit); if ("algo" in o) ui.algo.set(o.algo); }
+function go(step) {
+  const s = STEPS[step]; if (!s) return; Lab.now(...s); st.msg = "";
+  if (st.servers[0] && !st.servers[0].up && step !== "fail" && step !== "spike") kill(0);
+  if (step === "one") setAll({ rate: 12, n: 1, hit: 0, algo: "rr" });
+  if (step === "queue") setAll({ rate: 19, n: 1, hit: 0 });
+  if (step === "scale") setAll({ rate: 50, n: 3, hit: 0, algo: "least" });
+  if (step === "cache") setAll({ rate: 50, n: 3, hit: 70 });
+  if (step === "fail") { if (st.servers.length < 3) setAll({ rate: 45, n: 3, hit: 0, algo: "least" }); if (st.servers[0].up) kill(0); }
+  if (step === "spike") spike();
+}
+function explainNow() {
+  const u = util(), p = Math.round(p95()), up = st.servers.filter((s) => s.up).length, deadS = st.servers.find((s) => !s.up), spike = st.simT < st.spikeUntil, pct = Math.round(u * 100);
+  if (deadS && st.simT - deadS.downAt < 1) return "Server 1 just died. The load balancer hasn't noticed yet, so requests sent to it fail. Its <b>health check</b> will catch it in about a second.";
+  if (spike) return `Traffic spike: <b>${rateNow()} requests a second</b> for a few seconds. ${st.drops.length ? "Queues overflowed and some users got errors." : "There's enough spare room, so nothing is dropped."}`;
+  if (st.drops.length && u > 0.95) return `Too much traffic: ${up === 1 ? "the server is" : "the servers are"} busy <b>${pct}%</b> of the time, queues fill up and new requests are <b>dropped</b>. Add servers or turn up the cache.`;
+  if (deadS) return `Running on ${up} of ${st.servers.length} servers. The load balancer now sends traffic only to healthy ones, so the survivors work harder.`;
+  if (u > 0.85) return `Busy <b>${pct}%</b> of the time. Requests arrive in bursts, so a queue builds and the slowest 5% wait about <b>${p} ms</b>.`;
+  if (st.hit >= 50) return `The cache answers <b>${st.hit}%</b> of requests straight away (green dots). The servers only see the rest, so they're busy just ${pct}% of the time.`;
+  if (st.servers.length > 1) return `${st.servers.length} servers share the traffic, picked by <b>${st.algo === "least" ? "least busy" : "round robin"}</b>. Each is busy about ${pct}% of the time.`;
+  return `One server, busy <b>${pct}%</b> of the time. Requests rarely wait, so the slowest 5% take about ${p} ms.`;
+}
+Lab.follow(go);
+Lab.experiments("traffic", [
+  { id: "drop", text: "Overload a single server until requests are dropped", hint: "One server, traffic above 20 req/s.", test: () => st.servers.length === 1 && st.drops.length > 0 },
+  { id: "fast", text: "Keep p95 under 200 ms at 60 req/s or more", hint: "Add servers, use least busy, or turn up the cache.", test: () => st.rate >= 60 && st.lat.length > 60 && p95() < 200 && !st.drops.length },
+  { id: "cache", text: "Serve 70% of requests from the cache", hint: "Cache hits at 70% or more.", test: () => st.hits + st.misses > 40 && st.hits / (st.hits + st.misses) >= 0.68 && st.hit >= 70 },
+  { id: "fail", text: "Lose a server and recover with no drops", hint: "Kill server 1, then wait until the 10-second drop count is back to zero with traffic above 30.", test: () => st.servers.some((s) => !s.up && st.simT - s.downAt > 11) && !st.drops.length && st.rate >= 30 },
+  { id: "spike", text: "Ride out a 3x spike without dropping anything", hint: "Leave headroom: more servers or more cache hits.", test: () => st.simT > st.spikeUntil - 0.5 && st.simT < st.spikeUntil && st.spikeUntil > 8 && !st.drops.length },
+]);
+Lab.drill([
+  ["Why does latency rise so sharply as a server approaches 100% utilisation?", "Requests arrive in bursts. When a server is nearly always busy, any burst builds a queue that it barely has spare time to drain. In simple queueing models waiting time grows like 1 / (1 − utilisation): 50% busy is fine, 90% means about five times the wait, and 99% about fifty."],
+  ["What is Little's law and how would you use it?", "Average items in a system = arrival rate × average time each spends there (L = λW). At 200 req/s and 0.15 s per request, about 30 requests are in flight, which tells you how many threads or connections you need."],
+  ["Round robin or least connections?", "Round robin is simple and fine when requests cost about the same. Least connections (least busy) sends work to the shortest queue, so it copes better when some requests are slow or servers differ in size."],
+  ["Why report p95 or p99 latency instead of the average?", "The average hides the slow tail that users actually feel. If 5% of requests take two seconds, the average can still look fine. A page that makes ten calls hits the p95 of one of them most of the time."],
+  ["A client times out on a payment request. Should it retry?", "Yes, with exponential backoff and jitter so retries don't arrive in a wave, and with an idempotency key so the server recognises the retry and doesn't charge twice."],
+  ["What would you cache, and what's the hard part?", "Data that's read far more than it changes: product pages, configs, session lookups. The hard part is invalidation: expiring or deleting stale entries when the data changes, and stopping a stampede when a popular entry expires."],
+]);
+Lab.now(...STEPS.one);

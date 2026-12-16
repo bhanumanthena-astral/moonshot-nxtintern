@@ -1,0 +1,232 @@
+<!--
+file: precision-recall
+theme: teal
+title: Precision, recall and the decision threshold
+description: Drag the threshold of a fraud model on a sorter of 200 payments and watch the confusion matrix, precision, recall, F1 and accuracy change. For ML, data science and analyst interviews.
+fig: Fig. 13 · Machine learning
+figtitle: The <em>fraud</em> sorter
+alt: Interactive sorter of payments by fraud score with a draggable threshold, a confusion matrix and a precision-recall curve
+tag: ML and data rounds · Model metrics · 14 min
+h1: Precision, recall and the <em>threshold</em>
+lede: Every ML interview asks how you'd judge a model. Here a model has scored 200 payments for fraud. You decide where to draw the line, and every metric moves with you.
+-->
+<section class="ch" data-step="dots">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A model gives scores; you choose the line</h2>
+  <p class="gist">A model scores each payment; you pick the score above which it gets flagged.</p>
+  <p>A fraud model doesn't say "fraud" or "not fraud". It gives each payment a <dfn data-tip="A number from 0 to 1 the model gives each payment. Higher means it looks more like fraud.">score</dfn> from 0 (surely genuine) to 1 (surely fraud). Red dots on the top track are payments that really were fraud; blue dots on the bottom track were genuine. You can see the model is decent: red dots sit mostly to the right.</p>
+  <p>Everything to the right of the <dfn data-tip="The cut-off score. Payments at or above it are flagged.">threshold</dfn> line gets flagged. Drag the line on the machine, or use the slider.</p>
+  <div class="row"><button class="btn show" data-do="dots">Reset to 0.5</button></div>
+  <div class="notice"><ul><li>Red dots are real fraud, blue dots are genuine payments.</li><li>Dots with a dark ring are flagged: they're right of the line.</li><li>Grab the dark handle and drag the line left and right.</li></ul></div>
+</section>
+
+<section class="ch" data-step="matrix">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Confusion matrix</div>
+  <h2>Four boxes: who was caught, who slipped through</h2>
+  <p class="gist">Every decision lands in one of four boxes: caught, missed, false alarm or correctly ignored.</p>
+  <p>Every payment ends up in one of four boxes:</p>
+  <ul>
+    <li><b>True positive</b>: fraud, and we flagged it. Good.</li>
+    <li><b>Missed fraud</b> (false negative): fraud we didn't flag. Money lost.</li>
+    <li><b>False alarm</b> (false positive): a genuine payment we flagged. An annoyed customer.</li>
+    <li><b>True negative</b>: genuine and left alone. Good.</li>
+  </ul>
+  <p>Together they're called the <dfn data-tip="A 2 × 2 table of right and wrong decisions, split by what really happened.">confusion matrix</dfn>. Every metric below is just a ratio of these four numbers.</p>
+  <div class="row"><button class="btn show" data-do="matrix">Show the four boxes</button></div>
+  <div class="notice"><ul><li>The four numbers always add up to 200.</li><li>Drag the line right: True positive falls and Missed fraud rises.</li></ul></div>
+</section>
+
+<section class="ch" data-step="precision">
+  <div class="kicker"><i style="background:var(--green)"></i>Precision</div>
+  <h2>Precision: of what I flagged, how much was really fraud?</h2>
+  <p class="gist">Precision asks: when we flag something, how often are we right?</p>
+  <div class="codebox"><div class="cap">precision</div><pre>precision = TP / (TP + FP)   # true positives ÷ everything flagged</pre></div>
+  <p>Raise the threshold and you only flag payments the model is very sure about. Few false alarms, so precision goes up. Use precision when a false alarm is expensive, like blocking a genuine customer's card at checkout.</p>
+  <div class="row"><button class="btn show" data-do="precision">Strict line at 0.75</button></div>
+  <div class="notice"><ul><li>False alarm drops close to zero, so Precision goes up.</li><li>Missed fraud grows: Recall goes down.</li></ul></div>
+</section>
+
+<section class="ch" data-step="recall">
+  <div class="kicker"><i style="background:var(--red)"></i>Recall</div>
+  <h2>Recall: of all the real fraud, how much did I catch?</h2>
+  <p class="gist">Recall asks: of all the real fraud, how much did we catch?</p>
+  <div class="codebox"><div class="cap">recall</div><pre>recall = TP / (TP + FN)   # true positives ÷ all real fraud</pre></div>
+  <p>Lower the threshold and you catch almost every fraud, but you also flag many genuine payments. Recall goes up, precision comes down. Use recall when missing a case is expensive, like screening for a disease: a follow-up test is cheap, a missed patient is not.</p>
+  <div class="row"><button class="btn show" data-do="recall">Loose line at 0.3</button></div>
+  <div class="notice"><ul><li>Almost every red dot is flagged, so Recall is near 100%.</li><li>Many blue dots are flagged too: False alarm grows and Precision falls.</li></ul></div>
+</section>
+
+<section class="ch" data-step="tradeoff">
+  <div class="kicker"><i style="background:var(--blue)"></i>The trade-off</div>
+  <h2>You can't max both. Pick the line from the cost of each mistake</h2>
+  <p class="gist">Moving the line trades one for the other, so choose it by what each mistake costs.</p>
+  <p>Moving the line trades precision for recall. The curve on the machine shows every possible line at once (recall across, precision up); the dot is where you are. <b>F1</b> combines the two into one number and drops sharply if either is low:</p>
+  <div class="codebox"><div class="cap">f1</div><pre>F1 = 2 × precision × recall / (precision + recall)</pre></div>
+  <p>In practice you choose the threshold from costs. If a missed fraud costs ₹5,000 and a false alarm costs ₹200 in support time, you can afford many false alarms to catch one more fraud.</p>
+  <div class="row"><button class="btn show" data-do="block">Auto-block payments</button><button class="btn show" data-do="review">Send to a human reviewer</button></div>
+  <div class="notice"><ul><li>The dot on the curve moves as you drag. Up and right is better.</li><li>The highlighted box is the mistake each scenario cares about most.</li></ul></div>
+</section>
+
+<section class="ch" data-step="rare">
+  <div class="kicker"><i style="background:var(--red)"></i>The accuracy trap</div>
+  <h2>When fraud is rare, accuracy lies</h2>
+  <p class="gist">When fraud is rare, a model that never flags anything still looks accurate.</p>
+  <p>Switch to a realistic world where only 5% of payments are fraud. Now push the line all the way right so the model flags nothing. <b>Accuracy</b> (the share of all predictions that were right) is still about 95%, while catching zero fraud. That's why you never report accuracy alone on <dfn data-tip="When one class is much rarer than the other, like 5 frauds in 100 payments.">imbalanced</dfn> data: say the base rate, then give precision, recall or PR-AUC.</p>
+  <div class="row"><button class="btn show" data-do="rare">Fraud is rare (5%)</button><button class="btn show" data-do="nothing">Flag nothing</button></div>
+  <div class="notice"><ul><li>Only 10 red dots now.</li><li>With the line all the way right, Accuracy reads about 95% while Recall is 0%.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Model metrics on one card</h2>
+  <dl class="cheat">
+    <div><dt>Precision</dt><dd>TP ÷ (TP + FP). Of what I flagged, how much was right. Matters when false alarms are costly.</dd></div>
+    <div><dt>Recall</dt><dd>TP ÷ (TP + FN). Of the real positives, how many I caught. Matters when misses are costly.</dd></div>
+    <div><dt>F1</dt><dd>2PR ÷ (P + R). One number that's low if either precision or recall is low.</dd></div>
+    <div><dt>Accuracy</dt><dd>(TP + TN) ÷ all. Misleading when one class is rare.</dd></div>
+    <div><dt>Threshold</dt><dd>A business choice, set from the cost of each kind of mistake, tuned on a validation set.</dd></div>
+    <div><dt>ROC-AUC</dt><dd>How well the model ranks positives above negatives across all thresholds. 0.5 is random.</dd></div>
+    <div><dt>PR-AUC</dt><dd>Area under the precision-recall curve. Prefer it when positives are rare.</dd></div>
+    <div><dt>Base rate</dt><dd>Say what share is positive first. At 1 in 1,000, even a good model's flags can be mostly false alarms.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const st = { th: 0.5, rate: "half", model: "good", pts: [], drag: false, dragged: false, scenario: "", bestF1: 0 };
+function gen() {
+  Lab.reseed(st.rate === "half" ? 31 : 37);
+  const sep = { weak: 0.08, good: 0.16, great: 0.25 }[st.model], N = 200, nF = st.rate === "half" ? 100 : 10;
+  const g = () => { let s = 0; for (let k = 0; k < 6; k++) s += Lab.rnd(); return (s - 3) / 1.0; };
+  st.pts = Array.from({ length: N }, (_, i) => { const fraud = i < nF, mu = fraud ? 0.5 + sep : 0.5 - sep; return { fraud, s: clamp(mu + g() * 0.23, 0.01, 0.99), j: Lab.rnd() }; });
+  st.bestF1 = Math.max(...Array.from({ length: 99 }, (_, k) => m((k + 1) / 100).f1));
+}
+function m(th = st.th) {
+  let tp = 0, fp = 0, fn = 0, tn = 0;
+  for (const p of st.pts) { const flag = p.s >= th; if (p.fraud) flag ? tp++ : fn++; else flag ? fp++ : tn++; }
+  const prec = tp + fp ? tp / (tp + fp) : 0, rec = tp + fn ? tp / (tp + fn) : 0;
+  return { tp, fp, fn, tn, prec, rec, f1: prec + rec ? (2 * prec * rec) / (prec + rec) : 0, acc: (tp + tn) / st.pts.length, flagged: tp + fp, flaggedAny: tp + fp > 0 };
+}
+gen();
+const ui = Lab.controls([
+  { type: "range", id: "th", label: "Threshold", help: "Payments scoring at or above this get flagged as fraud.", min: 0, max: 1, step: 0.01, value: 0.5, fmt: (v) => v.toFixed(2), on: (v) => { st.th = v; st.scenario = ""; if (!st.inGo) st.moved = true; } },
+  { type: "seg", id: "rate", label: "Fraud share", help: "How common fraud is among the 200 payments.", value: "half", options: [["half", "half are fraud"], ["rare", "fraud is rare (5%)"]], on: (v) => { st.rate = v; gen(); } },
+  { type: "seg", id: "model", label: "Model", help: "How well the model separates fraud from genuine payments.", value: "good", options: [["weak", "weak"], ["good", "good"], ["great", "great"]], on: (v) => { st.model = v; gen(); } },
+]);
+const ro = Lab.readouts([["prec", "Precision", "Of the flagged payments, the share that was really fraud."], ["rec", "Recall", "Of all the real fraud, the share we flagged."], ["f1", "F1 score", "Combines precision and recall; low if either is low."], ["acc", "Accuracy", "Share of all 200 decisions that were right."], ["fl", "Flagged", "Payments right of the line."]]);
+
+let G = { x0: 0, x1: 1, y0: 0, y1: 0 };
+const cv = Lab.$("cv");
+const setFromX = (x) => { const v = clamp((x - G.x0) / (G.x1 - G.x0)); ui.th.set(Math.round(v * 100) / 100); st.dragged = true; st.moved = true; };
+cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (y < G.y0 - 24 || y > G.y1 + 10 || x < G.x0 - 10 || x > G.x1 + 10) return; st.drag = true; cv.setPointerCapture(e.pointerId); setFromX(x); });
+cv.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (st.drag) setFromX(x); cv.style.cursor = y > G.y0 - 24 && y < G.y1 + 10 && x > G.x0 - 10 && x < G.x1 + 10 ? "ew-resize" : "default"; });
+cv.addEventListener("pointerup", () => { st.drag = false; });
+
+Lab.stage(cv, (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 66 : 112, M = m();
+  G.x0 = small ? 18 : 30; G.x1 = W - (small ? 18 : 30); G.y0 = top + 14; const laneH = small ? Math.min(46, (H - top) * 0.2) : Math.min(70, (H - top) * 0.2); G.y1 = G.y0 + laneH * 2 + 10;
+  const X = (s) => lerp(G.x0, G.x1, s), tx = X(st.th);
+  // flagged zone
+  D.box(c, tx, G.y0 - 6, G.x1 - tx + 4, G.y1 - G.y0 + 12, { r: 8, fill: "rgba(15,138,126,.08)", stroke: null });
+  // lanes
+  [["Real fraud", G.y0, C.red], ["Genuine", G.y0 + laneH + 10, C.blue]].forEach(([lab, y, col]) => { D.box(c, G.x0 - 4, y, G.x1 - G.x0 + 8, laneH, { r: 8, fill: "rgba(255,255,255,.7)", stroke: C.rule, lw: 1 }); D.text(c, lab, G.x0 + 4, y + 9, { size: 10, weight: 700, color: col }); });
+  // dots
+  st.pts.forEach((p) => {
+    const lane = p.fraud ? G.y0 : G.y0 + laneH + 10, y = lane + 18 + p.j * (laneH - 26), x = X(p.s), flag = p.s >= st.th;
+    D.circ(c, x, y, small ? 3 : 3.8, { fill: p.fraud ? C.red : C.blue, stroke: flag ? C.ink : null, lw: 1.4 });
+  });
+  // axis
+  for (let k = 0; k <= 10; k++) { const x = X(k / 10); D.line(c, [[x, G.y1 + 4], [x, G.y1 + (k % 5 ? 7 : 10)]], { stroke: C.ink3, lw: 1 }); if (k % 5 === 0) D.text(c, (k / 10).toFixed(1), x, G.y1 + 19, { size: 10, align: "center", color: C.ink3 }); }
+  if (!small) { D.text(c, "← surely genuine", G.x0 + 24, G.y1 + 19, { size: 10, color: C.ink3 }); D.text(c, "surely fraud →", G.x1 - 24, G.y1 + 19, { size: 10, align: "right", color: C.ink3 }); }
+  // threshold line with handle
+  D.line(c, [[tx, G.y0 - 16], [tx, G.y1 + 4]], { stroke: C.ink, lw: 2.4 });
+  D.box(c, tx - 30, G.y0 - 32, 60, 20, { r: 10, fill: C.ink, stroke: null }); D.text(c, `◂ ${st.th.toFixed(2)} ▸`, tx, G.y0 - 22, { size: 10.5, weight: 700, align: "center", color: "#fff" });
+  if (!small) D.text(c, "flagged →", Math.min(G.x1 - 4, tx + 8), G.y1 - 8, { size: 10, weight: 600, color: C.accent });
+  // confusion matrix
+  const my = G.y1 + (small ? 30 : 38), mh = H - my - 14, mw = small ? W - 36 : Math.min(W * 0.5, 330), mx = small ? 18 : 30, cw = mw / 2, chh = Math.max(36, (mh - 18) / 2);
+  if (!small) { D.text(c, "flagged", mx + cw * 0.5, my + 6, { size: 10, weight: 600, align: "center", color: C.ink2 }); D.text(c, "not flagged", mx + cw * 1.5, my + 6, { size: 10, weight: 600, align: "center", color: C.ink2 }); }
+  const tiles = [[M.tp, "True positive", "fraud caught", C.green, 0, 0], [M.fn, "Missed fraud", "fraud let through", C.red, 1, 0], [M.fp, "False alarm", "genuine flagged", C.ochre, 0, 1], [M.tn, "True negative", "genuine left alone", C.grey, 1, 1]];
+  tiles.forEach(([n, lab, sub, col, cx, cy]) => {
+    const x = mx + cx * cw, y = my + (small ? 4 : 14) + cy * (chh + 4), hot = (st.scenario === "block" && lab === "False alarm") || (st.scenario === "review" && lab === "Missed fraud");
+    D.box(c, x + 2, y, cw - 4, chh, { r: 10, fill: `${col}1f`, stroke: hot ? col : `${col}55`, lw: hot ? 2.4 : 1.2 });
+    D.text(c, String(n), x + 14, y + chh / 2 - (small ? 0 : 6), { size: small ? 17 : 22, weight: 800, color: col });
+    D.text(c, lab, x + (small ? 44 : 56), y + chh / 2 - (small ? 0 : 8), { size: small ? 10 : 11.5, weight: 700, color: C.ink });
+    if (!small) D.text(c, sub, x + 56, y + chh / 2 + 8, { size: 10, color: C.ink2 });
+  });
+  // PR curve
+  if (!small) {
+    const px = mx + mw + 30, pw = W - px - 26, py = my + 14, ph = Math.min(mh - 30, pw * 0.8);
+    D.text(c, "precision vs recall, every threshold", px, py - 8, { size: 10, weight: 600, color: C.ink2 });
+    D.line(c, [[px, py], [px, py + ph], [px + pw, py + ph]], { stroke: C.ink3, lw: 1 });
+    const pts = []; for (let k = 2; k <= 98; k += 2) { const q = m(k / 100); if (q.tp + q.fp > 0) pts.push([px + q.rec * pw, py + ph - q.prec * ph]); }
+    D.line(c, pts, { stroke: C.accent, lw: 2 });
+    const cx = px + M.rec * pw, cy = py + ph - (M.flaggedAny ? M.prec : 0) * ph;
+    D.circ(c, cx, cy, 6, { fill: C.ink, stroke: "#fff", lw: 2 });
+    D.text(c, "recall →", px + pw, py + ph + 12, { size: 9.5, align: "right", color: C.ink3 }); D.text(c, "precision ↑", px + 4, py + 6, { size: 9.5, color: C.ink3 });
+    D.balloon(c, 1, "Drag the line", tx, G.y0 - 22, Math.min(W - 140, tx + 70), top - 6, "right");
+  }
+  Lab.explain(explainNow());
+  Lab.status(`${M.flagged} flagged of ${st.pts.length}`);
+  const pc = (x) => `${Math.round(x * 100)}%`;
+  ro("prec", M.flaggedAny ? pc(M.prec) : "—", M.prec >= 0.9 ? "ok" : ""); ro("rec", pc(M.rec), M.rec >= 0.9 ? "ok" : M.rec < 0.3 ? "hot" : ""); ro("f1", pc(M.f1)); ro("acc", pc(M.acc), st.rate === "rare" && M.acc > 0.9 && M.rec < 0.3 ? "hot" : ""); ro("fl", String(M.flagged));
+});
+function explainNow() {
+  const M = m(), pc = (x) => `${Math.round(x * 100)}%`;
+  if (st.rate === "rare" && !M.flaggedAny) return `The model flags <b>nothing</b>, yet accuracy is <b>${pc(M.acc)}</b>, because 95% of payments are genuine anyway. It catches zero fraud. That's the accuracy trap.`;
+  if (st.scenario === "block") return `Auto-blocking: a false alarm stops a real customer, so we want high <b>precision</b>. At ${st.th.toFixed(2)}, ${pc(M.prec)} of blocks are real fraud, and we still catch ${pc(M.rec)} of it.`;
+  if (st.scenario === "review") return `Human review: a reviewer can clear false alarms cheaply, so we want high <b>recall</b>. At ${st.th.toFixed(2)} we catch ${pc(M.rec)} of the fraud, with precision ${pc(M.prec)}.`;
+  if (st.th >= 0.7) return `A strict line: only very confident scores are flagged. Precision is <b>${pc(M.prec)}</b> (few false alarms), but recall is ${pc(M.rec)}: ${M.fn} frauds slip through.`;
+  if (st.th <= 0.35) return `A loose line: recall is <b>${pc(M.rec)}</b> (we catch almost everything), but ${M.fp} genuine payments are flagged too, so precision falls to ${pc(M.prec)}.`;
+  return `At ${st.th.toFixed(2)}: we caught <b>${M.tp}</b> frauds, missed ${M.fn}, and raised ${M.fp} false alarms. Precision ${pc(M.prec)}, recall ${pc(M.rec)}. Drag the line and watch them trade off.`;
+}
+const STEPS = {
+  dots: [1, "Scores and a line", "Each dot is a payment placed by its fraud score. Right of the line gets flagged.", C.blue],
+  matrix: [2, "Confusion matrix", "Caught, missed, false alarms and correctly ignored.", C.ochre],
+  precision: [3, "Precision", "A strict line means few false alarms but more missed fraud.", C.green],
+  recall: [4, "Recall", "A loose line catches nearly all fraud but flags many genuine payments.", C.red],
+  tradeoff: [5, "Trade-off", "Pick the line from what each kind of mistake costs.", C.blue],
+  rare: [6, "Accuracy trap", "When fraud is rare, flagging nothing still looks 95% accurate.", C.red],
+};
+function go(step) {
+  const map = { block: "tradeoff", review: "tradeoff", nothing: "rare" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s); st.inGo = true;
+  const base = () => { if (st.rate !== "half") ui.rate.set("half"); if (st.model !== "good") ui.model.set("good"); };
+  if (step === "dots" || step === "matrix") { base(); ui.th.set(0.5); }
+  if (step === "precision") { base(); ui.th.set(0.75); }
+  if (step === "recall") { base(); ui.th.set(0.3); }
+  if (step === "tradeoff") { base(); }
+  if (step === "block") { base(); ui.th.set(0.72); st.scenario = "block"; }
+  if (step === "review") { base(); ui.th.set(0.38); st.scenario = "review"; }
+  if (step === "rare") { ui.rate.set("rare"); ui.th.set(0.5); }
+  if (step === "nothing") { if (st.rate !== "rare") ui.rate.set("rare"); ui.th.set(1); }
+  st.inGo = false;
+}
+Lab.follow(go);
+Lab.experiments("prec", [
+  { id: "rec", text: "Catch at least 90% of the fraud", hint: "Lower the threshold until recall reaches 90%.", test: () => m().rec >= 0.9 },
+  { id: "prec", text: "Reach 90% precision while still catching half the fraud", hint: "Raise the threshold, but not too far. A better model helps.", test: () => { const q = m(); return q.prec >= 0.9 && q.rec >= 0.5; } },
+  { id: "f1", text: "Find the threshold with the best F1", hint: "Move the line slowly around the middle and watch the F1 readout peak.", test: () => st.moved && m().f1 >= st.bestF1 - 0.005 },
+  { id: "trap", text: "Get 95% accuracy while catching no fraud", hint: "Fraud is rare, then push the line all the way right.", test: () => st.rate === "rare" && !m().flaggedAny && m().acc >= 0.94 },
+  { id: "drag", text: "Drag the threshold line on the machine itself", hint: "Grab the dark handle above the tracks.", test: () => st.dragged },
+]);
+Lab.drill([
+  ["Define precision and recall, and say when each matters.", "Precision is true positives over everything flagged: of what I flagged, how much was right. It matters when false alarms are costly, like blocking cards. Recall is true positives over all real positives: of the real cases, how many I caught. It matters when misses are costly, like disease screening."],
+  ["Your fraud model is 99% accurate. Is it good?", "Not necessarily. If fraud is 1% of payments, a model that never flags anything is also 99% accurate. I'd ask for the base rate and look at precision, recall and PR-AUC instead."],
+  ["How do you choose the decision threshold?", "From the costs of each mistake and any capacity limit, such as how many cases reviewers can handle a day. I'd tune it on a validation set, not the test set, then report test metrics once."],
+  ["What does F1 measure, and why the harmonic mean?", "It combines precision and recall into one number. The harmonic mean is pulled down by the smaller value, so a model can't score well by being great at one and terrible at the other."],
+  ["ROC-AUC or PR-AUC for rare positives?", "PR-AUC. ROC-AUC uses the false positive rate, which stays small when negatives vastly outnumber positives, so it can look good while most flags are false alarms. PR-AUC focuses on the positive class."],
+  ["Precision drops when you lower the threshold. Why?", "More payments get flagged. You catch more fraud, but the extra flags are increasingly genuine payments the model was unsure about, so the share of flags that are real fraud falls."],
+]);
+Lab.now(...STEPS.dots);

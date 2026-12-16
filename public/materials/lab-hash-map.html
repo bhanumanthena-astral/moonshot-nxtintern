@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a hash map: the bucket machine</title>
+<meta name="description" content="Drop keys through a hash wheel into buckets, cause collisions, watch the load factor climb and the table resize. Interview drill and cheat sheet for coding rounds.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* NxtIntern Labs template. NxtIntern's dotted canvas, navy ink, one theme colour per lab (teal, navy, coral or gold,
+   matching the material's card in the app). The machine pins beside the article; every step reads as a card. */
+:root{color-scheme:light;
+--canvas:#f6f7fb;--white:#fff;--ink:#1b2440;--ink-2:#4b556b;--ink-3:#8790a5;--line:#e2e6ef;--line-2:#d3d9e5;--fill:#f1f3f8;
+--blue:#3478e5;--gold-d:#d48f0a;--ochre:#d48f0a;--red:#e8553e;--green:#12936f;--dot:rgba(84,96,128,.2);
+--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--sans:"Inter",ui-sans-serif,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+--shadow:0 1px 2px rgba(27,36,64,.06),0 6px 18px -8px rgba(27,36,64,.14);--lift:0 22px 44px -22px rgba(27,36,64,.34);
+--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#0f8a7e;--step:var(--accent)}
+body[data-theme=teal]{--accent:#0f8a7e;--accent-soft:#e1f3f0;--accent-ink:#0a5e56;--hero2:#11806f}
+body[data-theme=navy]{--accent:#3557d0;--accent-soft:#e7ecfc;--accent-ink:#233a99;--hero2:#2f4cb5}
+body[data-theme=coral]{--accent:#e4553d;--accent-soft:#fdebe6;--accent-ink:#ae3825;--hero2:#c8462f}
+body[data-theme=gold]{--accent:#c27f0c;--accent-soft:#fbf0d9;--accent-ink:#875804;--hero2:#b4760e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:18px;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16.5px/1.68 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;background-color:var(--canvas);
+background-image:radial-gradient(var(--dot) 1px,transparent 1.25px);background-size:24px 24px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;color:#fff;background:linear-gradient(118deg,#141b33 0%,#1b2440 38%,var(--hero2) 130%);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 55%);mask-image:linear-gradient(100deg,transparent 0%,#000 55%)}
+.hero::after{content:"";position:absolute;right:-12%;top:-40%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hero2) 70%,transparent),transparent);opacity:.55}
+.hero-in{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:30px max(4vw,16px) 26px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 44px;align-items:end}
+.crumbs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 12.5px/1 var(--sans)}
+.crumbs span{padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.crumbs .brand{background:#fff;color:var(--ink);border-color:#fff;font-weight:700;letter-spacing:.01em}
+.crumbs .brand i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:0}
+.hero h1{font:700 clamp(34px,4.4vw,56px)/1.03 var(--display);letter-spacing:-.02em;margin:6px 0 12px;max-width:18ch;text-wrap:balance}
+.hero h1 em,.prose h2 em,.bench .fig b em{font-style:normal;color:var(--accent)}
+.hero h1 em{color:#fff;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--accent) 75%,transparent) 62%);padding:0 .06em}
+.lede{max-width:58ch;color:rgba(255,255,255,.84);margin:0;font-size:17.5px;line-height:1.6}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.how li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:14.5px;line-height:1.4;color:rgba(255,255,255,.86)}
+.how li b{color:#fff;display:block;font-weight:600}
+.how .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff;color:var(--accent);font:700 15px/1 var(--display)}
+.toc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.toc a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;text-decoration:none;font:500 13px/1 var(--sans);transition:background .2s}
+.toc a:hover{background:rgba(255,255,255,.18)}
+.toc a i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 var(--sans);font-style:normal;background:rgba(255,255,255,.16)}
+.toc a.seen i{background:#fff;color:var(--accent)}
+.toc a.on{background:#fff;color:var(--ink)}.toc a.on i{background:var(--accent);color:#fff}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:0 clamp(20px,2.6vw,40px);max-width:1500px;margin:0 auto;padding:6px max(4vw,16px) 70px;align-items:start}
+.prose{grid-column:1;grid-row:1;max-width:700px;padding-top:12px}
+.rig{grid-column:2;grid-row:1;position:sticky;top:14px;display:flex;flex-direction:column;gap:12px;padding-top:18px}
+
+/* ---------- bench ---------- */
+.bench{position:relative;height:clamp(420px,calc(100vh - var(--ph,380px) - 58px),600px);border-radius:22px;border:1px solid var(--line);background-color:#fff;overflow:hidden;box-shadow:var(--lift);
+background-image:radial-gradient(rgba(84,96,128,.17) 1px,transparent 1.25px);background-size:20px 20px}
+.bench::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 -40px 60px -50px color-mix(in srgb,var(--accent) 40%,transparent)}
+.bench canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.bench .fig{position:absolute;left:16px;top:14px;font:600 11px/1.4 var(--sans);color:var(--ink-3);pointer-events:none;max-width:40%;letter-spacing:.03em;text-transform:uppercase}
+.bench .fig b{display:block;font:700 21px/1.08 var(--display);letter-spacing:-.01em;color:var(--ink);margin-top:4px;text-transform:none}
+.bench .status{display:block;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;text-transform:none;letter-spacing:0;font:500 12px/1.4 var(--sans);color:var(--ink-2);background:rgba(255,255,255,.92);border:1px solid var(--line);padding:4px 9px;border-radius:999px;box-shadow:var(--shadow)}
+.bench .status:empty{display:none}
+.toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,24px);opacity:0;background:var(--ink);color:#fff;font:600 13px/1.3 var(--sans);padding:10px 16px;border-radius:999px;transition:.4s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;max-width:90%;text-align:center;box-shadow:var(--lift)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.win{background:var(--accent)}
+.confetti{position:absolute;left:50%;bottom:40px;width:9px;height:9px;border-radius:2px;pointer-events:none;animation:pop 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes pop{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+
+/* ---------- panel ---------- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 16px 12px;box-shadow:var(--shadow)}
+.phead{display:flex;align-items:center;gap:12px}
+.pstep{flex:none;font:600 12px/1 var(--sans);color:#fff;background:var(--accent);padding:7px 10px;border-radius:999px;white-space:nowrap}
+.pname{font:700 19px/1.15 var(--display);letter-spacing:-.01em;flex:1}
+.pnav{display:flex;gap:6px;flex:none}
+.pnav button{border:1px solid var(--line-2);background:#fff;border-radius:999px;height:34px;padding:0 13px;cursor:pointer;font:600 13px/1 var(--sans);color:var(--ink);transition:.2s}
+.pnav button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.pnav .next{background:var(--ink);border-color:var(--ink);color:#fff}
+.pnav .next:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.pnav .ctl-toggle{display:none}
+.explain{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin:12px 0 4px;padding:11px 13px;border-radius:14px;background:var(--accent-soft);font-size:14.5px;line-height:1.5;color:var(--ink)}
+.explain .bulb{width:26px;height:26px;border-radius:8px;background:#fff;display:grid;place-items:center;color:var(--accent)}
+.explain .bulb svg{width:15px;height:15px}
+.explain b{color:var(--accent-ink)}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px 18px;align-items:center;margin:12px 0 2px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.ctl .lab{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ink)}
+.ctl output{font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--accent-ink);min-width:44px;text-align:right}
+.ctl.segw{grid-template-columns:auto minmax(0,1fr)}
+.ctl.textw{grid-template-columns:auto minmax(0,1fr)}
+.q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--fill);color:var(--ink-3);font:700 10px/1 var(--sans);font-style:normal;cursor:help;border:1px solid var(--line-2)}
+.q:hover,.q:focus-visible{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.seg button{background:transparent;border:0;padding:6px 10px;cursor:pointer;font:500 12.5px/1.1 var(--sans);color:var(--ink-2);min-height:30px;border-radius:9px;transition:.15s}
+.seg button:hover{color:var(--ink);background:#fff}
+.seg button.on{background:#fff;color:var(--accent-ink);font-weight:600;box-shadow:0 1px 3px rgba(27,36,64,.16)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.btn{background:#fff;border:1px solid var(--line-2);padding:8px 14px;cursor:pointer;font:600 13px/1.1 var(--sans);min-height:36px;border-radius:999px;color:var(--ink);transition:.18s}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.ctl input[type=text]{height:34px;border:1px solid var(--line-2);border-radius:10px;background:#fff;padding:0 10px;font:500 13.5px var(--sans);width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;margin:0;cursor:pointer;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent) 0 var(--fill,50%),var(--line) var(--fill,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgba(27,36,64,.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.ro{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.ro div{padding:8px 10px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+.ro dt{font:500 11px/1.25 var(--sans);color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.ro dt .q{width:14px;height:14px;font-size:9px}
+.ro dd{margin:4px 0 0;font:700 15px/1.2 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.ro dd.on{color:var(--blue)}.ro dd.hot{color:var(--red)}.ro dd.ok{color:var(--green)}
+.mission{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 12px;border-radius:14px;border:1.5px dashed var(--line-2);font-size:13.5px;line-height:1.4;cursor:pointer;transition:.2s}
+.mission:hover{border-color:var(--accent)}
+.mission .mdots{display:flex;gap:4px;flex:none}
+.mission .mdots i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.mission .mdots i.done{background:var(--accent)}
+.mission .mtext{flex:1}
+.mission .mtext b{font-weight:600}
+.mission .mtext span{color:var(--ink-2)}
+.mission.all{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.follow{display:flex;align-items:center;gap:7px;font:500 12px/1 var(--sans);cursor:pointer;justify-content:flex-end;color:var(--ink-3);margin-top:8px}
+.follow input{accent-color:var(--accent)}
+
+/* ---------- article ---------- */
+.ch{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 28px 22px;margin:16px 0;box-shadow:var(--shadow);transition:box-shadow .3s,border-color .3s}
+.ch.active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}
+.kicker{display:flex;align-items:center;gap:8px;margin-bottom:12px;font:600 12px/1 var(--sans);color:var(--ink-2)}
+.kicker .stepno{background:var(--ink);color:#fff;padding:6px 10px;border-radius:999px}
+.ch.active .kicker .stepno{background:var(--accent)}
+.kicker .topic{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:var(--fill);border:1px solid var(--line)}
+.kicker i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.prose h2{font:700 clamp(25px,2.6vw,31px)/1.14 var(--display);letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+.prose h3{font:600 16.5px/1.3 var(--sans);margin:20px 0 8px}
+.prose p{margin:0 0 14px}
+.prose ul,.prose ol{padding-left:1.3em;margin:0 0 14px}
+.prose li{margin:0 0 7px}
+.prose li::marker{color:var(--accent);font-weight:700}
+.prose b{font-weight:650;color:var(--ink)}
+.prose code{font:500 .86em var(--mono);background:var(--fill);border:1px solid var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.gist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;font-size:16px;line-height:1.5;padding:11px 14px;border-radius:14px;background:var(--accent-soft);margin:0 0 16px!important;color:var(--ink)}
+.gist::before{content:"In short";font:700 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:#fff;padding:5px 8px;border-radius:999px;align-self:center}
+dfn{font-style:normal;font-weight:600;text-decoration:underline dotted color-mix(in srgb,var(--accent) 80%,transparent);text-decoration-thickness:2px;text-underline-offset:4px;cursor:help}
+.tip{position:fixed;z-index:50;max-width:290px;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font:500 13.5px/1.45 var(--sans);box-shadow:var(--lift);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.tip.on{opacity:1;transform:none}
+.tip b{color:color-mix(in srgb,var(--accent) 35%,#fff)}
+.codebox{margin:14px 0 18px;border-radius:16px;overflow:hidden;background:#141a2e;box-shadow:var(--shadow)}
+.codebox .cap{padding:9px 14px;font:500 11.5px/1 var(--mono);color:#9aa4bf;background:#1b2238;display:flex;gap:7px;align-items:center}
+.codebox .cap::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:13px 0 0 #3a4360,26px 0 0 #3a4360;margin-right:26px}
+.codebox pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13px/1.6 var(--mono);color:#e6eaf5}
+.try{margin:16px 0 6px;padding:13px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.try-h{display:flex;align-items:center;gap:8px;font:700 13px/1 var(--sans);color:var(--accent-ink);margin-bottom:10px}
+.try-h svg{width:16px;height:16px}
+.try-h span{font-weight:500;color:var(--ink-3)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.show{display:inline-flex;align-items:center;gap:7px;background:var(--accent);border-color:var(--accent);color:#fff}
+.show:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.show::before{content:"";width:0;height:0;border-left:7px solid currentColor;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.show+.show{background:#fff;color:var(--accent-ink);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.show+.show:hover{background:var(--accent-soft)}
+details.notice{margin:10px 0 4px;border-radius:14px;border:1px solid var(--line);background:#fff;overflow:hidden}
+details.notice summary{list-style:none;cursor:pointer;padding:10px 14px;font:600 13.5px/1.3 var(--sans);display:flex;align-items:center;gap:8px;color:var(--ink)}
+details.notice summary::-webkit-details-marker{display:none}
+details.notice summary::before{content:"";width:22px;height:22px;flex:none;border-radius:7px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2440' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/14px no-repeat}
+details.notice summary::after{content:"Show";margin-left:auto;font-weight:500;font-size:12.5px;color:var(--ink-3)}
+details.notice[open] summary::after{content:"Hide"}
+details.notice[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.notice .nb{padding:0 14px 12px 44px;font-size:15px;color:var(--ink-2)}
+details.notice .nb p:last-child,details.notice .nb ul:last-child{margin-bottom:0}
+.callbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;border-radius:14px;padding:12px 14px;background:#fff4f1;border:1px solid #f6d3cb;margin:14px 0 18px;font-size:15px}
+.callbox::before{content:"!";width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 13px/1 var(--sans)}
+.callbox b{color:#b23a26}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--sans);color:var(--ink-2);background:var(--fill)}
+
+.exp{list-style:none;padding:0;margin:14px 0 6px;display:grid;gap:8px}
+.exp li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;padding:13px 14px;margin:0;border-radius:16px;border:1px solid var(--line);background:#fff;transition:.3s}
+.exp .tick{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2);color:var(--ink-2);transition:.3s}
+.exp li.done{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.exp li.done .tick{background:var(--accent);border-color:var(--accent);color:#fff}
+.exp li.next{border:1.5px dashed var(--accent)}
+.exp .what{font-weight:600;display:block}
+.exp .hint{display:block;font-size:14px;color:var(--ink-2);font-weight:400;margin-top:2px}
+.exp .state{font:600 11.5px/1 var(--sans);color:var(--ink-3);padding:6px 9px;border-radius:999px;background:var(--fill)}
+.exp li.done .state{color:#fff;background:var(--accent)}
+.exp-prog,.drill-prog{display:flex;align-items:center;gap:10px;font:600 13px/1 var(--sans);color:var(--ink-2);margin:6px 0 14px}
+.bar{flex:1;max-width:220px;height:8px;border-radius:8px;background:var(--fill);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:var(--p,0%);background:var(--accent);border-radius:8px;transition:width .5s}
+
+.drill{display:grid;gap:10px;margin:12px 0 8px}
+.card{border:1px solid var(--line);background:#fff;padding:16px 18px;border-radius:18px;transition:.25s}
+.card .qnum{font:700 11.5px/1 var(--sans);color:var(--accent-ink);letter-spacing:.03em;margin-bottom:8px}
+.card .qq{font:600 19px/1.3 var(--display);letter-spacing:-.01em}
+.card .a{display:none;color:var(--ink-2);font-size:15.5px;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill)}
+.card.open .a{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.card .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.card .say{font-size:12.5px;color:var(--ink-3)}
+.card.got{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:linear-gradient(180deg,#fff,var(--accent-soft))}
+.card.got .qnum::after{content:"  ·  You had this";color:var(--accent)}
+
+.cheat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.cheat div{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fff;border-top:3px solid var(--accent)}
+.cheat dt{font:700 14px/1.3 var(--sans);margin-bottom:3px}
+.cheat dd{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+.finish{text-align:center;background:linear-gradient(140deg,#1b2440,var(--hero2));color:#fff;border:0}
+.finish h2{color:#fff;margin-bottom:6px}
+.finish p{color:rgba(255,255,255,.85)}
+.finish .score{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.finish .score span{padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600}
+.finish .btn{background:#fff;border-color:#fff}
+.small{font-size:13px;color:var(--ink-3)}
+footer.end{margin-top:20px;font-size:13px;color:var(--ink-3);text-align:center}
+
+@media (max-height:820px) and (min-width:961px){.explain{font-size:13.5px;padding:9px 11px}.ro dd{font-size:14px}.pnav .ctl-toggle{display:inline-block}.ctrlbox{display:none}.rig.ctl-open .ctrlbox{display:block}.follow{display:none}}
+[hidden]{display:none!important}
+@media (max-width:960px){
+  .hero-in{grid-template-columns:minmax(0,1fr);padding:20px 14px 18px;gap:12px}
+  .hero h1{font-size:clamp(30px,8vw,40px)}
+  .lede{font-size:16px}
+  .how{display:none}
+  .toc{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px}
+  .toc a{flex:none}
+  .wrap{grid-template-columns:minmax(0,1fr);padding:0 12px 60px}
+  .rig{grid-column:1;grid-row:1;position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 10px 8px;gap:6px;background:rgba(246,247,251,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .prose{grid-row:2;padding-top:4px}
+  html{scroll-padding-top:calc(34vh + 150px)}
+  .bench{height:34vh;min-height:220px;border-radius:16px}
+  .bench .fig b{font-size:16px}
+  .bench .status{display:none}
+  .bench .fig{max-width:62%}
+  .panel{padding:8px 10px;border-radius:16px}
+  .pstep{padding:6px 8px;font-size:11px}
+  .pname{font-size:15px}
+  .pnav .prev{display:none}
+  .pnav .ctl-toggle{display:inline-block}
+  .pnav button{height:32px;padding:0 11px;font-size:12.5px}
+  .explain{margin:7px 0 2px;padding:7px 10px;font-size:13px;grid-template-columns:20px minmax(0,1fr);gap:8px}
+  .explain .bulb{width:20px;height:20px;border-radius:6px}
+  .explain .bulb svg{width:12px;height:12px}
+  .explain span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .ctrlbox{display:none}
+  .rig.ctl-open .ctrlbox{display:block;max-height:38vh;overflow-y:auto}
+  .ctrls{grid-template-columns:minmax(0,1fr);gap:8px}
+  .ro{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 0;gap:4px}
+  .ro div{padding:5px 8px;border-radius:10px}
+  .ro div:nth-child(n+4){display:none}
+  .ro dd{font-size:13px;margin-top:2px}
+  .ro dt{font-size:10px}
+  .mission,.follow{display:none}
+  .ch{padding:20px 18px 18px;border-radius:18px;margin:12px 0}
+  .prose h2{font-size:24px}
+  .cheat{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){table{font-size:13.5px}body{font-size:16px}}
+@media print{.rig,.hero::before,.hero::after,.try,details.notice{display:none}.wrap{display:block}.hero{background:#1b2440}}
+
+/* ---------- in-article widgets (forms, calculators), developer step lists, checklists ---------- */
+.widget{margin:16px 0;border:1.5px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:18px;background:#fff;overflow:hidden}
+.widget .wh{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--accent-soft);font:700 14px/1.2 var(--sans);color:var(--accent-ink)}
+.widget .wh b{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+.widget .wb{padding:14px;display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 12px}
+.field{display:grid;gap:5px;font:600 12.5px/1.3 var(--sans);color:var(--ink-2)}
+.field input,.field select{height:38px;border:1px solid var(--line-2);border-radius:10px;padding:0 11px;font:500 14.5px var(--sans);color:var(--ink);background:#fff;width:100%}
+.field input:focus{outline:2.5px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.field input.bad{border-color:var(--red);background:#fff6f4}
+.wout{margin:0;padding:12px 14px;border-radius:12px;background:#141a2e;color:#e6eaf5;font:400 12.5px/1.55 var(--mono);overflow-x:auto;max-height:280px}
+.wres{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14.5px;line-height:1.45}
+.wres::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:var(--ink-3)}
+.wres.ok{background:#e9f7f1}.wres.ok::before{background:var(--green)}
+.wres.hot{background:#fff1ee}.wres.hot::before{background:var(--red)}
+.wres.wait{background:#fdf5e4}.wres.wait::before{background:var(--gold-d);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.wrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wnote{font-size:13px;color:var(--ink-3);margin:0}
+.codebig{font:700 30px/1 var(--mono);letter-spacing:.3em;color:var(--accent-ink)}
+.devs{display:grid;gap:8px;margin:14px 0}
+details.dev{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+details.dev[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.dev summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px}
+details.dev summary::-webkit-details-marker{display:none}
+details.dev .dn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);background:var(--fill);border:1.5px solid var(--line-2)}
+details.dev.done .dn{background:var(--accent);border-color:var(--accent);color:#fff}
+details.dev .dt{font-weight:650;line-height:1.3}
+details.dev .dt small{display:block;font:500 12px/1.4 var(--mono);color:var(--ink-3);margin-top:3px}
+details.dev summary::after{content:"+";font:600 20px/1 var(--sans);color:var(--ink-3)}
+details.dev[open] summary::after{content:"–"}
+details.dev .db{padding:0 16px 14px 58px}
+details.dev .db .done-tick{display:inline-flex;gap:8px;align-items:center;font:600 13.5px var(--sans);cursor:pointer;margin-top:6px}
+details.dev .db .done-tick input{accent-color:var(--accent);width:18px;height:18px}
+.checklist{list-style:none;padding:0;display:grid;gap:6px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;line-height:1.45}
+.checklist input{accent-color:var(--accent);width:18px;height:18px;margin-top:2px;flex:none}
+.checklist label:has(input:checked){background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.sources li{margin-bottom:4px}
+.sources a,.prose a{color:var(--accent-ink);text-decoration-thickness:1.5px;text-underline-offset:3px}
+@media (max-width:960px){details.dev .db{padding:0 14px 14px}}
+</style>
+<script>
+/* NxtIntern Labs kit: canvas stage, drawing helpers, labelled controls with help, readouts, a live plain-English
+   explainer, scroll sync with Back/Next steps, missions (shown in the panel too), interview drill, tooltips and a finish card. */
+window.Lab = (() => {
+  const $ = (id) => document.getElementById(id);
+  const C = { ink: "#1b2440", ink2: "#4b556b", ink3: "#8790a5", rule: "#d3d9e5", paper: "#f6f7fb", fill: "#eef1f7", fill2: "#dfe4ee", steel: "#c4ccda", white: "#ffffff",
+    blue: "#3478e5", ochre: "#d48f0a", red: "#e8553e", grey: "#7d869a", green: "#12936f", glass: "rgba(141,188,242,.22)", blueT: "rgba(52,120,229,.14)", redT: "rgba(232,85,62,.13)", ochreT: "rgba(212,143,10,.15)", greenT: "rgba(18,147,111,.14)", accent: "#0f8a7e" };
+  // "mono" labels on the canvas use Inter too, so the machine reads like the rest of the page; code blocks keep a real monospace.
+  const F = { sans: '"Inter",system-ui,sans-serif', mono: '"Inter",system-ui,sans-serif', code: '"JetBrains Mono",ui-monospace,Menlo,monospace', serif: '"Bricolage Grotesque","Inter",system-ui,sans-serif' };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = () => matchMedia("(max-width: 960px)").matches;
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const reseed = (s) => { seed = s; };
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sandboxed: progress lives for this visit */ } } };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  /* ---------- stage ---------- */
+  const stages = [];
+  function stage(canvas, draw) {
+    const ctx = canvas.getContext("2d");
+    const s = { canvas, ctx, W: 0, H: 0, draw };
+    const size = () => { const r = canvas.getBoundingClientRect(); const d = Math.min(devicePixelRatio || 1, 2); s.W = r.width; s.H = r.height; canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+    new ResizeObserver(size).observe(canvas); size();
+    s.point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    stages.push(s);
+    return s;
+  }
+  let last = performance.now(), T = 0, lastVis = 0;
+  const conditional = [];
+  function visible() { for (const [el, f] of conditional) { let on = true; try { on = !!f(); } catch { /* keep shown */ } if (el.hidden === on) el.hidden = !on; } }
+  const tickers = [];
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    if (!document.hidden) {
+      tickers.forEach((f) => f(dt, T));
+      stages.forEach((s) => { if (s.W) { s.ctx.clearRect(0, 0, s.W, s.H); s.draw(s.ctx, s.W, s.H, dt, T); } });
+      checkGoals(); flushExplain(now); if (now - lastVis > 250) { lastVis = now; visible(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const tick = (f) => tickers.push(f);
+
+  /* ---------- drawing ---------- */
+  const D = {
+    path(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); },
+    rr(c, x, y, w, h, r = 6) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); },
+    box(c, x, y, w, h, o = {}) {
+      D.rr(c, x, y, w, h, o.r ?? 6);
+      if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); }
+      if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); }
+    },
+    line(c, pts, o = {}) { D.path(c, pts); c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(); c.setLineDash([]); },
+    circ(c, x, y, r, o = {}) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, Math.PI * 2); if (o.fill !== null) { c.fillStyle = o.fill ?? C.white; c.fill(); } if (o.stroke !== null) { c.setLineDash(o.dash || []); c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke(); c.setLineDash([]); } },
+    text(c, s, x, y, o = {}) {
+      c.font = `${o.italic ? "italic " : ""}${o.weight ?? 500} ${o.size ?? 12}px ${F[o.font ?? "sans"]}`;
+      c.fillStyle = o.color ?? C.ink; c.textAlign = o.align ?? "left"; c.textBaseline = o.base ?? "middle";
+      if (o.bg) { const w = c.measureText(s).width, h = (o.size ?? 12) + 6, x0 = o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x; c.fillStyle = o.bg; D.rr(c, x0 - 4, y - h / 2, w + 8, h, 5); c.fill(); c.fillStyle = o.color ?? C.ink; }
+      c.fillText(s, x, y);
+    },
+    arrow(c, x1, y1, x2, y2, o = {}) {
+      D.line(c, [[x1, y1], [x2, y2]], o);
+      const a = Math.atan2(y2 - y1, x2 - x1), h = o.head ?? 7;
+      D.path(c, [[x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)], [x2, y2], [x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)]]);
+      c.lineWidth = o.lw ?? 1.4; c.strokeStyle = o.stroke ?? C.ink; c.stroke();
+    },
+    /** Callout: numbered dot, label and an elbow leader to (ax, ay). */
+    balloon(c, n, label, ax, ay, lx, ly, side = "right") {
+      const left = side === "left";
+      c.font = `600 11.5px ${F.sans}`; const w = c.measureText(label).width;
+      if (left && lx - 24 - w < 6) lx = 30 + w; if (!left && lx + 24 + w > c.canvas.clientWidth - 6) lx = c.canvas.clientWidth - 30 - w;
+      D.line(c, [[ax, ay], [lx + (left ? 8 : -8), ly], [lx, ly]], { stroke: "rgba(27,36,64,.55)", lw: 1 });
+      D.circ(c, ax, ay, 2.6, { fill: C.accent, stroke: null });
+      D.circ(c, lx + (left ? -10 : 10), ly, 9.5, { fill: C.accent, stroke: null });
+      D.text(c, String(n), lx + (left ? -10 : 10), ly + 0.5, { size: 10, weight: 700, align: "center", color: "#fff" });
+      D.text(c, label, lx + (left ? -24 : 24), ly, { size: 11.5, weight: 600, align: left ? "right" : "left", bg: "rgba(255,255,255,.92)" });
+    },
+    /** Dial gauge, value 0..1 swept over 240 degrees. red: where the red arc starts (0..1). */
+    gauge(c, x, y, r, v, o = {}) {
+      const a0 = (-210 * Math.PI) / 180, a1 = (30 * Math.PI) / 180, at = (f) => a0 + (a1 - a0) * clamp(f);
+      c.save(); c.shadowColor = "rgba(27,36,64,.18)"; c.shadowBlur = 10; c.shadowOffsetY = 3; D.circ(c, x, y, r + 6, { fill: "#fff", stroke: null }); c.restore();
+      D.circ(c, x, y, r + 6, { fill: null, stroke: C.rule, lw: 1 });
+      c.beginPath(); c.arc(x, y, r - 2, a0, a1); c.lineWidth = 4; c.strokeStyle = C.fill2; c.lineCap = "round"; c.stroke();
+      c.beginPath(); c.arc(x, y, r - 2, a0, at(v)); c.lineWidth = 4; c.strokeStyle = o.red != null && v >= o.red ? C.red : C.accent; c.stroke(); c.lineCap = "butt";
+      if (o.red != null) { const a = at(o.red); D.line(c, [[x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8)], [x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)]], { stroke: C.red, lw: 2 }); }
+      const a = at(v);
+      D.line(c, [[x - Math.cos(a) * 5, y - Math.sin(a) * 5], [x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9)]], { stroke: C.ink, lw: 2 });
+      D.circ(c, x, y, 3.5, { fill: C.ink, stroke: null });
+      if (o.value && r >= 26) D.text(c, o.value, x, y + r * 0.52, { size: 12, weight: 700, align: "center" });
+      if (o.label) D.text(c, o.label, x, y + r + 17, { size: 10, weight: 600, align: "center", color: C.ink2 });
+    },
+    hatch(c, x, y, w, h, gap = 7, color = "rgba(27,36,64,.22)") {
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.lineWidth = 1; c.strokeStyle = color;
+      for (let k = -h; k < w; k += gap) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); }
+      c.restore();
+    },
+    pipe(c, pts, o = {}) {
+      const w = o.w ?? 10;
+      D.line(c, pts, { stroke: C.ink, lw: w + 2.6 }); D.line(c, pts, { stroke: o.fill ?? "#e8f0fb", lw: w });
+      if (o.flow) { c.lineDashOffset = -(o.t ?? 0) * (o.speed ?? 40); D.path(c, pts); c.setLineDash([5, 9]); c.lineWidth = Math.max(2, w * 0.35); c.strokeStyle = o.flow; c.lineCap = "round"; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; }
+    },
+    along(pts, f) {
+      const seg = []; let total = 0;
+      for (let k = 1; k < pts.length; k++) { const l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(l); total += l; }
+      let d = clamp(f) * total;
+      for (let k = 0; k < seg.length; k++) { if (d <= seg[k] || k === seg.length - 1) { const t = seg[k] ? d / seg[k] : 0; return [lerp(pts[k][0], pts[k + 1][0], t), lerp(pts[k][1], pts[k + 1][1], t)]; } d -= seg[k]; }
+      return pts[pts.length - 1];
+    },
+    gear(c, x, y, r, teeth, angle, o = {}) {
+      c.save(); c.translate(x, y); c.rotate(angle); c.beginPath();
+      for (let k = 0; k <= teeth * 4; k++) { const a = (k / (teeth * 4)) * Math.PI * 2, rr = k % 4 < 2 ? r : r - (o.depth ?? 4); k ? c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      c.closePath(); c.fillStyle = o.fill ?? C.fill2; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+      D.circ(c, 0, 0, r * 0.28, { fill: "#fff" }); D.line(c, [[0, -r * 0.28], [0, -r + 6]], { stroke: C.accent, lw: 1.8 });
+      c.restore();
+    },
+    lamp(c, x, y, r, on, color = C.red) { if (on) { c.globalAlpha = 0.2; D.circ(c, x, y, r * 2.4, { fill: color, stroke: null }); c.globalAlpha = 1; } D.circ(c, x, y, r, { fill: on ? color : C.fill2, lw: 1.2 }); },
+  };
+
+  /* ---------- panel ---------- */
+  let steps = [], active = null, stepHandler = null, jumpUntil = 0, defaultExplain = "", pending = null, shown = "", lastFlush = 0;
+  function now(num, name, text) {
+    const i = active && steps.includes(active) ? steps.indexOf(active) + 1 : Math.min(num, steps.length || num);
+    $("pnum").textContent = `Step ${i} of ${steps.length || "?"}`; $("pname").textContent = name;
+    defaultExplain = text || ""; pending = defaultExplain;
+  }
+  /** Live plain-English description of what the machine is doing. Call it every frame; it repaints only when the text changes. */
+  function explain(html) { pending = html || defaultExplain; }
+  function flushExplain(t) { if (pending === null || pending === shown || t - lastFlush < 280) return; lastFlush = t; shown = pending; const e = $("explainText"); if (e) e.innerHTML = shown; }
+  const qmark = (help) => (help ? ` <i class="q" tabindex="0" role="button" aria-label="What is this?" data-tip="${esc(help)}">?</i>` : "");
+  function controls(spec) {
+    const box = $("ctrls"), acts = $("acts"); box.textContent = ""; if (acts) acts.textContent = "";
+    const api = {};
+    for (const s of spec) {
+      let el;
+      if (s.type === "range") {
+        el = document.createElement("label"); el.className = "ctl";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="range" min="${s.min}" max="${s.max}" step="${s.step ?? 1}" value="${s.value}" aria-label="${esc(s.label)}"><output></output>`;
+        const inp = el.querySelector("input"), out = el.querySelector("output");
+        const upd = (fire) => { const v = +inp.value; out.textContent = s.fmt ? s.fmt(v) : String(v); inp.style.setProperty("--fill", `${((v - s.min) / (s.max - s.min)) * 100}%`); if (fire) s.on?.(v); };
+        inp.addEventListener("input", () => upd(true)); upd(false);
+        api[s.id] = { get: () => +inp.value, set: (v, fire = true) => { inp.value = v; upd(fire); } };
+      } else if (s.type === "seg") {
+        el = document.createElement("div"); el.className = "ctl segw";
+        el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span>`;
+        const seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", s.label); el.appendChild(seg);
+        let cur = s.value;
+        const paint = () => seg.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === String(cur); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+        s.options.forEach(([v, l]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = String(v); b.textContent = l; b.onclick = () => { cur = typeof s.value === "number" ? +v : v; paint(); s.on?.(cur); }; seg.appendChild(b); });
+        paint();
+        api[s.id] = { get: () => cur, set: (v, fire = true) => { cur = v; paint(); if (fire) s.on?.(v); } };
+      } else if (s.type === "button") {
+        el = document.createElement("button"); el.type = "button"; el.className = "btn" + (s.primary ? " primary" : ""); el.textContent = s.label; el.onclick = () => s.on?.();
+        if (s.help) el.dataset.tip = s.help;
+        api[s.id] = { el };
+        if (s.show) conditional.push([el, s.show]);
+        (acts || box).appendChild(el); continue;
+      } else if (s.type === "text") {
+        el = document.createElement("label"); el.className = "ctl textw"; el.innerHTML = `<span class="lab">${esc(s.label)}${qmark(s.help)}</span><input type="text" value="${esc(s.value ?? "")}" aria-label="${esc(s.label)}" spellcheck="false" autocomplete="off" placeholder="${esc(s.placeholder ?? "")}">`;
+        const inp = el.querySelector("input"); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") s.on?.(inp.value); });
+        api[s.id] = { get: () => inp.value, set: (v) => { inp.value = v; } };
+      }
+      if (s.show) conditional.push([el, s.show]);
+      box.appendChild(el);
+    }
+    return api;
+  }
+  function readouts(spec) {
+    const box = $("ro"); box.textContent = ""; box.style.setProperty("--n", spec.length);
+    const els = {};
+    spec.forEach(([k, label, help]) => { const d = document.createElement("div"); d.innerHTML = `<dt>${esc(label)}${qmark(help)}</dt><dd></dd>`; box.appendChild(d); els[k] = d.querySelector("dd"); });
+    return (k, text, cls = "") => { const e = els[k]; if (!e) return; if (e.textContent !== text) e.textContent = text; if (e.className !== cls) e.className = cls; };
+  }
+  let toastT = 0, lastStatus = "";
+  function status(msg) { if (msg === lastStatus) return; lastStatus = msg; const e = $("status"); if (e) e.textContent = msg; }
+  function toast(msg, win = false) { const t = $("toast"); if (!t) return; t.textContent = msg; t.classList.toggle("win", win); t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), win ? 3400 : 2600); }
+  function confetti() {
+    const b = document.querySelector(".bench"); if (!b || reduce) return;
+    const cols = [C.accent, C.blue, C.ochre, C.red, C.green];
+    for (let k = 0; k < 22; k++) { const s = document.createElement("i"); s.className = "confetti"; s.style.background = cols[k % cols.length]; s.style.setProperty("--x", `${(Math.random() - 0.5) * 360}px`); s.style.setProperty("--y", `${-80 - Math.random() * 200}px`); s.style.setProperty("--r", `${(Math.random() - 0.5) * 720}deg`); b.appendChild(s); setTimeout(() => s.remove(), 1400); }
+  }
+
+  /* ---------- steps, scroll sync, Back / Next ---------- */
+  function setActive(sec) {
+    active = sec;
+    document.querySelectorAll(".ch.active").forEach((s) => s !== sec && s.classList.remove("active"));
+    sec?.classList.add("active");
+    document.querySelectorAll(".toc a").forEach((a) => { const on = a.hash === `#${sec?.id}`; a.classList.toggle("on", on); if (on) a.classList.add("seen"); });
+    const nx = $("next"); if (nx) { const n = nextOf(sec); nx.textContent = n ? (steps.includes(n) ? "Next step →" : `${n.dataset.label || "Next"} →`) : "Top ↑"; }
+  }
+  const sections = () => [...document.querySelectorAll(".prose .ch")];
+  function nextOf(sec) { const all = sections(); const i = all.indexOf(sec); return all[i + 1] || null; }
+  function prevOf(sec) { const all = sections(); const i = all.indexOf(sec); return i > 0 ? all[i - 1] : null; }
+  function go(sec) {
+    if (!sec) { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); return; }
+    setActive(sec); jumpUntil = performance.now() + 1100;
+    if (sec.dataset.step && stepHandler && ($("follow")?.checked ?? true)) stepHandler(sec.dataset.step, sec);
+    sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+  function follow(handler) {
+    stepHandler = handler;
+    const box = $("follow");
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting || e.target === active || performance.now() < jumpUntil) continue;
+        setActive(e.target);
+        if (box && !box.checked) continue;
+        if (e.target.dataset.step) handler(e.target.dataset.step, e.target);
+      }
+    }, { rootMargin: phone() ? "-58% 0px -34% 0px" : "-42% 0px -52% 0px" });
+    sections().forEach((s) => io.observe(s));
+    document.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => {
+      const sec = b.closest(".ch"); if (sec && sec !== active) setActive(sec);
+      handler(b.dataset.do, b, true);
+      const n = sec?.querySelector("details.notice"); if (n) setTimeout(() => { n.open = true; }, 900);
+    }));
+  }
+
+  /* ---------- missions ---------- */
+  let goals = [], goalKey = "";
+  function experiments(key, spec) {
+    goalKey = `lab-goals-${key}`;
+    const done = store.get(goalKey, {});
+    goals = spec.map((g, i) => ({ ...g, i, done: !!done[g.id] }));
+    const ol = $("exp"); ol.textContent = "";
+    goals.forEach((g) => {
+      const li = document.createElement("li"); g.el = li;
+      li.innerHTML = `<span class="tick" aria-hidden="true"></span><span><span class="what"></span><span class="hint"></span></span><span class="state"></span>`;
+      li.querySelector(".what").textContent = g.text; li.querySelector(".hint").textContent = g.hint ? `How: ${g.hint}` : "";
+      ol.appendChild(li);
+    });
+    paintGoals();
+  }
+  function paintGoals() {
+    const nextG = goals.find((g) => !g.done), n = goals.filter((g) => g.done).length;
+    goals.forEach((g) => { g.el.classList.toggle("done", g.done); g.el.classList.toggle("next", g === nextG); g.el.querySelector(".tick").textContent = g.done ? "✓" : String(g.i + 1); g.el.querySelector(".state").textContent = g.done ? "Done" : g === nextG ? "Up next" : "To do"; });
+    const p = $("expProg"); if (p) p.innerHTML = `<span>${n} of ${goals.length} missions done</span><span class="bar" style="--p:${(n / Math.max(1, goals.length)) * 100}%"><i></i></span>`;
+    const m = $("mission");
+    if (m) {
+      const dots = goals.map((g) => `<i class="${g.done ? "done" : ""}"></i>`).join("");
+      m.classList.toggle("all", !nextG);
+      m.innerHTML = `<span class="mdots">${dots}</span><span class="mtext">${nextG ? `<b>Mission ${nextG.i + 1}:</b> ${esc(nextG.text)}` : "<b>All missions done.</b> Try the interview drill next."}</span>`;
+      if (nextG?.hint) m.dataset.tip = `How: ${nextG.hint}`; else delete m.dataset.tip;
+    }
+    finishCard();
+  }
+  function checkGoals() {
+    let changed = false;
+    for (const g of goals) {
+      if (g.done || !g.test) continue;
+      let ok = false; try { ok = g.test(); } catch { ok = false; }
+      if (!ok) continue;
+      g.done = true; changed = true;
+      const all = store.get(goalKey, {}); all[g.id] = 1; store.set(goalKey, all);
+      toast(`Mission ${g.i + 1} complete: ${g.text}`, true); confetti();
+    }
+    if (changed) paintGoals();
+  }
+
+  /* ---------- interview drill ---------- */
+  let drillGot = 0, drillN = 0;
+  function drill(items) {
+    const box = $("drill"); box.textContent = ""; drillN = items.length;
+    const upd = () => { const p = $("drillProg"); if (p) p.innerHTML = `<span>${drillGot} of ${items.length} answered well</span><span class="bar" style="--p:${(drillGot / items.length) * 100}%"><i></i></span>`; finishCard(); };
+    items.forEach(([q, a], i) => {
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="qnum">Question ${i + 1}</div><div class="qq"></div><div class="a"></div><div class="acts"><button type="button" class="btn show-a">Show a good answer</button><button type="button" class="btn primary got" hidden>I had that</button><span class="say">Say your answer out loud first.</span></div>`;
+      card.querySelector(".qq").textContent = q; card.querySelector(".a").textContent = a;
+      const sa = card.querySelector(".show-a"), g = card.querySelector(".got"), say = card.querySelector(".say");
+      sa.onclick = () => { const o = card.classList.toggle("open"); sa.textContent = o ? "Hide the answer" : "Show a good answer"; g.hidden = !o || card.classList.contains("got"); say.hidden = o; };
+      g.onclick = () => { card.classList.add("got"); g.hidden = true; drillGot++; upd(); };
+      box.appendChild(card);
+    });
+    upd();
+  }
+
+  /* ---------- tooltips ---------- */
+  function tooltips() {
+    const tip = document.createElement("div"); tip.className = "tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+    let owner = null;
+    const show = (el) => { owner = el; tip.innerHTML = esc(el.dataset.tip); tip.classList.add("on"); const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; let x = r.left + r.width / 2 - w / 2; x = clamp(x, 8, innerWidth - w - 8); let y = r.top - h - 8; if (y < 8) y = r.bottom + 8; tip.style.left = `${x}px`; tip.style.top = `${y}px`; };
+    const hide = () => { owner = null; tip.classList.remove("on"); };
+    document.querySelectorAll("dfn[data-tip]").forEach((d) => { d.tabIndex = 0; });
+    const find = (e) => e.target.closest?.("[data-tip]");
+    document.addEventListener("mouseover", (e) => { const el = find(e); if (el && el !== owner) show(el); else if (!el && owner) hide(); });
+    document.addEventListener("focusin", (e) => { const el = find(e); if (el) show(el); });
+    document.addEventListener("focusout", hide);
+    document.addEventListener("click", (e) => { const el = find(e); if (el && el.matches("dfn,.q")) { if (owner === el) hide(); else show(el); } else if (!el) hide(); });
+    addEventListener("scroll", hide, { passive: true });
+  }
+
+  /* ---------- page decoration ---------- */
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  function finishCard() {
+    const f = $("finishScore"); if (!f) return;
+    f.innerHTML = `<span>${goals.filter((g) => g.done).length} of ${goals.length} missions</span><span>${drillGot} of ${drillN} drill answers</span>`;
+  }
+  function decorate() {
+    const prose = document.querySelector(".prose"); if (!prose) return;
+    steps = [...prose.querySelectorAll(".ch[data-step]")];
+    sections().forEach((sec, i) => {
+      const k = sec.querySelector(".kicker");
+      const label = k ? k.textContent.trim() : `Part ${i + 1}`;
+      if (!sec.id) sec.id = sec.querySelector("#exp") ? "missions" : sec.querySelector("#drill") ? "drill-sec" : sec.querySelector(".cheat") ? "cheat-sec" : sec.dataset.step ? `step-${sec.dataset.step}` : `part-${i + 1}`;
+      sec.dataset.label = sec.id === "missions" ? "Missions" : sec.id === "drill-sec" ? "Interview drill" : sec.id === "cheat-sec" ? "Cheat sheet" : label;
+      if (k) { const n = steps.indexOf(sec); k.innerHTML = `${n >= 0 ? `<span class="stepno">Step ${n + 1}</span>` : ""}<span class="topic">${k.innerHTML}</span>`; }
+      sec.querySelectorAll(".row").forEach((row) => { if (!row.querySelector("[data-do]") || row.parentElement.classList.contains("try")) return; const t = document.createElement("div"); t.className = "try"; t.innerHTML = `<div class="try-h">${PLAY}Try it on the machine <span>${phone() ? "(at the top)" : "(on the right)"}</span></div>`; row.replaceWith(t); t.appendChild(row); });
+      sec.querySelectorAll("div.notice").forEach((n) => { const d = document.createElement("details"); d.className = "notice"; d.innerHTML = `<summary>${esc(n.dataset.title || "What should I notice?")}</summary><div class="nb"></div>`; d.querySelector(".nb").innerHTML = n.innerHTML; n.replaceWith(d); });
+    });
+    const toc = $("toc");
+    if (toc) toc.innerHTML = sections().filter((s) => s.dataset.step || s.dataset.toc || ["missions", "drill-sec", "cheat-sec"].includes(s.id)).map((s) => { const n = steps.indexOf(s); return `<a href="#${s.id}"><i>${n >= 0 ? n + 1 : s.dataset.toc ? esc(s.dataset.toc) : s.id === "missions" ? "★" : s.id === "drill-sec" ? "?" : "≡"}</i>${esc(s.dataset.label)}</a>`; }).join("");
+    toc?.addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); go(document.querySelector(a.hash)); });
+    const fin = document.createElement("section"); fin.className = "ch finish"; fin.id = "finish"; fin.dataset.label = "Finish";
+    fin.innerHTML = `<h2>You've reached the end of the lab</h2><p>Go back to any step, finish the missions you skipped, or try the drill again tomorrow. Spaced practice sticks.</p><div class="score" id="finishScore"></div><button type="button" class="btn" id="toTop">Back to step 1</button>`;
+    prose.querySelector("footer.end")?.before(fin);
+    $("toTop").onclick = () => go(steps[0]);
+    finishCard();
+    $("next")?.addEventListener("click", () => go(nextOf(active) ?? (active ? null : steps[1])));
+    $("prev")?.addEventListener("click", () => go(prevOf(active) ?? steps[0]));
+    $("mission")?.addEventListener("click", () => go($("missions")));
+    $("ctlToggle")?.addEventListener("click", () => { const r = document.querySelector(".rig"); const o = r.classList.toggle("ctl-open"); $("ctlToggle").textContent = o ? "Done" : "Controls"; });
+    C.accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || C.accent;
+    const rig = document.querySelector(".rig"), panel = document.querySelector(".panel");
+    if (rig && panel) new ResizeObserver(() => rig.style.setProperty("--ph", `${panel.offsetHeight}px`)).observe(panel);
+    if (!active && steps[0]) setActive(steps[0]);
+    tooltips();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", decorate); else decorate();
+  document.addEventListener("DOMContentLoaded", () => { if (!steps.length) return; const p = $("pnum"); if (p && /\?/.test(p.textContent)) p.textContent = `Step ${Math.max(1, steps.indexOf(active) + 1)} of ${steps.length}`; });
+
+  return { C, F, D, $, clamp, lerp, ease, rnd, reseed, reduce, stage, tick, now, explain, controls, readouts, toast, status, follow, experiments, drill, store };
+})();
+</script>
+</head>
+<body data-theme="navy">
+<header class="hero"><div class="hero-in">
+  <div class="crumbs"><span class="brand"><i></i>NxtIntern Lab</span><span>Coding rounds</span><span>Hash maps</span><span>15 min</span></div>
+  <div><h1>Inside a <em>hash map</em>, one key at a time</h1><p class="lede">Hash maps answer "have I seen this?" in one step, which is why they solve so many coding questions. Drop keys into the machine on the right and see why they're fast, when they slow down, and what the interviewer is really asking.</p></div>
+  <ol class="how"><li><span class="ico">1</span><span><b>Read one step at a time</b>Each step explains one idea in plain words.</span></li><li><span class="ico">2</span><span><b>Play with the machine</b>Press Try it, move the sliders and watch what changes.</span></li><li><span class="ico">3</span><span><b>Finish the missions</b>Then practise the interview questions and keep the cheat sheet.</span></li></ol>
+  <nav class="toc" id="toc" aria-label="Parts of this lab"></nav>
+</div></header>
+<div class="wrap">
+<aside class="rig" aria-label="Interactive drawing of keys falling through a hash wheel into numbered buckets">
+  <div class="bench"><canvas id="cv" role="img" aria-label="Interactive drawing of keys falling through a hash wheel into numbered buckets"></canvas><div class="fig">Fig. 01 · Data structures<b>The <em>bucket</em> machine</b><span class="status" id="status"></span></div><div class="toast" id="toast" role="status"></div></div>
+  <div class="panel">
+    <div class="phead"><span class="pstep" id="pnum">Step 1</span><div class="pname" id="pname"></div><div class="pnav"><button type="button" class="ctl-toggle" id="ctlToggle">Controls</button><button type="button" class="prev" id="prev" aria-label="Previous step">←</button><button type="button" class="next" id="next">Next step →</button></div></div>
+    <p class="explain" aria-live="polite"><span class="bulb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span id="explainText"></span></p>
+    <div class="ctrlbox"><div class="ctrls" id="ctrls"></div><div class="acts" id="acts"></div></div>
+    <dl class="ro" id="ro"></dl>
+    <div class="mission" id="mission" role="button" tabindex="0"></div>
+    <label class="follow"><input type="checkbox" id="follow" checked> Move the machine as I scroll</label>
+  </div>
+</aside>
+<article class="prose">
+<section class="ch" data-step="hash">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A hash turns a key into a bucket number</h2>
+  <p class="gist">A hash map does a quick sum on the key to pick a bucket, so it never has to search.</p>
+  <p>A hash map keeps an array of <dfn data-tip="Numbered slots in an array. Each key lives in exactly one of them.">buckets</dfn>. To store a key, it runs the key through a <dfn data-tip="A recipe that turns any key into a big number. The same key always gives the same number.">hash function</dfn>, which turns "riya" into a big number, then takes the remainder by the number of buckets. That remainder is the bucket.</p>
+  <p>Looking a key up repeats the same sum, so it goes straight to one bucket instead of scanning everything. That's the whole trick: no searching, just arithmetic.</p>
+  <div class="codebox"><div class="cap">the two lines inside every hash map</div><pre>h = hash("riya")          # 2,941,337 or so: same key, same number
+bucket = h % len(buckets)  # 2,941,337 % 8 = 1</pre></div>
+  <div class="row"><button class="btn show" data-do="hash">Drop three keys</button></div>
+  <div class="notice"><ul><li>The wheel turns to the bucket number before each ball drops.</li><li>The line under the machine's title shows the sum: hash value, then the remainder.</li><li>Add the same name twice: it's refused, because keys are unique.</li></ul></div>
+</section>
+
+<section class="ch" data-step="collide">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Collisions</div>
+  <h2>Two keys, one bucket</h2>
+  <p class="gist">Two keys can land in the same bucket. That's normal: the bucket keeps a short list.</p>
+  <p>There are far more possible keys than buckets, so sooner or later two keys land in the same one. That's a <dfn data-tip="Two different keys landing in the same bucket.">collision</dfn>, and it's normal. The machine handles it by <dfn data-tip="Handling collisions by keeping a small list inside each bucket.">chaining</dfn>: the bucket holds a short list, and a lookup checks each key in that list.</p>
+  <p>Java's <code>HashMap</code> chains like this. Python's <code>dict</code> uses <dfn data-tip="Handling collisions by moving to the next free bucket instead of keeping a list.">open addressing</dfn> instead: it probes for the next free slot. Either way, short chains keep lookups fast.</p>
+  <div class="row"><button class="btn show" data-do="collide">Show me a collision</button></div>
+  <div class="notice"><ul><li>Balls stack up in one bucket: that stack is the chain.</li><li>Callout 2 points at the longest chain.</li><li>Most buckets still hold zero or one ball, so most lookups stay quick.</li></ul></div>
+</section>
+
+<section class="ch" data-step="load">
+  <div class="kicker"><i style="background:var(--red)"></i>Load factor</div>
+  <h2>Too many keys per bucket slows everything down</h2>
+  <p class="gist">More keys per bucket means longer lists to check, so lookups slow down.</p>
+  <p>The <dfn data-tip="Items divided by buckets. 0.5 means half as many keys as buckets.">load factor</dfn> is items divided by buckets. At 0.5 most buckets hold zero or one key. At 3.0 every lookup walks a chain of about three. Watch the gauge: the red arc starts at 0.75, the point where Java's <code>HashMap</code> grows by default.</p>
+  <div class="row"><button class="btn show" data-do="load">Fill it up without resizing</button></div>
+  <div class="notice"><ul><li>The load factor dial turns red past 0.75.</li><li>The longest chain grows. That's how many keys an unlucky lookup has to check.</li></ul></div>
+</section>
+
+<section class="ch" data-step="resize">
+  <div class="kicker"><i style="background:var(--blue)"></i>Resizing</div>
+  <h2>Double the buckets, move every key</h2>
+  <p class="gist">When it gets too full, the map doubles its buckets and spreads the keys out again.</p>
+  <p>When the load factor crosses the limit, the map makes an array twice as big and re-hashes every key into it. One insert pays for that move, so a single insert can be slow, but spread over many inserts the cost per insert stays constant. That's what <dfn data-tip="Averaged over many operations, each one costs a constant amount, even if a rare one is slow.">amortised O(1)</dfn> means.</p>
+  <div class="row"><button class="btn show" data-do="resize">Trigger a resize</button></div>
+  <div class="notice"><ul><li>The bucket count doubles and every ball moves to a new bucket.</li><li>The load factor falls back to about half.</li><li>That one insert was slow, but it happens rarely, so the average stays fast.</li></ul></div>
+</section>
+
+<section class="ch" data-step="lookup">
+  <div class="kicker"><i style="background:var(--green)"></i>Lookups</div>
+  <h2>Count the comparisons</h2>
+  <p class="gist">Finding a key is one sum plus checking the few keys in one bucket.</p>
+  <p>A lookup hashes the key, jumps to its bucket and compares keys in that bucket until it finds a match. Type a name that's already in the machine and press <b>Look up</b>. The readout shows how many keys it had to compare.</p>
+  <p>This is why the classic interview answer is "O(1) on average, O(n) in the worst case": the worst case is every key in one bucket.</p>
+  <div class="row"><button class="btn show" data-do="lookup">Look up a key</button></div>
+  <div class="notice"><ul><li>Only one bucket lights up: the map never looks anywhere else.</li><li>Green means found. The Last lookup box counts how many keys it compared.</li><li>Type a name that isn't there and press Look up to see an "absent" result.</li></ul></div>
+</section>
+
+<section class="ch" data-step="bad">
+  <div class="kicker"><i style="background:var(--red)"></i>Break it</div>
+  <h2>A bad hash puts everything in one bucket</h2>
+  <p class="gist">A lazy hash sends similar keys to the same bucket and the speed is gone.</p>
+  <p>Switch to the <b>first-letter</b> hash. Now "sara", "sahil" and "sneha" all collide, and the map turns into a slow list. Real hash functions mix every character so similar keys spread out. Attackers have even sent crafted keys to web servers to force collisions, which is why many languages randomise their string hash per process.</p>
+  <div class="row"><button class="btn show" data-do="bad">Use the bad hash</button></div>
+  <div class="notice"><ul><li>Every name starting with S piles into one bucket.</li><li>Look up one of them: it needs several compares, just like searching a list.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Use it in a coding round</div>
+  <h2>The pattern: "have I seen what I need?"</h2>
+  <p>Most hash map questions are one loop with a map that remembers what you've seen. Two Sum is the classic: for each number, check whether its partner is already in the map.</p>
+  <div class="codebox"><div class="cap">two_sum.py · O(n) time, O(n) space</div><pre>def two_sum(nums, target):
+    seen = {}                      # value -> index
+    for i, x in enumerate(nums):
+        if target - x in seen:     # O(1) on average
+            return seen[target - x], i
+        seen[x] = i
+    return None</pre></div>
+  <p>The same shape solves: first repeated character, group anagrams (key = sorted word), counting frequencies, longest substring without repeats, and subarrays that sum to k (key = running total).</p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Hash maps on one card</h2>
+  <dl class="cheat">
+    <div><dt>Insert, lookup, delete</dt><dd>O(1) on average, O(n) worst case when keys pile into one bucket.</dd></div>
+    <div><dt>Load factor</dt><dd>Items ÷ buckets. Grow (usually double) past a limit: 0.75 in Java's HashMap, about 2/3 in CPython's dict.</dd></div>
+    <div><dt>Collisions</dt><dd>Chaining keeps a list per bucket; open addressing probes for the next free slot.</dd></div>
+    <div><dt>Keys</dt><dd>Must be hashable and must not change while stored. Equal keys must give equal hashes.</dd></div>
+    <div><dt>Order</dt><dd>Don't rely on it. Python dicts keep insertion order; Java's HashMap doesn't (use LinkedHashMap).</dd></div>
+    <div><dt>Spot it when</dt><dd>"Have I seen…", counting, grouping, pairs that sum to a target, de-duplicating.</dd></div>
+    <div><dt>Python / Java</dt><dd><code>dict</code>, <code>set</code>, <code>Counter</code>, <code>defaultdict</code> / <code>HashMap</code>, <code>HashSet</code>, <code>getOrDefault</code>.</dd></div>
+  </dl>
+</section>
+<footer class="end">NxtIntern prep material. The machine simplifies the idea so you can see it move; real systems have more moving parts.</footer>
+</article>
+</div>
+<script>
+const { C, D, clamp, lerp, ease } = Lab;
+const NAMES = ["riya","arjun","meera","kabir","ananya","rohan","isha","vikram","dev","nisha","aman","pooja","karan","zoya","yash","tara","neel","diya","om","farah","gautam","lakshmi","manav","rehan"];
+const S_NAMES = ["sara","sahil","sneha","sam","sana","suraj","shreya"];
+const fnv = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+const firstLetter = (s) => s.charCodeAt(0);
+const st = { m: 8, hash: "good", auto: false, items: [], anims: [], wheel: 0, wheelTo: 0, look: null, lastCmp: null, resized: false, maxLoad: 0, msg: "" };
+const hashOf = (k) => (st.hash === "good" ? fnv(k) : firstLetter(k));
+const chains = () => { const b = Array.from({ length: st.m }, () => []); st.items.forEach((it) => b[it.b].push(it)); return b; };
+const load = () => st.items.length / st.m;
+
+const ui = Lab.controls([
+  { type: "text", id: "key", help: "Any word or name. Press Enter or Add to drop it into the machine.", label: "Key", value: "riya", on: (v) => add(v) },
+  { type: "button", id: "add", help: "Drops the key in the box into the machine.", label: "Add", primary: true, on: () => add(ui.key.get()) },
+  { type: "button", id: "five", help: "Adds five sample names one after another.", label: "Add 5 names", on: () => addMany(5) },
+  { type: "button", id: "look", help: "Finds the key typed in the box and counts the compares.", label: "Look up", on: () => lookup(ui.key.get()) },
+  { type: "seg", id: "m", help: "How many buckets the map has.", label: "Buckets", value: 8, options: [[4, "4"], [8, "8"], [16, "16"]], on: (v) => rebuild(v) },
+  { type: "seg", id: "hash", help: "How a key becomes a number. First letter is a deliberately bad hash.", label: "Hash", value: "good", options: [["good", "good hash"], ["bad", "first letter"]], on: (v) => { st.hash = v; rebuild(st.m); } },
+  { type: "seg", id: "auto", help: "Auto-resize doubles the buckets once the load factor passes 0.75.", label: "Resize", value: "off", options: [["off", "no resize"], ["on", "auto-resize"]], on: (v) => { st.auto = v === "on"; maybeResize(); } },
+  { type: "button", id: "clear", help: "Empties the map.", label: "Clear", on: () => reset() },
+]);
+const ro = Lab.readouts([["n", "Items", "Keys stored in the map."], ["m", "Buckets", "Slots the keys are spread across."], ["lf", "Load factor", "Items ÷ buckets. Above 0.75 it's getting crowded."], ["chain", "Longest chain", "Most keys in one bucket: the worst lookup."], ["cmp", "Last lookup", "Keys compared to find the last key you looked up."]]);
+
+function geo(W, H) {
+  const small = W < 560, top = small ? 46 : Math.max(70, H * 0.13), wheelY = small ? H * 0.34 : H * 0.37, r = Math.min(W * 0.11, H * 0.12, 64);
+  const bTop = H * 0.62, bBot = H - 26, gap = 6, bw = Math.min(58, (W - 40 - gap * (st.m - 1)) / st.m), x0 = (W - (bw * st.m + gap * (st.m - 1))) / 2;
+  const ballR = Math.min(13, bw * 0.36);
+  return { top, wheelY, r, bTop, bBot, bw, x0, gap, ballR, cx: W / 2, bx: (i) => x0 + i * (bw + gap) + bw / 2 };
+}
+let G = geo(700, 500);
+function slotPos(b, idx) { const y = G.bBot - G.ballR - 4 - idx * (G.ballR * 2 + 3); return [G.bx(b), Math.max(G.bTop + G.ballR + 2, y)]; }
+
+function add(raw, delay = 0) {
+  const k = String(raw || "").trim().toLowerCase().slice(0, 10);
+  if (!k) { Lab.toast("Type a key first"); return; }
+  if (st.items.some((it) => it.k === k)) { Lab.toast(`"${k}" is already in the map: keys are unique`); lookup(k); return; }
+  const h = hashOf(k), b = h % st.m;
+  const it = { k, h, b, t: -delay, done: false };
+  st.items.push(it); st.anims.push(it);
+  st.msg = `hash("${k}") = ${h.toLocaleString("en-IN")} → % ${st.m} = ${b}`;
+  st.look = null;
+}
+function addMany(n, pool = NAMES) { const free = pool.filter((k) => !st.items.some((it) => it.k === k)); for (let i = 0; i < Math.min(n, free.length); i++) add(free[i], i * 0.45); if (!free.length) Lab.toast("All the sample names are in. Try your own."); }
+function rebuild(m) {
+  st.m = m; const keys = st.items.map((it) => it.k); st.items = []; st.anims = []; keys.forEach((k, i) => add(k, i * 0.08)); st.msg = `Rebuilt with ${m} buckets`; st.maxLoad = load();
+}
+function maybeResize() {
+  if (!st.auto || load() <= 0.75) return;
+  const old = st.m; st.m *= 2; st.resized = true;
+  st.items.forEach((it, i) => { const nb = hashOf(it.k) % st.m; it.from = slotPos(it.b, 0); it.b = nb; it.t = -0.04 * i; it.done = false; it.rehash = true; st.anims.push(it); });
+  st.msg = `Load passed 0.75: ${old} → ${st.m} buckets, every key re-hashed`;
+  Lab.toast(`Resized: ${old} → ${st.m} buckets`);
+}
+function lookup(raw) {
+  const k = String(raw || "").trim().toLowerCase();
+  if (!k) return;
+  const b = hashOf(k) % st.m, chain = chains()[b];
+  st.look = { k, b, chain: chain.map((x) => x.k), t: 0, found: chain.findIndex((x) => x.k === k) };
+  st.msg = `Look up "${k}": go straight to bucket ${b}`;
+}
+function reset() { st.items = []; st.anims = []; st.look = null; st.lastCmp = null; st.msg = "Empty map"; st.maxLoad = 0; }
+
+Lab.tick((dt) => {
+  for (const it of st.anims) { it.t += dt / (it.rehash ? 0.9 : 1.5); if (it.t >= 1) { it.done = true; } }
+  if (st.anims.some((a) => a.done)) { st.anims = st.anims.filter((a) => !a.done); if (!st.anims.length) { st.items.forEach((it) => { it.rehash = false; }); maybeResize(); } }
+  const live = st.anims.find((a) => !a.rehash && a.t > 0.2 && a.t < 0.6);
+  if (live) st.wheelTo = (live.b / st.m) * Math.PI * 2;
+  st.wheel += (st.wheelTo - st.wheel) * Math.min(1, dt * 8);
+  if (st.look) { st.look.t += dt; const n = st.look.found >= 0 ? st.look.found + 1 : Math.max(1, st.look.chain.length); if (!st.look.reported && st.look.t > 0.5 + n * 0.45) { st.look.reported = true; st.lastCmp = { k: st.look.k, n: st.look.found >= 0 ? n : st.look.chain.length, found: st.look.found >= 0 }; Lab.toast(st.lastCmp.found ? `Found "${st.look.k}" after ${n} ${n === 1 ? "comparison" : "comparisons"}` : `"${st.look.k}" isn't in the map`); } }
+  st.maxLoad = Math.max(st.maxLoad, load());
+});
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  G = geo(W, H);
+  const ch = chains(), longest = Math.max(0, ...ch.map((x) => x.length));
+  // hopper
+  if (W > 560) D.line(c, [[G.cx - 46, G.top - 30], [G.cx - 14, G.top + 6], [G.cx - 14, G.top + 18]], { lw: 1.6 });
+  if (W > 560) D.line(c, [[G.cx + 46, G.top - 30], [G.cx + 14, G.top + 6], [G.cx + 14, G.top + 18]], { lw: 1.6 });
+  D.pipe(c, [[G.cx, G.top + 16], [G.cx, G.wheelY - G.r - 2]], { w: 20, flow: st.anims.length ? C.blue : null, t: T });
+  // wheel
+  c.save(); c.translate(G.cx, G.wheelY);
+  D.circ(c, 0, 0, G.r + 7, { fill: C.fill });
+  for (let i = 0; i < st.m; i++) {
+    const a0 = (i / st.m) * Math.PI * 2 - st.wheel + Math.PI / 2 - Math.PI / st.m, a1 = a0 + (Math.PI * 2) / st.m;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, G.r, a0, a1); c.closePath(); c.fillStyle = i % 2 ? C.white : C.fill2; c.fill(); c.lineWidth = 0.8; c.strokeStyle = C.ink; c.stroke();
+    const am = (a0 + a1) / 2; if (st.m <= 16) D.text(c, String(i), Math.cos(am) * G.r * 0.72, Math.sin(am) * G.r * 0.72, { size: st.m > 8 ? 9 : 11, font: "mono", align: "center" });
+  }
+  D.circ(c, 0, 0, G.r * 0.25, { fill: C.paper }); D.text(c, "%" + st.m, 0, 0.5, { size: 10, font: "mono", align: "center" });
+  c.restore();
+  D.line(c, [[G.cx, G.wheelY + G.r + 2], [G.cx - 6, G.wheelY + G.r + 12], [G.cx + 6, G.wheelY + G.r + 12], [G.cx, G.wheelY + G.r + 2]], { stroke: C.red, lw: 1.6 });
+  // chute fan
+  for (let i = 0; i < st.m; i++) D.line(c, [[G.cx, G.wheelY + G.r + 12], [G.bx(i), G.bTop - 6]], { stroke: "rgba(22,27,38,.12)", lw: 1, dash: [3, 4] });
+  // buckets
+  for (let i = 0; i < st.m; i++) {
+    const x = G.bx(i) - G.bw / 2, n = ch[i].length, hot = n >= 3, lookB = st.look && st.look.b === i;
+    D.box(c, x, G.bTop, G.bw, G.bBot - G.bTop, { r: 4, fill: lookB ? C.blueT : hot ? C.redT : "rgba(255,255,255,.7)", lw: lookB ? 2 : 1.3, stroke: lookB ? C.blue : C.ink });
+    D.text(c, String(i), G.bx(i), G.bBot + 13, { size: 11, font: "mono", align: "center", color: C.ink2 });
+    const cap = Math.floor((G.bBot - G.bTop - 6) / (G.ballR * 2 + 3));
+    if (n > cap) D.text(c, `+${n - cap}`, G.bx(i), G.bTop - 10, { size: 11, font: "mono", align: "center", color: C.red });
+  }
+  // settled balls
+  const drawBall = (x, y, it, o = {}) => {
+    D.circ(c, x, y, G.ballR, { fill: o.fill ?? (st.hash === "bad" ? "#f6d7cf" : "#d6e6fb"), stroke: o.stroke ?? C.ink, lw: o.lw ?? 1.2 });
+    if (G.ballR >= 9) D.text(c, it.k.slice(0, G.ballR > 11 ? 5 : 3), x, y + 0.5, { size: G.ballR > 11 ? 9 : 8, font: "mono", align: "center" });
+  };
+  ch.forEach((list, b) => list.forEach((it, idx) => {
+    if (st.anims.includes(it)) return;
+    const [x, y] = slotPos(b, idx); let o = {};
+    if (st.look && st.look.b === b) { const step = Math.floor((st.look.t - 0.5) / 0.45); if (idx < step || (idx === step && st.look.t > 0.5)) o = idx === st.look.found ? { fill: "#c9ecd9", stroke: C.green, lw: 2.2 } : { fill: "#fde2db", stroke: C.red, lw: 1.6 }; }
+    drawBall(x, y, it, o);
+  }));
+  // moving balls
+  st.anims.forEach((it) => {
+    if (it.t < 0) return;
+    const idx = ch[it.b].indexOf(it), end = slotPos(it.b, Math.max(0, idx));
+    let p;
+    if (it.rehash) { const e = ease(clamp(it.t)); p = [lerp(it.from[0], end[0], e), lerp(it.from[1], end[1], e) - Math.sin(e * Math.PI) * 60]; }
+    else {
+      const t = clamp(it.t);
+      if (t < 0.25) p = [G.cx, lerp(G.top - 20, G.wheelY - G.r * 0.3, ease(t / 0.25))];
+      else if (t < 0.55) p = [G.cx, G.wheelY];
+      else { const e = ease((t - 0.55) / 0.45); p = D.along([[G.cx, G.wheelY + G.r + 14], [G.bx(it.b), G.bTop - 4], end], e); }
+    }
+    drawBall(p[0], p[1], it, { fill: "#fff4d6", stroke: C.ochre, lw: 1.8 });
+  });
+  // gauge and message
+  const lf = load();
+  if (W > 560) D.gauge(c, W - 58, 84, 34, Math.min(1, lf / 3), { label: "LOAD FACTOR", value: lf.toFixed(2), red: 0.25 });
+  else D.gauge(c, W - 36, 44, 20, Math.min(1, lf / 3), { value: lf.toFixed(2), red: 0.25 });
+  Lab.explain(explainNow());
+  Lab.status(st.msg);
+  if (W > 560) {
+    D.balloon(c, 1, "Hash wheel", G.cx + G.r * 0.7, G.wheelY - G.r * 0.7, G.cx + G.r + 70, G.wheelY - G.r - 6, "right");
+    const iL = ch.findIndex((x) => x.length === longest), bi = Math.max(0, iL);
+    D.balloon(c, 2, longest > 1 ? "Chain (collision)" : "Bucket", G.bx(bi) - G.bw / 2 + 2, G.bTop + 8, G.bx(bi) - G.bw / 2 - 26, G.bTop - 24, "left");
+  }
+  // readouts
+  ro("n", String(st.items.length)); ro("m", String(st.m)); ro("lf", lf.toFixed(2), lf > 0.75 ? "hot" : "on"); ro("chain", String(longest), longest >= 4 ? "hot" : "");
+  ro("cmp", st.lastCmp ? `${st.lastCmp.n} ${st.lastCmp.n === 1 ? "compare" : "compares"}${st.lastCmp.found ? "" : ", absent"}` : "—", st.lastCmp?.found ? "ok" : "");
+});
+
+const STEPS = {
+  hash: [1, "Hash", "A key goes in at the top, the wheel turns to hash % buckets, and the key drops into that bucket.", C.blue],
+  collide: [2, "Collide", "Two keys, same remainder, same bucket. The bucket keeps both in a short chain.", C.ochre],
+  load: [3, "Load", "Items ÷ buckets. The fuller it gets, the longer the chains a lookup has to walk.", C.red],
+  resize: [4, "Resize", "Past 0.75 the map doubles its buckets and re-hashes every key into the new array.", C.blue],
+  lookup: [5, "Look up", "Hash the key, jump to one bucket, compare only the keys inside it.", C.green],
+  bad: [6, "Break it", "A hash that only reads the first letter sends similar keys to one bucket.", C.red],
+};
+function go(step, _el, clicked) {
+  const s = STEPS[step]; if (!s) return;
+  Lab.now(...s);
+  if (step === "hash") { ui.hash.set("good", false); st.hash = "good"; ui.auto.set("off", false); st.auto = false; ui.m.set(8, false); st.m = 8; reset(); addMany(3); }
+  if (step === "collide") { ui.hash.set("good", false); st.hash = "good"; st.auto = false; ui.auto.set("off", false); if (st.m !== 8) { ui.m.set(8, false); st.m = 8; } reset(); ["riya", "ananya", "isha", "kabir", "dev", "zoya"].forEach((k, i) => add(k, i * 0.4)); }
+  if (step === "load") { st.auto = false; ui.auto.set("off", false); if (st.items.length < 8) addMany(8); else if (clicked) addMany(6); }
+  if (step === "resize") { ui.auto.set("on", false); st.auto = true; if (load() <= 0.75) addMany(Math.ceil(0.76 * st.m) - st.items.length + 1); else maybeResize(); }
+  if (step === "lookup") { if (!st.items.length) addMany(6); const k = st.items[Math.floor(st.items.length / 2)].k; ui.key.set(k); setTimeout(() => lookup(k), st.anims.length ? 1400 : 0); }
+  if (step === "bad") { ui.hash.set("bad", false); st.hash = "bad"; st.auto = false; ui.auto.set("off", false); ui.m.set(8, false); st.m = 8; reset(); S_NAMES.slice(0, 5).forEach((k, i) => add(k, i * 0.35)); ["riya", "om"].forEach((k, i) => add(k, 2 + i * 0.35)); }
+}
+function explainNow() {
+  const n = st.items.length, ch = chains(), lf = load(), longest = Math.max(0, ...ch.map((x) => x.length)), used = ch.filter((x) => x.length).length;
+  if (st.look && !st.look.reported) return `Looking up <b>"${st.look.k}"</b>: the map does the same sum, goes straight to <b>bucket ${st.look.b}</b> and checks only the keys inside it.`;
+  if (st.look && st.lastCmp && st.lastCmp.k === st.look.k) return st.lastCmp.found ? `Found <b>"${st.look.k}"</b> after <b>${st.lastCmp.n}</b> ${st.lastCmp.n === 1 ? "compare" : "compares"}. It never looked at the other ${st.m - 1} buckets.` : `<b>"${st.look.k}"</b> isn't in the map. Checking bucket ${st.look.b} alone was enough to be sure.`;
+  if (st.anims.some((a) => a.rehash)) return `Resizing: there are now <b>${st.m} buckets</b>, so every key gets a new remainder and moves. This is the slow, rare insert.`;
+  const live = st.anims.find((a) => a.t > 0);
+  if (live) return `<b>"${live.k}"</b> hashes to ${live.h.toLocaleString("en-IN")}. Divided by ${st.m} buckets, the remainder is <b>${live.b}</b>, so it drops into bucket ${live.b}.`;
+  if (!n) return "The map is empty. Type a name and press <b>Add</b>, or press a Try it button in the article.";
+  if (st.hash === "bad" && longest >= 4) return `The first-letter hash put <b>${longest} keys in one bucket</b>. A lookup there checks them one by one, like a plain list.`;
+  if (lf > 0.75 && !st.auto) return `Load factor <b>${lf.toFixed(2)}</b> is crowded: chains are up to ${longest} long. Turn on <b>auto-resize</b> to spread the keys out.`;
+  if (longest > 1) return `${n} keys in ${st.m} buckets. Some keys share a bucket (a collision), so it keeps a short chain. Longest chain: <b>${longest}</b>.`;
+  return `${n} keys spread over ${used} of ${st.m} buckets. No bucket holds more than one key, so every lookup is a single check.`;
+}
+Lab.follow(go);
+Lab.experiments("hashmap", [
+  { id: "collide", text: "Make two keys land in the same bucket", hint: "Add names until a bucket holds two.", test: () => chains().some((x) => x.length >= 2) },
+  { id: "over", text: "Push the load factor past 0.75 with resizing off", hint: "Set 4 buckets and add five names.", test: () => !st.auto && load() > 0.75 },
+  { id: "resize", text: "Watch a resize double the buckets", hint: "Turn on auto-resize, then keep adding.", test: () => st.resized },
+  { id: "one", text: "Find a key with exactly one comparison", hint: "Look up a key that sits alone in its bucket.", test: () => st.lastCmp && st.lastCmp.found && st.lastCmp.n === 1 },
+  { id: "bad", text: "Use the first-letter hash to build a chain of five", hint: "Add sara, sahil, sneha, sam and sana.", test: () => st.hash === "bad" && Math.max(...chains().map((x) => x.length)) >= 5 },
+]);
+Lab.drill([
+  ["Why is a hash map lookup O(1) on average but O(n) in the worst case?", "The hash takes you straight to one bucket, and with a good hash and a sensible load factor that bucket holds about one key. In the worst case every key collides into one bucket, so a lookup has to compare against all n keys."],
+  ["What is the load factor, and why does the map resize?", "Items divided by buckets. As it rises, chains get longer and lookups slow down. Past a limit (0.75 for Java's HashMap), the map doubles its buckets and re-hashes every key, which keeps chains short. The occasional slow insert averages out: amortised O(1)."],
+  ["Chaining or open addressing: what's the difference?", "Chaining stores a small list per bucket. Open addressing keeps one key per slot and probes for the next free slot on a collision; Python's dict does this. Open addressing is cache-friendly but needs a lower load factor and careful deletes."],
+  ["Why can't you use a list as a key in a Python dict?", "Lists are mutable. If a key changed after being stored, its hash would change and the map would look in the wrong bucket. Use a tuple, which can't change."],
+  ["How would you find the first non-repeating character in a string?", "One pass to count each character in a hash map, a second pass to return the first character whose count is 1. O(n) time and O(k) space for k distinct characters."],
+  ["What happens in Java's HashMap when one bucket gets very long?", "Since Java 8, a bucket with more than 8 entries (in a table of at least 64) turns into a balanced tree, so the worst case there becomes O(log n) instead of O(n)."],
+]);
+Lab.now(...STEPS.hash);
+addMany(3);
+</script>
+</body>
+</html>

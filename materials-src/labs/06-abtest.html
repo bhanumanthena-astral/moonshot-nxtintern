@@ -1,0 +1,218 @@
+<!--
+file: lab-ab-test
+theme: teal
+title: A/B testing: run an experiment without fooling yourself
+description: Two visitor dispensers, live confidence intervals and a p-value meter. See why sample size matters, why peeking creates false winners, and how to spot a broken split. For product, analyst and growth interviews.
+fig: Fig. 06 · Product analytics
+figtitle: The <em>experiment</em> bench
+alt: Interactive drawing of two visitor dispensers feeding conversion cups, with confidence intervals and a p-value gauge
+tag: Product and analyst rounds · Experiments · 15 min
+h1: A/B tests you can <em>trust</em>
+lede: "We shipped the new button and sign-ups went up 12%. Is that real?" Product and analyst interviews love this question. Run the experiment on the bench and you'll see when to believe a result, and when it's just noise.
+-->
+<section class="ch" data-step="setup">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Two versions, random visitors, one metric</h2>
+  <p class="gist">Show half your visitors A and half B at random, then compare one number.</p>
+  <p>Every visitor is randomly sent to <b>A</b> (the current page) or <b>B</b> (the new button). Each one either converts (green cup) or leaves (grey cup). Randomisation is the whole trick: it makes the two groups alike in everything except the change, so a difference in conversion can be blamed on the change.</p>
+  <p>Before starting, write down the <b>one primary metric</b> and the minimum lift worth shipping. Here, B is truly 20% better than A's 10% conversion.</p>
+  <div class="row"><button class="btn show" data-do="setup">Run with a real 20% lift</button></div>
+  <div class="notice"><ul><li>Each ball is a visitor. Green cups are conversions; grey cups are people who left.</li><li>B's green cup fills a little faster, because B really is 20% better.</li></ul></div>
+</section>
+
+<section class="ch" data-step="ci">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Uncertainty</div>
+  <h2>Early numbers wobble; confidence intervals say how much</h2>
+  <p class="gist">Early results are noisy. Confidence intervals show how noisy.</p>
+  <p>After 50 visitors each, B might look 60% better or 30% worse. The whiskers on the right are <dfn data-tip="A range that, 95% of the time, contains the true conversion rate.">95% confidence intervals</dfn>: the range of true rates consistent with what we've seen. They shrink with the square root of the sample, so quartering the width takes 16 times the visitors.</p>
+  <div class="row"><button class="btn show" data-do="ci">Reset and watch them shrink</button></div>
+  <div class="notice"><ul><li>The whiskers are wide at first and shrink as visitors arrive.</li><li>Once the two whiskers stop overlapping, the difference is probably real.</li></ul></div>
+</section>
+
+<section class="ch" data-step="pvalue">
+  <div class="kicker"><i style="background:var(--red)"></i>Significance</div>
+  <h2>The p-value asks: could this be luck?</h2>
+  <p class="gist">The p-value asks: how likely is a gap this big if there's no real difference?</p>
+  <p>The <dfn data-tip="If A and B were truly the same, the chance of seeing a gap at least this big.">p-value</dfn> is the chance of seeing a difference at least this big if A and B were actually identical. Below 0.05 (the red zone on the meter), we call it statistically significant. It is <i>not</i> the probability that B is better.</p>
+  <p>Small lifts need big samples. For 80% <dfn data-tip="The chance your test detects a real improvement of the size you care about. 80% is usual.">power</dfn> at 5% significance, each arm needs about <code>16 × p(1 − p) / δ²</code> visitors, where δ is the absolute difference. A 2% relative lift on a 10% rate needs over 350,000 visitors per arm.</p>
+  <div class="row"><button class="btn show" data-do="small">Try a 3% lift</button></div>
+  <div class="notice"><ul><li>The p-value line drops below the red dashed 0.05 line once there's enough data.</li><li>With a 3% lift, it can take a very long time to get there.</li></ul></div>
+</section>
+
+<section class="ch" data-step="peek">
+  <div class="kicker"><i style="background:var(--red)"></i>Peeking</div>
+  <h2>Checking every day and stopping at p &lt; 0.05 invents winners</h2>
+  <p class="gist">Checking every day and stopping at the first "win" creates fake winners.</p>
+  <p>Look at the p-value trace: even with <b>no real difference</b>, it wanders and dips below 0.05 now and then. If you stop the test the first time it does, you'll declare far more false winners than 5%. Press the button to run 100 tests where A and B are identical, checking after every 100 visitors.</p>
+  <p>The fixes: decide the sample size up front and look once, or use a method built for continuous monitoring (sequential tests, or Bayesian with a pre-set decision rule).</p>
+  <div class="row"><button class="btn show" data-do="peek">Run 100 A/A tests</button></div>
+  <div class="notice"><ul><li>The p-value line wanders and dips below 0.05 now and then, even with no real difference.</li><li>The grid of 100 squares counts how many identical tests would have been called winners.</li></ul></div>
+</section>
+
+<section class="ch" data-step="srm">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Sanity checks</div>
+  <h2>Check the split before you read the result</h2>
+  <p class="gist">If the traffic split is wrong, the result can't be trusted.</p>
+  <p>If you asked for 50/50 and got 55/45, something is broken: a redirect drops users, a bot hits one variant, or a bug assigns people twice. This is a <dfn data-tip="When the share of visitors in each group differs from what you set, a sign that something is broken.">sample ratio mismatch</dfn>, and when it fires, the result can't be trusted however good it looks. The lamp runs a chi-square test on the split.</p>
+  <p>Other traps worth naming in an interview: <dfn data-tip="People click new things just because they&#x27;re new; the effect fades after a while.">novelty effects</dfn> (users click the new thing because it's new), <b>many metrics</b> (test 20 and one will "win" by chance), and <b>network effects</b> (in a marketplace, B's users change A's prices).</p>
+  <div class="row"><button class="btn show" data-do="srm">Break the split</button></div>
+  <div class="notice"><ul><li>The red lamp lights up: the split is far from 50/50.</li><li>The visitor counts in the first readout are clearly unequal.</li></ul></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Experiments on one card</h2>
+  <dl class="cheat">
+    <div><dt>Design</dt><dd>One primary metric, guardrail metrics, minimum detectable effect, sample size, duration of full weeks.</dd></div>
+    <div><dt>p-value</dt><dd>P(data this extreme | no real difference). Not P(B is better).</dd></div>
+    <div><dt>CI</dt><dd>p̂ ± 1.96 √(p̂(1 − p̂)/n). Width shrinks like 1/√n.</dd></div>
+    <div><dt>Sample size</dt><dd>≈ 16 p(1 − p) / δ² per arm for 80% power, α = 0.05.</dd></div>
+    <div><dt>Peeking</dt><dd>Stopping at the first p &lt; 0.05 inflates false positives. Fix n up front or use sequential tests.</dd></div>
+    <div><dt>SRM</dt><dd>Chi-square test on the traffic split. If it fails, don't trust the result.</dd></div>
+    <div><dt>Many metrics</dt><dd>More comparisons, more false wins. Correct (Bonferroni) or pick one primary metric.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const PA = 0.1;
+const st = { lift: 0.2, speed: 60, run: false, split: 0.5, nA: 0, cA: 0, nB: 0, cB: 0, balls: [], acc: 0, trace: [], aa: null, sig: false, sawSmall: false };
+const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+const Phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
+function pval(nA, cA, nB, cB) { if (nA < 10 || nB < 10) return 1; const pa = cA / nA, pb = cB / nB, pp = (cA + cB) / (nA + nB), se = Math.sqrt(pp * (1 - pp) * (1 / nA + 1 / nB)); if (!se) return 1; return 2 * (1 - Phi(Math.abs((pb - pa) / se))); }
+const ci = (n, c) => { if (!n) return [0, 0.3, 0.15]; const p = c / n, h = 1.96 * Math.sqrt(Math.max(p * (1 - p), 0.0001) / n); return [Math.max(0, p - h), p + h, p]; };
+const srmP = () => { const n = st.nA + st.nB; if (n < 200) return 1; const e = n / 2, chi = ((st.nA - e) ** 2 + (st.nB - e) ** 2) / e; return 2 * (1 - Phi(Math.sqrt(chi))); };
+function reset() { Object.assign(st, { nA: 0, cA: 0, nB: 0, cB: 0, balls: [], trace: [], sig: false }); }
+function visitor() {
+  const b = Lab.rnd() < st.split ? "B" : "A", conv = Lab.rnd() < (b === "A" ? PA : PA * (1 + st.lift));
+  if (b === "A") { st.nA++; st.cA += conv; } else { st.nB++; st.cB += conv; }
+  if (st.balls.length < 26) st.balls.push({ arm: b, conv, t: 0 });
+  if ((st.nA + st.nB) % 20 === 0) { st.trace.push(pval(st.nA, st.cA, st.nB, st.cB)); if (st.trace.length > 240) st.trace.splice(0, 2); }
+}
+function aaBatch() {
+  const res = []; Lab.reseed(Date.now() % 100000 + 1);
+  for (let k = 0; k < 100; k++) { let nA = 0, cA = 0, nB = 0, cB = 0, peekWin = false; for (let i = 1; i <= 2000; i++) { if (Lab.rnd() < 0.5) { nA++; cA += Lab.rnd() < PA; } else { nB++; cB += Lab.rnd() < PA; } if (i % 100 === 0 && pval(nA, cA, nB, cB) < 0.05) peekWin = true; } res.push({ peek: peekWin, end: pval(nA, cA, nB, cB) < 0.05 }); }
+  st.aa = { res, t: 0, peek: res.filter((r) => r.peek).length, end: res.filter((r) => r.end).length };
+}
+const ui = Lab.controls([
+  { type: "range", id: "lift", help: "How much better B really is. Zero means A and B are identical.", label: "True lift of B", min: 0, max: 40, step: 1, value: 20, fmt: (v) => `+${v}%`, on: (v) => { st.lift = v / 100; reset(); } },
+  { type: "seg", id: "speed", help: "How fast visitors arrive.", label: "Traffic", value: 60, options: [[20, "slow"], [60, "medium"], [400, "fast"]], on: (v) => { st.speed = v; } },
+  { type: "seg", id: "split", help: "The buggy split sends fewer visitors to B by mistake.", label: "Split", value: "ok", options: [["ok", "50/50"], ["bug", "50/50 with a bug"]], on: (v) => { st.split = v === "bug" ? 0.45 : 0.5; reset(); } },
+  { type: "button", id: "run", help: "Starts or pauses the experiment.", label: "Run", primary: true, on: () => setRun(!st.run) },
+  { type: "button", id: "reset", help: "Clears all counts.", label: "Reset", on: () => reset() },
+  { type: "button", id: "aa", help: "Runs 100 experiments where A and B are identical.", label: "100 A/A tests", on: () => aaBatch() },
+]);
+function setRun(on) { st.run = on; ui.run.el.textContent = on ? "Pause" : "Run"; }
+const ro = Lab.readouts([["n", "Visitors per arm", "How many saw A, then B."], ["a", "A converts", "Share of A's visitors who converted."], ["b", "B converts", "Share of B's visitors who converted."], ["lift", "Observed lift", "How much better B looks so far."], ["p", "p-value", "Below 0.05 means unlikely to be luck."]]);
+
+Lab.tick((dt) => {
+  if (st.run) { st.acc += st.speed * dt; while (st.acc >= 1) { st.acc--; visitor(); } }
+  st.balls.forEach((b) => { b.t += dt * 1.3; }); st.balls = st.balls.filter((b) => b.t < 1);
+  if (st.aa) st.aa.t += dt;
+});
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 70 : 110, f = small ? 10 : 11;
+  const leftW = small ? W : W * 0.48, armX = (arm) => (arm === "A" ? leftW * 0.27 : leftW * 0.73), hopY = top + 6, splitY = top + (small ? 44 : 70), cupY = small ? H - 44 : H - 70, cupW = small ? 44 : 54;
+  ["A", "B"].forEach((arm) => {
+    const x = armX(arm), n = arm === "A" ? st.nA : st.nB, cv = arm === "A" ? st.cA : st.cB;
+    D.path(c, [[x - 30, hopY], [x + 30, hopY], [x + 8, hopY + 26], [x - 8, hopY + 26]]); c.closePath(); c.fillStyle = arm === "A" ? C.blueT : C.ochreT; c.fill(); c.lineWidth = 1.3; c.strokeStyle = C.ink; c.stroke();
+    D.text(c, arm === "A" ? "A · current" : "B · new button", x, hopY - 10, { size: f, align: "center", weight: 600 });
+    D.line(c, [[x, hopY + 26], [x, splitY]], { lw: 1.2 });
+    D.path(c, [[x - 10, splitY + 12], [x, splitY], [x + 10, splitY + 12]]); c.lineWidth = 1.4; c.strokeStyle = C.ink; c.stroke();
+    const lx = x - cupW * 0.7, rx = x + cupW * 0.7;
+    D.line(c, [[x - 6, splitY + 8], [lx, cupY - 12]], { lw: 1, stroke: "rgba(22,27,38,.35)" }); D.line(c, [[x + 6, splitY + 8], [rx, cupY - 12]], { lw: 1, stroke: "rgba(22,27,38,.35)" });
+    [[lx, cv, C.green, "converted"], [rx, n - cv, C.grey, "left"]].forEach(([cx, k, col, lab]) => {
+      const h = small ? 30 : 46, fill = clamp(k / Math.max(40, (arm === "A" ? st.nA : st.nB) * (lab === "left" ? 1 : 0.25)));
+      D.box(c, cx - cupW / 2, cupY - h + h * (1 - fill), cupW, h * fill, { r: 0, fill: col, stroke: null }); c.globalAlpha = 1;
+      D.line(c, [[cx - cupW / 2, cupY - h], [cx - cupW / 2 + 3, cupY], [cx + cupW / 2 - 3, cupY], [cx + cupW / 2, cupY - h]], { lw: 1.4 });
+      D.text(c, String(k), cx, cupY + 12, { size: f, font: "mono", align: "center" }); if (!small) D.text(c, lab, cx, cupY + 28, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+    });
+  });
+  st.balls.forEach((b) => { const x = armX(b.arm), side = b.conv ? -1 : 1, pts = [[x, hopY + 10], [x, splitY], [x + side * cupW * 0.7, cupY - 14]], p = D.along(pts, ease(b.t)); D.circ(c, p[0], p[1], 3.6, { fill: b.t > 0.55 ? (b.conv ? C.green : C.grey) : C.blue, stroke: null }); });
+  const p = pval(st.nA, st.cA, st.nB, st.cB), srm = srmP() < 0.01;
+  if (!small) {
+    // CI chart
+    const gx = W * 0.54, gw = W - gx - 24, gy = top, lo = 0.04, hi = 0.2, X = (v) => gx + ((clamp(v, lo, hi) - lo) / (hi - lo)) * gw;
+    D.text(c, "conversion rate, 95% CI", gx, gy - 8, { size: 10, font: "mono", color: C.ink2 });
+    for (let v = 0.05; v <= 0.2001; v += 0.05) { D.line(c, [[X(v), gy + 4], [X(v), gy + 76]], { stroke: "rgba(22,27,38,.12)", lw: 1 }); D.text(c, `${Math.round(v * 100)}%`, X(v), gy + 88, { size: 9.5, font: "mono", align: "center", color: C.ink3 }); }
+    [["A", st.nA, st.cA, C.blue, 24], ["B", st.nB, st.cB, C.ochre, 56]].forEach(([arm, n, cc, col, yy]) => { const [a, b, m] = ci(n, cc), y = gy + yy; if (n) { D.line(c, [[X(a), y], [X(b), y]], { stroke: col, lw: 3 }); D.line(c, [[X(a), y - 6], [X(a), y + 6]], { stroke: col, lw: 1.5 }); D.line(c, [[X(b), y - 6], [X(b), y + 6]], { stroke: col, lw: 1.5 }); D.circ(c, X(m), y, 4.5, { fill: col, stroke: C.ink, lw: 1 }); } D.text(c, arm, gx - 10, y, { size: 11, align: "right", weight: 600 }); });
+    // p gauge + trace
+    const py = gy + 150;
+    D.gauge(c, gx + 40, py, 30, 1 - clamp(p), { label: "1 − p", value: p < 0.001 ? "<.001" : p.toFixed(3), red: 0.95 });
+    const tx = gx + 96, tw = gw - 96, th = 70, ty = py - 34, Y = (v) => ty + th - (Math.log10(Math.max(v, 1e-4)) / -4) * th;
+    D.line(c, [[tx, ty], [tx, ty + th], [tx + tw, ty + th]], { lw: 1 }); D.line(c, [[tx, Y(0.05)], [tx + tw, Y(0.05)]], { stroke: C.red, lw: 1, dash: [4, 3] });
+    D.text(c, "p = 0.05", tx + tw, Y(0.05) - 8, { size: 9.5, font: "mono", align: "right", color: C.red }); D.text(c, "p-value over time", tx, ty - 8, { size: 9.5, font: "mono", color: C.ink2 });
+    if (st.trace.length > 1) D.line(c, st.trace.map((v, i) => [tx + (i / 239) * tw, Y(v)]), { stroke: C.ink, lw: 1.3 });
+    // SRM lamp and sample size hint
+    const sy = py + 66; D.lamp(c, gx + 8, sy, 6, srm, C.red); D.text(c, srm ? "Sample ratio mismatch: don't trust this" : "Split looks healthy", gx + 22, sy, { size: 11, color: srm ? C.red : C.ink2 });
+    const d = PA * st.lift, need = d > 0 ? Math.round((16 * PA * (1 - PA)) / (d * d)) : Infinity;
+    D.text(c, `Needed for 80% power: ${isFinite(need) ? need.toLocaleString("en-IN") : "∞"} per arm`, gx + 22, sy + 22, { size: 11, font: "mono", color: C.ink2 });
+    // A/A batch grid
+    if (st.aa) { const ay = sy + 44, cell = Math.min(11, (gw - 10) / 20); st.aa.res.forEach((r, i) => { if (i / 100 > st.aa.t * 1.5) return; const x = gx + (i % 20) * (cell + 2), y = ay + Math.floor(i / 20) * (cell + 2); D.box(c, x, y, cell, cell, { r: 2, fill: r.peek ? C.red : C.fill2, stroke: null }); }); if (st.aa.t > 0.7) { D.text(c, `${st.aa.peek} of 100 identical tests "won" with peeking`, gx, ay + 5 * (cell + 2) + 12, { size: 10.5, color: C.red, weight: 600 }); D.text(c, `${st.aa.end} of 100 when checked once at the end`, gx, ay + 5 * (cell + 2) + 28, { size: 10.5, color: C.ink2 }); } }
+    D.balloon(c, 1, "Splitter", armX("A") + 2, splitY + 2, armX("A") + 40, splitY - 28, "right");
+  } else if (st.aa && !st.aa.toasted) { st.aa.toasted = true; Lab.toast(`${st.aa.peek} of 100 identical tests "won" with peeking`); }
+  if (p < 0.05 && st.lift >= 0.15 && st.nA > 300) st.sig = true;
+  Lab.explain(explainNow());
+  Lab.status(srm ? "Split is off: check assignment before reading results" : p < 0.05 && st.nA > 100 ? `Significant at 5% (p = ${p.toFixed(3)})` : st.run ? "Collecting visitors…" : "Press Run to send visitors");
+  const ra = st.nA ? st.cA / st.nA : 0, rb = st.nB ? st.cB / st.nB : 0;
+  ro("n", `${st.nA.toLocaleString("en-IN")} / ${st.nB.toLocaleString("en-IN")}`, srm ? "hot" : ""); ro("a", `${(ra * 100).toFixed(1)}%`); ro("b", `${(rb * 100).toFixed(1)}%`);
+  ro("lift", ra ? `${rb >= ra ? "+" : ""}${Math.round(((rb - ra) / ra) * 100)}%` : "—"); ro("p", st.nA > 10 ? (p < 0.001 ? "< 0.001" : p.toFixed(3)) : "—", p < 0.05 && st.nA > 10 ? "ok" : "");
+});
+
+const STEPS = {
+  setup: [1, "Randomised split", "Visitors go to A or B at random; each converts or leaves.", C.blue],
+  ci: [2, "Confidence intervals", "Whiskers show the plausible range; they shrink like 1/√n.", C.ochre],
+  pvalue: [3, "p-value", "How surprising would this gap be if A and B were identical?", C.red],
+  small: [3, "Small lift", "A 3% lift is real but needs a huge sample to detect.", C.red],
+  peek: [4, "Peeking", "Stopping at the first p < 0.05 creates false winners.", C.red],
+  srm: [5, "Broken split", "Asked for 50/50, got 55/45: the result can't be trusted.", C.ochre],
+};
+function go(step, el, clicked) {
+  const s = STEPS[step]; if (!s) return; Lab.now(...s); Lab.reseed(11);
+  if (step === "setup") { ui.split.set("ok"); ui.lift.set(20); ui.speed.set(60); setRun(!!clicked || st.run); }
+  if (step === "ci") { ui.split.set("ok"); ui.lift.set(20); ui.speed.set(20); reset(); setRun(true); }
+  if (step === "pvalue") { ui.split.set("ok"); ui.speed.set(400); setRun(true); }
+  if (step === "small") { ui.split.set("ok"); ui.lift.set(3); ui.speed.set(400); setRun(true); st.sawSmall = true; }
+  if (step === "peek") { ui.lift.set(0); ui.speed.set(400); setRun(true); if (clicked) aaBatch(); }
+  if (step === "srm") { ui.lift.set(20); ui.split.set("bug"); ui.speed.set(400); setRun(true); }
+}
+function explainNow() {
+  const p = pval(st.nA, st.cA, st.nB, st.cB), ra = st.nA ? st.cA / st.nA : 0, rb = st.nB ? st.cB / st.nB : 0, lift = ra ? Math.round(((rb - ra) / ra) * 100) : 0, sg = lift >= 0 ? "+" : "";
+  if (st.aa && st.aa.t > 0.7) return `Of 100 tests where A and B were <b>identical</b>, ${st.aa.peek} looked like a win at some point when checked after every 100 visitors. Checked once at the end, only ${st.aa.end} did.`;
+  if (srmP() < 0.01) return `The split is off: <b>${st.nA.toLocaleString("en-IN")}</b> visitors got A but only <b>${st.nB.toLocaleString("en-IN")}</b> got B. Something in the setup is broken, so don't trust any result.`;
+  if (st.nA < 50) return st.run ? "Visitors are arriving. With so few, the numbers jump around a lot. Give it time." : "Press <b>Run</b> to start sending visitors to A and B.";
+  if (p < 0.05) return `B converts <b>${(rb * 100).toFixed(1)}%</b> vs A's ${(ra * 100).toFixed(1)}% (${sg}${lift}%). p = ${p.toFixed(3)}: a gap this big would rarely happen by luck, so it's <b>significant</b>.`;
+  if (st.lift === 0) return `A and B are actually identical, yet B shows ${sg}${lift}% right now. That's pure noise, and the p-value (${p.toFixed(2)}) agrees.`;
+  return `B looks ${sg}${lift}% better, but p = ${p.toFixed(2)}: luck could still explain it. The confidence intervals overlap, so keep collecting visitors.`;
+}
+Lab.follow(go);
+Lab.experiments("ab", [
+  { id: "sig", text: "Reach significance on a real lift", hint: "True lift 15% or more; run until p < 0.05.", test: () => st.sig },
+  { id: "sep", text: "Watch the confidence intervals separate", hint: "Lift 20% or more and a few thousand visitors.", test: () => { const a = ci(st.nA, st.cA), b = ci(st.nB, st.cB); return st.nA > 200 && b[0] > a[1]; } },
+  { id: "aa", text: "Run 100 A/A tests and count the false winners", hint: "Press 100 A/A tests.", test: () => !!st.aa && st.aa.t > 0.8 },
+  { id: "under", text: "Show a real but tiny lift that isn't significant at 5,000 per arm", hint: "True lift 5% or less, fast traffic.", test: () => st.lift > 0 && st.lift <= 0.05 && st.nA >= 5000 && pval(st.nA, st.cA, st.nB, st.cB) > 0.05 },
+  { id: "srm", text: "Catch a sample ratio mismatch", hint: "Switch the split to the buggy one and run.", test: () => srmP() < 0.01 },
+]);
+Lab.drill([
+  ["Sign-ups rose 12% after a launch. How do you know it was the launch?", "Without a randomised control you don't: seasonality, marketing or a holiday could explain it. Run an A/B test, or at least compare with a holdout or a similar period and check for other changes."],
+  ["What does a p-value of 0.03 mean?", "If there were truly no difference, we'd see a gap at least this large only 3% of the time. It doesn't mean there's a 97% chance B is better, and it says nothing about whether the effect is big enough to matter."],
+  ["How do you choose the sample size?", "Pick the minimum effect worth detecting, the baseline rate, significance (usually 5%) and power (usually 80%). Roughly 16·p(1−p)/δ² per arm. Then run whole weeks to cover weekday and weekend behaviour."],
+  ["Why is peeking a problem?", "Each look is another chance for noise to cross the threshold. If you stop at the first p < 0.05, the false positive rate can be several times 5%. Fix the sample size or use a sequential method designed for repeated looks."],
+  ["The test shows B wins, but the split is 52/48 on a million users. What now?", "That's a sample ratio mismatch: with a million users, 52/48 is far beyond chance. Something in assignment or logging is broken, so the result isn't trustworthy. Find the bug first."],
+  ["You tested 20 metrics and one is significant. Ship it?", "Not on that alone. At 5% significance you expect about one false win in 20. Decide the primary metric in advance, treat the rest as guardrails or exploration, and correct for multiple comparisons."],
+]);
+Lab.now(...STEPS.setup);

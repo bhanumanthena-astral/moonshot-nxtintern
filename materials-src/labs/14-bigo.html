@@ -1,0 +1,234 @@
+<!--
+file: big-o-patterns
+theme: coral
+title: Big-O and the patterns behind coding rounds
+description: Race six complexities against a one-second judge limit as the input grows, read the constraint to pick the right approach, and step through binary search. For online assessments and coding interviews.
+fig: Fig. 14 · Algorithms
+figtitle: The <em>complexity</em> race
+alt: Interactive race of O(1) to O(2^n) run times against a one-second limit, and a step-by-step binary search
+tag: Coding rounds · Big-O · 15 min
+h1: Big-O: will my code <em>finish</em> in time?
+lede: Online assessments time out on slow code, so the first question is always "how fast does my solution grow?" Drag the input size and watch six approaches race a one-second limit.
+-->
+<section class="ch" data-step="grow">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>Big-O counts how the work grows</h2>
+  <p class="gist">Big-O tells you how much slower your code gets as the input grows.</p>
+  <p><dfn data-tip="Notation for how the steps an algorithm takes grow with the input size n.">Big-O</dfn> doesn't measure seconds. It says how the number of steps grows as the input size <b>n</b> grows. One loop over the input is <b>O(n)</b>: double n, double the work. Two nested loops are <b>O(n²)</b>: double n, four times the work.</p>
+  <p>Each lane on the machine is one growth rate. The bar shows roughly how long it takes for the current n, assuming about 100 million simple steps a second, which is a fair guess for a judge. The red wall is the usual <b>one-second</b> limit.</p>
+  <div class="row"><button class="btn show" data-do="grow">n = 1,000</button><button class="btn show" data-do="grow2">Make n ten times bigger</button></div>
+  <div class="notice"><ul><li>Green bars finish within a second; red bars would time out.</li><li>Press "ten times bigger" a few times and watch which lane turns red first.</li></ul></div>
+</section>
+
+<section class="ch" data-step="limit">
+  <div class="kicker"><i style="background:var(--red)"></i>Read the constraint</div>
+  <h2>The limit on n tells you the expected speed</h2>
+  <p class="gist">The biggest n in the problem tells you how fast your solution must be.</p>
+  <p>Problem statements say something like "1 ≤ n ≤ 2 × 10⁵". That's a hint. Work out which lanes still beat the wall at that n, and you know how fast your solution must be before you write a line.</p>
+  <div class="scroll"><table>
+    <tr><th>If n is up to</th><th>Aim for</th><th>Typical approach</th></tr>
+    <tr><td>10 to 20</td><td>O(2ⁿ), O(n!)</td><td>Try every subset or order, backtracking</td></tr>
+    <tr><td>5,000</td><td>O(n²)</td><td>Two nested loops, 2D dynamic programming</td></tr>
+    <tr><td>2 × 10⁵</td><td>O(n log n)</td><td>Sort first, heap, binary search</td></tr>
+    <tr><td>10⁷</td><td>O(n)</td><td>One pass, two pointers, hash map</td></tr>
+    <tr><td>10¹⁸</td><td>O(log n), O(1)</td><td>Maths, binary search on the answer</td></tr>
+  </table></div>
+  <div class="row"><button class="btn show" data-do="n20">n ≤ 20</button><button class="btn show" data-do="n5k">n ≤ 5,000</button><button class="btn show" data-do="n2e5">n ≤ 2 × 10⁵</button><button class="btn show" data-do="n1e7">n ≤ 10⁷</button></div>
+  <div class="notice"><ul><li>At n ≤ 2 × 10⁵, O(n log n) is green and O(n²) is red: sort, don't double-loop.</li><li>Try each button and read which lanes survive.</li></ul></div>
+</section>
+
+<section class="ch" data-step="logn">
+  <div class="kicker"><i style="background:var(--green)"></i>O(log n)</div>
+  <h2>Binary search: halve the problem every step</h2>
+  <p class="gist">Binary search halves the problem every step, so even huge inputs need few steps.</p>
+  <p>In a <dfn data-tip="Arranged in order, smallest to largest. Binary search only works on sorted data.">sorted</dfn> array, look at the middle. If it's too small, the answer must be in the right half; too big, the left half. Each look throws away half of what's left, so 16 items need at most 5 looks and a billion need about 30. That's <b>O(log n)</b>.</p>
+  <div class="codebox"><div class="cap">binary_search.py</div><pre>def find(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo &lt;= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == target: return mid
+        if a[mid] &lt; target: lo = mid + 1   # drop the left half
+        else:                hi = mid - 1   # drop the right half
+    return -1</pre></div>
+  <div class="row"><button class="btn show" data-do="logn">Search for 73</button><button class="btn show" data-do="next">Next look</button></div>
+  <div class="notice"><ul><li>The dark box is the middle being checked. Hatched boxes are ruled out.</li><li>Press Next look: half the remaining boxes disappear each time.</li></ul></div>
+</section>
+
+<section class="ch" data-step="patterns">
+  <div class="kicker"><i style="background:var(--blue)"></i>Patterns</div>
+  <h2>Six patterns and the words that give them away</h2>
+  <p class="gist">Most coding questions fit a handful of patterns, and each has a tell in the wording.</p>
+  <ul>
+    <li><b>Hash map</b>: "have I seen…", pairs that sum to a target, counting. Turns an O(n²) double loop into O(n).</li>
+    <li><dfn data-tip="Two positions that move through the array, often from both ends, so one pass replaces a double loop.">Two pointers</dfn>: a sorted array, pairs, reversing, removing duplicates in place. O(n) after sorting.</li>
+    <li><dfn data-tip="A range that grows and shrinks as it moves along, reusing work instead of restarting.">Sliding window</dfn>: "longest / shortest subarray or substring with…". O(n).</li>
+    <li><b>Binary search</b>: sorted input, or "the minimum value that works". O(log n) per search.</li>
+    <li><b>BFS / DFS</b>: grids, networks, "shortest number of moves". O(nodes + edges).</li>
+    <li><dfn data-tip="Solving a problem by saving answers to smaller sub-problems and building up from them.">Dynamic programming</dfn>: "number of ways", "minimum cost", choices that overlap. Usually O(n) to O(n²).</li>
+  </ul>
+  <p>At n = 10⁵, a double loop needs about 10¹⁰ steps and times out, while sorting plus two pointers needs about 2 million and finishes instantly. The machine shows the gap.</p>
+  <div class="row"><button class="btn show" data-do="patterns">Compare at n = 10⁵</button></div>
+  <div class="notice"><ul><li>At n = 10⁵, O(n²) takes minutes while O(n log n) takes milliseconds.</li></ul></div>
+</section>
+
+<section class="ch" data-step="ds">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Data structures</div>
+  <h2>Pick the structure for the operation you do most</h2>
+  <p class="gist">Choose the data structure that makes your most common operation cheap.</p>
+  <div class="scroll"><table>
+    <tr><th>Structure</th><th>Find a value</th><th>Insert</th><th>Smallest</th><th>Python / Java</th></tr>
+    <tr><td>Array / list</td><td>O(n)</td><td>O(1) at end</td><td>O(n)</td><td>list / ArrayList</td></tr>
+    <tr><td>Hash map / set</td><td>O(1) average</td><td>O(1) average</td><td>O(n)</td><td>dict, set / HashMap, HashSet</td></tr>
+    <tr><td>Heap</td><td>O(n)</td><td>O(log n)</td><td>O(1) peek, O(log n) pop</td><td>heapq / PriorityQueue</td></tr>
+    <tr><td>Sorted array</td><td>O(log n)</td><td>O(n)</td><td>O(1)</td><td>bisect / Arrays.binarySearch</td></tr>
+    <tr><td>Balanced tree</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>sortedcontainers / TreeMap</td></tr>
+  </table></div>
+  <p>Say the complexity of your approach out loud before you code it. Interviewers mark that as much as the code.</p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Big-O on one card</h2>
+  <dl class="cheat">
+    <div><dt>Speed of a judge</dt><dd>About 10⁸ simple steps a second. Limits are usually 1 to 2 seconds.</dd></div>
+    <div><dt>Read n first</dt><dd>20 → 2ⁿ · 5,000 → n² · 2×10⁵ → n log n · 10⁷ → n · 10¹⁸ → log n.</dd></div>
+    <div><dt>Loops</dt><dd>One loop O(n); nested loops multiply; halving each time is O(log n).</dd></div>
+    <div><dt>Sorting</dt><dd>O(n log n). Often the first step that unlocks two pointers or binary search.</dd></div>
+    <div><dt>Hash map</dt><dd>O(1) average lookups: the usual way to remove an inner loop.</dd></div>
+    <div><dt>Recursion</dt><dd>Branching recursion like naive Fibonacci is O(2ⁿ); memoisation makes it O(n).</dd></div>
+    <div><dt>Space</dt><dd>Count extra memory too: a hash map of n items is O(n) space.</dd></div>
+    <div><dt>Say it</dt><dd>"Time O(n log n) for the sort, space O(n) for the map."</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const SPEED = 1e8;
+const LANES = [["O(1)", () => 1], ["O(log n)", (n) => Math.max(1, Math.log2(n))], ["O(n)", (n) => n], ["O(n log n)", (n) => n * Math.max(1, Math.log2(n))], ["O(n²)", (n) => n * n], ["O(2ⁿ)", (n) => Math.pow(2, Math.min(n, 1100))]];
+const ARR = [3, 8, 12, 19, 24, 31, 37, 42, 50, 56, 61, 68, 73, 80, 88, 95];
+const st = { e: 3, shown: [], mode: "race", bs: null, target: 73, seen: {}, maxE: 3 };
+const nOf = () => { const v = Math.pow(10, st.e), q = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.round(v / q) * q; };
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", sup = (k) => String(k).split("").map((d) => SUP[+d]).join("");
+const fmtN = (n) => { if (n < 1e5) return n.toLocaleString("en-IN"); const k = Math.floor(Math.log10(n) + 1e-9), m = Math.round((n / Math.pow(10, k)) * 10) / 10; return m === 1 ? `10${sup(k)}` : `${m} × 10${sup(k)}`; };
+function fmtT(sec) {
+  if (!isFinite(sec) || sec > 4.3e17) return "longer than the universe";
+  if (sec < 1e-6) return "under 1 µs"; if (sec < 1e-3) return `${Math.round(sec * 1e6)} µs`; if (sec < 1) return `${Math.round(sec * 1e3)} ms`;
+  if (sec < 60) return `${sec.toFixed(1)} s`; if (sec < 3600) return `${Math.round(sec / 60)} min`; if (sec < 86400) return `${Math.round(sec / 3600)} hours`;
+  if (sec < 3.15e7) return `${Math.round(sec / 86400)} days`; return `${(sec / 3.15e7).toExponential(0).replace("e+", " × 10^")} years`;
+}
+const times = () => LANES.map(([, f]) => f(nOf()) / SPEED);
+function startBS(target) { st.mode = "search"; ui.mode.set("search", false); st.target = target; st.bs = { lo: 0, hi: ARR.length - 1, mid: null, looks: 0, found: -1, done: false, log: [] }; look(); }
+function look() {
+  const b = st.bs; if (!b || b.done) return;
+  if (b.lo > b.hi) { b.done = true; b.log.push("Range is empty: not in the array"); return; }
+  b.mid = (b.lo + b.hi) >> 1; b.looks++; const v = ARR[b.mid];
+  if (v === st.target) { b.found = b.mid; b.done = true; b.log.push(`Look ${b.looks}: a[${b.mid}] = ${v}. Found it.`); st.seen.found = b.looks; }
+  else if (v < st.target) { b.log.push(`Look ${b.looks}: a[${b.mid}] = ${v} < ${st.target}, drop the left half`); b.pendLo = b.mid + 1; }
+  else { b.log.push(`Look ${b.looks}: a[${b.mid}] = ${v} > ${st.target}, drop the right half`); b.pendHi = b.mid - 1; }
+}
+function nextLook() { const b = st.bs; if (!b) return startBS(st.target); if (b.done) return Lab.toast("Search finished. Pick another target."); if (b.pendLo != null) { b.lo = b.pendLo; b.pendLo = null; } if (b.pendHi != null) { b.hi = b.pendHi; b.pendHi = null; } look(); }
+const ui = Lab.controls([
+  { type: "seg", id: "mode", label: "Show", help: "Race compares growth rates; Search steps through binary search.", value: "race", options: [["race", "race"], ["search", "binary search"]], on: (v) => { st.mode = v; if (v === "search" && !st.bs) startBS(st.target); } },
+  { type: "range", id: "e", label: "Input size n", help: "Drag right to multiply n by 10 each notch.", min: 0, max: 18, step: 0.1, value: 3, fmt: (v) => fmtN(Math.round(Math.pow(10, v))), on: (v) => { st.e = v; st.maxE = Math.max(st.maxE, v); }, show: () => st.mode === "race" },
+  { type: "seg", id: "target", label: "Find", help: "The number binary search looks for.", value: 73, options: [[73, "73"], [12, "12"], [50, "50"], [60, "60 (absent)"]], on: (v) => startBS(v), show: () => st.mode === "search" },
+  { type: "button", id: "next", label: "Next look", primary: true, help: "Makes one comparison and drops half the range.", on: () => nextLook(), show: () => st.mode === "search" },
+]);
+const ro = Lab.readouts([["n", "n", "Size of the input."], ["fast", "First lane to fail", "The fastest approach that would take over a second."], ["ok", "Lanes that pass", "How many approaches finish within one second."], ["looks", "Binary search looks", "Comparisons made so far, out of at most 5 for 16 items."]]);
+Lab.tick((dt) => { const tg = times().map((t) => Math.min(9, Math.log10(Math.max(t, 1e-9)))); st.shown = tg.map((v, i) => (st.shown[i] == null ? v : lerp(st.shown[i], v, Math.min(1, dt * 7)))); });
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  const small = W < 560, top = small ? 66 : 112;
+  if (st.mode === "race") {
+    const x0 = small ? 74 : 110, x1 = W - (small ? 14 : 26), lo = -7, hi = 6, X = (lg) => lerp(x0, x1, (clamp(lg, lo, hi) - lo) / (hi - lo)), wall = X(0);
+    const laneH = Math.min(small ? 30 : 46, (H - top - 40) / LANES.length), tms = times();
+    D.box(c, wall, top - 6, x1 - wall + 6, laneH * LANES.length + 12, { r: 8, fill: "rgba(232,85,62,.07)", stroke: null });
+    D.line(c, [[wall, top - 14], [wall, top + laneH * LANES.length + 6]], { stroke: C.red, lw: 2, dash: [6, 4] });
+    D.text(c, "1 second limit", wall + 6, top - 14, { size: 10.5, weight: 700, color: C.red });
+    [[-6, "1 µs"], [-3, "1 ms"], [0, "1 s"], [3.56, "1 hour"]].forEach(([lg, lab]) => { if (!small || lg === 0) D.text(c, lab, X(lg), top + laneH * LANES.length + 18, { size: 9.5, align: "center", color: C.ink3 }); });
+    LANES.forEach(([name], i) => {
+      const y = top + i * laneH, t = tms[i], lg = st.shown[i] ?? Math.min(9, Math.log10(Math.max(t, 1e-9))), pass = t <= 1, bx = X(lg);
+      D.text(c, name, small ? 10 : 18, y + laneH / 2, { size: small ? 11 : 13, weight: 700, color: pass ? C.ink : C.red, font: "code" });
+      D.box(c, x0, y + laneH * 0.22, x1 - x0, laneH * 0.56, { r: laneH * 0.28, fill: C.fill, stroke: null });
+      D.box(c, x0, y + laneH * 0.22, Math.max(laneH * 0.56, bx - x0), laneH * 0.56, { r: laneH * 0.28, fill: pass ? C.green : C.red, stroke: null });
+      const label = fmtT(t), lw = label.length * 6.4 + 12, inside = bx - x0 > lw + 10;
+      D.text(c, label, inside ? bx - 8 : Math.min(x0 + Math.max(laneH * 0.56, bx - x0) + 8, x1 - lw), y + laneH / 2, { size: small ? 10 : 11.5, weight: 700, align: inside ? "right" : "left", color: inside ? "#fff" : pass ? C.ink : C.red });
+      if (!pass && !small) D.text(c, "TLE", x1 - 4, y + laneH * 0.12, { size: 9, weight: 800, align: "right", color: C.red });
+    });
+    if (!small) D.balloon(c, 1, "Each lane is one growth rate", x0 + 8, top + laneH * 2.5, x0 + 40, top + laneH * LANES.length + 34, "right");
+  } else {
+    const b = st.bs, n = ARR.length, cols = small ? 8 : 16, bw = Math.min(small ? 38 : 40, (W - 40) / cols - 4), rows = Math.ceil(n / cols), gx = (W - cols * (bw + 4)) / 2, gy = top + 34;
+    D.text(c, `target = ${st.target}`, small ? 16 : 24, top + 6, { size: 13, weight: 700, font: "code" });
+    ARR.forEach((v, i) => {
+      const x = gx + (i % cols) * (bw + 4), y = gy + Math.floor(i / cols) * (bw + 28), inRange = b && i >= b.lo && i <= b.hi, isMid = b && i === b.mid, found = b && b.found === i;
+      D.box(c, x, y, bw, bw, { r: 8, fill: found ? C.green : isMid ? C.ink : inRange ? "#fff" : C.fill, stroke: isMid || found ? null : C.rule, lw: 1.2 });
+      if (!inRange && !found) D.hatch(c, x, y, bw, bw, 6, "rgba(27,36,64,.12)");
+      D.text(c, String(v), x + bw / 2, y + bw / 2, { size: 13, weight: 700, align: "center", color: found || isMid ? "#fff" : inRange ? C.ink : C.ink3 });
+      D.text(c, String(i), x + bw / 2, y + bw + 10, { size: 9, align: "center", color: C.ink3 });
+      if (b && (i === b.lo || i === b.hi) && inRange) D.text(c, i === b.lo && i === b.hi ? "lo=hi" : i === b.lo ? "lo" : "hi", x + bw / 2, y - 9, { size: 10, weight: 700, align: "center", color: C.accent });
+    });
+    const ly = gy + rows * (bw + 28) + 16;
+    (b ? b.log.slice(-4) : []).forEach((l, k) => D.text(c, l, small ? 16 : 24, ly + k * 20, { size: small ? 11 : 12.5, weight: k === Math.min(3, b.log.length - 1) ? 700 : 500, color: l.includes("Found") ? C.green : C.ink }));
+    if (b) { const left = b.done ? 0 : (b.pendLo != null ? b.hi - b.pendLo + 1 : b.pendHi != null ? b.pendHi - b.lo + 1 : b.hi - b.lo + 1); D.text(c, `${Math.max(0, left)} of 16 still possible`, W - 20, top + 6, { size: 11, weight: 600, align: "right", color: C.ink2 }); }
+  }
+  Lab.explain(explainNow());
+  Lab.status(st.mode === "race" ? `n = ${fmtN(nOf())}, about 10⁸ steps a second` : "Binary search on 16 sorted numbers");
+  const tms = times(), fail = tms.findIndex((t) => t > 1);
+  if (fail >= 0 && fail <= 4) st.seen[`fail${fail}`] = true;
+  ro("n", fmtN(nOf())); ro("fast", fail < 0 ? "none" : LANES[fail][0], fail >= 0 ? "hot" : "ok"); ro("ok", `${tms.filter((t) => t <= 1).length} of 6`); ro("looks", st.bs ? `${st.bs.looks}${st.bs.done ? (st.bs.found >= 0 ? ", found" : ", absent") : ""}` : "—", st.bs && st.bs.found >= 0 ? "ok" : "");
+});
+function explainNow() {
+  if (st.mode === "search") {
+    const b = st.bs; if (!b) return "Pick a number to find.";
+    if (b.done) return b.found >= 0 ? `Found <b>${st.target}</b> in <b>${b.looks} looks</b>. A plain scan from the left would have needed ${b.found + 1}. With a billion items, binary search needs about 30.` : `${st.target} isn't in the array. Binary search proved it in <b>${b.looks} looks</b> by shrinking the range to nothing.`;
+    return `Look ${b.looks}: the middle of the range is <b>${ARR[b.mid]}</b>. ${ARR[b.mid] < st.target ? "Too small, so everything to its left can go." : "Too big, so everything to its right can go."} Press <b>Next look</b>.`;
+  }
+  const n = nOf(), tms = times(), pass = LANES.filter((_, i) => tms[i] <= 1).map(([nm]) => nm), fail = LANES.find((_, i) => tms[i] > 1);
+  if (!fail) return `At n = ${fmtN(n)} every approach finishes within a second. Even trying all 2ⁿ subsets is fine for tiny inputs.`;
+  if (pass.length <= 2) return `At n = ${fmtN(n)} only <b>${pass.join(" and ")}</b> finish in time. You need maths or binary search on the answer.`;
+  return `At n = ${fmtN(n)}, <b>${fail[0]}</b> and slower lanes cross the wall and would time out. Aim for <b>${pass[pass.length - 1]}</b> or better.`;
+}
+const STEPS = {
+  grow: [1, "How work grows", "Each lane is one growth rate racing the one-second wall.", C.blue],
+  limit: [2, "Read the constraint", "The largest n in the problem tells you which lanes can pass.", C.red],
+  logn: [3, "Binary search", "Each look throws away half of what's left.", C.green],
+  patterns: [4, "Patterns", "A smarter pattern turns a lane that fails into one that passes.", C.blue],
+  ds: [5, "Data structures", "Pick the structure that makes your most common operation cheap.", C.ochre],
+};
+const setN = (n) => { if (st.mode !== "race") ui.mode.set("race"); ui.e.set(Math.log10(n)); };
+function go(step) {
+  const map = { grow2: "grow", n20: "limit", n5k: "limit", n2e5: "limit", n1e7: "limit", next: "logn" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (step === "grow") setN(1000); if (step === "grow2") setN(Math.min(1e18, nOf() * 10)); if (step === "limit") setN(2e5);
+  if (step === "n20") setN(20); if (step === "n5k") setN(5000); if (step === "n2e5") setN(2e5); if (step === "n1e7") setN(1e7);
+  if (step === "logn") { ui.target.set(73, false); startBS(73); } if (step === "next") { if (st.mode !== "search") startBS(st.target); else nextLook(); }
+  if (step === "patterns" || step === "ds") setN(1e5);
+}
+Lab.follow(go);
+Lab.experiments("bigo", [
+  { id: "n2", text: "Make the O(n²) lane time out", hint: "Push n past about 10,000.", test: () => times()[4] > 1 },
+  { id: "pick", text: "Find an n where O(n log n) passes but O(n²) fails", hint: "Try the n ≤ 2 × 10⁵ button.", test: () => { const t = times(); return t[3] <= 1 && t[4] > 1; } },
+  { id: "on", text: "Push n so high that even O(n) times out", hint: "Drag n past 10⁸.", test: () => times()[2] > 1 },
+  { id: "find", text: "Find 73 with binary search", hint: "Binary search, then Next look until it's found.", test: () => st.bs && st.bs.found >= 0 && st.target === 73 },
+  { id: "absent", text: "Prove a number isn't in the array", hint: "Pick 60 (absent) and keep pressing Next look.", test: () => st.bs && st.bs.done && st.bs.found < 0 },
+]);
+Lab.drill([
+  ["What does O(n log n) mean, and where does it come up?", "The work grows a little faster than linearly: n items times about log₂ n steps each. Efficient sorting (merge sort, heap sort, typical library sorts) is O(n log n), as is doing n heap operations or n binary searches."],
+  ["The input size is up to 2 × 10⁵. What complexity do you aim for?", "O(n log n) or better. n² would be 4 × 10¹⁰ steps, far beyond the roughly 10⁸ a judge does per second, while n log n is about 3.5 million."],
+  ["How do you speed up a solution with two nested loops?", "Look for what the inner loop searches for. A hash map can answer it in O(1), sorting can enable two pointers or binary search, or a sliding window can reuse work from the previous position."],
+  ["When can you use binary search?", "When the data is sorted, or more generally when there's a yes/no condition that flips once as the value increases, such as 'can we finish with capacity x?'. Then you binary search on the answer."],
+  ["What's the time complexity of naive recursive Fibonacci, and how do you fix it?", "O(2ⁿ), because each call makes two more and the same values are recomputed again and again. Memoisation or a bottom-up loop computes each value once, giving O(n)."],
+  ["What is space complexity?", "How much extra memory the algorithm needs as n grows. A hash map or a copy of the input is O(n) space; swapping in place with a few variables is O(1). Recursion depth counts too."],
+]);
+Lab.now(...STEPS.grow);

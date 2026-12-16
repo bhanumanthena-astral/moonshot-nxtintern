@@ -1,0 +1,234 @@
+<!--
+file: lab-logic-gates
+theme: gold
+title: From logic gates to a 4-bit adder
+description: Flip switches on real gate symbols, wire up a full adder, then watch the carry ripple through a 4-bit adder and see why that sets the clock speed. Verilog included. For VLSI, hardware and embedded internships.
+fig: Fig. 07 · Digital electronics
+figtitle: The <em>adder</em> board
+alt: Interactive logic circuit with switches, gates, lit wires and output lamps forming a full adder and a 4-bit ripple-carry adder
+tag: Hardware and VLSI rounds · Digital logic · 16 min
+h1: Build a computer's <em>adder</em> from gates
+lede: Hardware interviews start with gates and end with timing. Flip the switches on the board: lit wires carry a 1, dark wires a 0. By the end you'll have built the circuit that adds numbers in every processor, and you'll know why it limits the clock.
+-->
+<section class="ch" data-step="gate">
+  <div class="kicker"><i style="background:var(--blue)"></i>Start here</div>
+  <h2>A gate is a tiny rule about two wires</h2>
+  <p class="gist">A logic gate takes 1s and 0s in and gives one 1 or 0 out, by a simple rule.</p>
+  <p>Each gate looks at its inputs and drives its output. <b>AND</b> is 1 only if both inputs are 1. <b>OR</b> is 1 if either is. <b>XOR</b> is 1 if they differ, which makes it a one-bit "not equal" detector. The truth table on the board highlights the row you're on.</p>
+  <div class="row"><button class="btn show" data-do="and">AND</button><button class="btn show" data-do="or">OR</button><button class="btn show" data-do="xor">XOR</button></div>
+  <div class="notice"><ul><li>Red wires carry a 1; grey wires carry a 0.</li><li>The truth table highlights the row you're on.</li><li>Find the one row where XOR and OR give different answers.</li></ul></div>
+</section>
+
+<section class="ch" data-step="nand">
+  <div class="kicker"><i style="background:var(--ochre)"></i>Universal gate</div>
+  <h2>NAND can build everything</h2>
+  <p class="gist">NAND alone can build every other gate, which is why chips use it so much.</p>
+  <p><b>NAND</b> is AND with the output flipped (the little bubble). In <dfn data-tip="The way almost all chips build gates today, from pairs of tiny switches called transistors.">CMOS</dfn> it takes just four transistors, and any logic function can be built from NAND gates alone, which is why it's the workhorse of standard cell libraries. Tie both inputs together and it becomes NOT.</p>
+  <div class="row"><button class="btn show" data-do="nand">Show NAND</button></div>
+  <div class="notice"><ul><li>NAND's table is AND's flipped: 1, 1, 1, 0.</li><li>Set A and B to the same value: the output is always the opposite, so it works as NOT.</li></ul></div>
+</section>
+
+<section class="ch" data-step="full">
+  <div class="kicker"><i style="background:var(--red)"></i>Full adder</div>
+  <h2>Five gates add three bits</h2>
+  <p class="gist">Five gates can add three bits, giving a sum bit and a carry bit.</p>
+  <p>Adding binary digits by hand, each column takes A, B and a carry in, and gives a sum bit and a carry out. Sum is 1 when an odd number of inputs are 1 (two XORs). Carry out is 1 when at least two are 1 (two ANDs and an OR).</p>
+  <div class="codebox"><div class="cap">verilog</div><pre>module full_adder(input a, b, cin,
+                  output sum, cout);
+  assign sum  = a ^ b ^ cin;
+  assign cout = (a &amp; b) | (cin &amp; (a ^ b));
+endmodule</pre></div>
+  <div class="row"><button class="btn show" data-do="full">Open the full adder</button><button class="btn show" data-do="ones">Set 1 + 1 + 1</button></div>
+  <div class="notice"><ul><li>Follow the red wires from the switches to the two lamps.</li><li>1 + 1 + 1 lights both lamps: binary 11, which is 3.</li></ul></div>
+</section>
+
+<section class="ch" data-step="ripple">
+  <div class="kicker"><i style="background:var(--blue)"></i>Ripple carry</div>
+  <h2>Chain four and the carry has to ripple</h2>
+  <p class="gist">Chain four adders and each one has to wait for the carry from the one before.</p>
+  <p>Four full adders side by side add two 4-bit numbers. Each stage needs the carry from the one before, so the answer isn't ready until the carry has rippled all the way across. Add 15 + 1 and watch: the sum lamps flicker amber until each stage settles. Bit 3 waits for bits 0, 1 and 2.</p>
+  <div class="row"><button class="btn show" data-do="ripple">15 + 1</button><button class="btn show" data-do="rand">Random numbers</button></div>
+  <div class="notice"><ul><li>Sum lamps flash amber until their stage gets its carry.</li><li>Bit 3 settles last: it waits for bits 0, 1 and 2.</li><li>Click the switches on the board to add your own numbers.</li></ul></div>
+</section>
+
+<section class="ch" data-step="timing">
+  <div class="kicker"><i style="background:var(--red)"></i>Timing</div>
+  <h2>The slowest path sets the clock</h2>
+  <p class="gist">The slowest chain of gates decides how fast the chip's clock can tick.</p>
+  <p>In a real chip the adder sits between two banks of flip-flops. The result must arrive and be stable for the <dfn data-tip="How long a value must sit still before the clock ticks for the flip-flop to store it reliably.">setup time</dfn> before the next clock edge, so the <dfn data-tip="The slowest route through the gates between two clocked storage elements.">critical path</dfn> (the longest chain of gates) decides the maximum clock frequency: <code>f_max ≈ 1 / (clock-to-Q + critical path + setup)</code>. A 64-bit ripple adder has a 64-stage carry chain, far too slow.</p>
+  <p>Faster adders compute carries in parallel: <dfn data-tip="An adder that works out all the carries at once instead of passing them along one by one.">carry-lookahead</dfn> works out from generate (<code>a &amp; b</code>) and propagate (<code>a ^ b</code>) signals whether each stage will receive a carry, cutting the delay from linear to logarithmic in the width. Designers check all this with <dfn data-tip="A tool that checks every path in a chip design meets the clock deadline, without simulating inputs.">static timing analysis</dfn>.</p>
+  <div class="codebox"><div class="cap">4-bit adder in verilog</div><pre>module add4(input [3:0] a, b, input cin,
+            output [3:0] sum, output cout);
+  assign {cout, sum} = a + b + cin;  // synthesis picks the adder
+endmodule</pre></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Missions</div>
+  <h2>Five missions to complete</h2>
+  <p>Each one ticks itself off when you make it happen on the machine. The next one is also shown under the machine.</p>
+  <ol class="exp" id="exp"></ol><p class="exp-prog" id="expProg"></p>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Interview drill</div>
+  <h2>Say these out loud</h2>
+  <p class="drill-prog" id="drillProg"></p>
+  <div class="drill" id="drill"></div>
+</section>
+
+<section class="ch">
+  <div class="kicker"><i style="background:var(--ink)"></i>Cheat sheet</div>
+  <h2>Digital logic on one card</h2>
+  <dl class="cheat">
+    <div><dt>Gates</dt><dd>AND ·, OR +, XOR ⊕, NOT. NAND and NOR are universal.</dd></div>
+    <div><dt>Half adder</dt><dd>sum = a ⊕ b, carry = a · b.</dd></div>
+    <div><dt>Full adder</dt><dd>sum = a ⊕ b ⊕ cin; cout = ab + cin(a ⊕ b).</dd></div>
+    <div><dt>Ripple carry</dt><dd>Delay grows linearly with width; carry-lookahead makes it logarithmic.</dd></div>
+    <div><dt>Timing</dt><dd>T_clk ≥ t_clk-to-Q + t_logic + t_setup. Hold: data must stay stable after the edge.</dd></div>
+    <div><dt>Verilog</dt><dd>assign for combinational logic; always @(posedge clk) with &lt;= for flip-flops.</dd></div>
+    <div><dt>Two's complement</dt><dd>−x = ~x + 1. Overflow when adding two same-sign numbers gives the other sign.</dd></div>
+  </dl>
+</section>
+<!--SCRIPT-->
+const { C, D, clamp, lerp, ease } = Lab;
+const st = { mode: "gate", gate: "AND", A: 0, B: 0, Cin: 0, a: 0b0101, b: 0b0011, rt: 99, seen: {}, xorBoth: false, ripple4: false, hits: [] };
+const ON = C.red, OFF = "rgba(22,27,38,.3)";
+const G = { AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b, NAND: (a, b) => 1 - (a & b) };
+const DELAY = 0.55; // seconds of animation per stage
+function gatePath(c, type, x, y, w, h) {
+  c.beginPath();
+  if (type === "AND" || type === "NAND") { const ww = type === "NAND" ? w - 9 : w; c.moveTo(x, y); c.lineTo(x + ww - h / 2, y); c.arc(x + ww - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2); c.lineTo(x, y + h); c.closePath(); }
+  else { const xo = type === "XOR" ? x + 7 : x, ww = type === "XOR" ? w - 7 : w; c.moveTo(xo, y); c.quadraticCurveTo(xo + ww * 0.62, y, xo + ww, y + h / 2); c.quadraticCurveTo(xo + ww * 0.62, y + h, xo, y + h); c.quadraticCurveTo(xo + ww * 0.3, y + h / 2, xo, y); c.closePath(); }
+}
+function gate(c, type, x, y, w, h, out) {
+  gatePath(c, type, x, y, w, h); c.fillStyle = out ? "#fdeae6" : C.white; c.fill(); c.lineWidth = 1.5; c.strokeStyle = C.ink; c.stroke();
+  if (type === "XOR") { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w * 0.22, y + h / 2, x, y + h); c.stroke(); }
+  if (type === "NAND") D.circ(c, x + w - 4.5, y + h / 2, 4.5, { fill: C.white, lw: 1.4 });
+  return { in1: [x + (type === "XOR" ? 3 : 2), y + h * 0.28], in2: [x + (type === "XOR" ? 3 : 2), y + h * 0.72], out: [x + w, y + h / 2] };
+}
+const wire = (c, pts, v) => { D.line(c, pts, { stroke: v ? ON : OFF, lw: v ? 2.6 : 1.6 }); };
+function sw(c, x, y, v, label, fn) {
+  D.box(c, x - 16, y - 11, 32, 22, { r: 11, fill: v ? "#fdeae6" : C.white, lw: 1.3 });
+  D.circ(c, v ? x + 6 : x - 6, y, 7.5, { fill: v ? ON : C.fill2, lw: 1.2 });
+  D.text(c, label, x - 22, y, { size: 12, align: "right", weight: 600 });
+  st.hits.push({ x: x - 22, y: y - 14, w: 44, h: 28, fn });
+}
+function lamp(c, x, y, v, label, warn) { D.lamp(c, x, y, 9, v || warn, warn ? C.ochre : ON); D.text(c, label, x, y + 22, { size: 11, align: "center", font: "mono" }); }
+const sumBits = () => { const s = st.a + st.b; return s; };
+function setMode(m) { st.mode = m; ui.mode.set(m, false); }
+function addAnim() { st.rt = 0; }
+
+const ui = Lab.controls([
+  { type: "seg", id: "mode", help: "Which circuit to show.", label: "Board", value: "gate", options: [["gate", "one gate"], ["full", "full adder"], ["four", "4-bit adder"]], on: (v) => { st.mode = v; if (v === "four") addAnim(); } },
+  { type: "seg", id: "gate", show: () => st.mode === "gate", help: "The rule the single gate follows.", label: "Gate", value: "AND", options: [["AND", "AND"], ["OR", "OR"], ["XOR", "XOR"], ["NAND", "NAND"]], on: (v) => { st.gate = v; setMode("gate"); } },
+  { type: "button", id: "ta", show: () => st.mode !== "four", help: "Flips input A between 0 and 1.", label: "Flip A", on: () => flip("A") },
+  { type: "button", id: "tb", show: () => st.mode !== "four", help: "Flips input B between 0 and 1.", label: "Flip B", on: () => flip("B") },
+  { type: "button", id: "tc", show: () => st.mode === "full", help: "Flips the carry coming into the full adder.", label: "Flip carry in", on: () => flip("Cin") },
+  { type: "button", id: "rand", show: () => st.mode === "four", help: "Picks two random 4-bit numbers.", label: "Random numbers", on: () => { st.a = Math.floor(Lab.rnd() * 16); st.b = Math.floor(Lab.rnd() * 16); setMode("four"); addAnim(); } },
+]);
+function flip(k) { if (st.mode === "four") { if (k === "A") st.a = (st.a + 1) % 16; else if (k === "B") st.b = (st.b + 1) % 16; addAnim(); return; } st[k] ^= 1; if (k === "Cin" && st.mode === "gate") setMode("full"); }
+const ro = Lab.readouts([["a", "A"], ["b", "B"], ["c", "Carry in"], ["d", "Output"], ["e", "Carry out"]]);
+const relabel = (ls) => document.querySelectorAll("#ro dt").forEach((d, i) => { if (d.textContent !== ls[i]) d.textContent = ls[i]; });
+Lab.tick((dt) => { st.rt += dt; });
+Lab.$("cv").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const h = st.hits.find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h); if (h) h.fn(); });
+
+Lab.stage(Lab.$("cv"), (c, W, H, dt, T) => {
+  st.hits = []; const small = W < 560, top = small ? 74 : 112;
+  if (st.mode === "gate") {
+    const out = G[st.gate](st.A, st.B), gx = small ? W * 0.38 : W * 0.3, gy = top + (small ? 40 : 70), gw = small ? 80 : 96, gh = small ? 70 : 70;
+    const p = gate(c, st.gate, gx, gy, gw, gh, out), sx = small ? 46 : 70;
+    sw(c, sx, p.in1[1], st.A, "A", () => flip("A")); sw(c, sx, p.in2[1], st.B, "B", () => flip("B"));
+    wire(c, [[sx + 16, p.in1[1]], p.in1], st.A); wire(c, [[sx + 16, p.in2[1]], p.in2], st.B); wire(c, [p.out, [p.out[0] + 40, p.out[1]]], out);
+    lamp(c, p.out[0] + 52, p.out[1], out, "out");
+    D.text(c, st.gate, gx + gw * 0.42, gy + gh + 18, { size: 12, font: "mono", align: "center", color: C.ink2 });
+    // truth table
+    const tx = small ? 30 : W * 0.66, ty = small ? gy + gh + 44 : top + 20, cw = small ? 40 : 46, rh = small ? 20 : 26;
+    if (small) { [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([a, b], i) => { const x = tx + i * (cw + 34), hit = a === st.A && b === st.B; D.box(c, x, ty, cw + 26, rh * 1.4, { r: 4, fill: hit ? "#fdeae6" : C.white, lw: hit ? 1.6 : 1 }); D.text(c, `${a}${b} → ${G[st.gate](a, b)}`, x + (cw + 26) / 2, ty + rh * 0.7, { size: 11, font: "mono", align: "center" }); }); }
+    else { ["A", "B", "out"].forEach((h, i) => D.text(c, h, tx + i * cw + cw / 2, ty, { size: 11, font: "mono", align: "center", color: C.ink2 })); D.line(c, [[tx, ty + 12], [tx + cw * 3, ty + 12]], { lw: 1 }); [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([a, b], r) => { const y = ty + 28 + r * rh, hit = a === st.A && b === st.B; if (hit) D.box(c, tx - 4, y - rh / 2 + 2, cw * 3 + 8, rh - 4, { r: 4, fill: "#fdeae6", stroke: ON, lw: 1 }); [a, b, G[st.gate](a, b)].forEach((v, i) => D.text(c, String(v), tx + i * cw + cw / 2, y, { size: 13, font: "mono", align: "center", weight: i === 2 ? 700 : 500 })); }); }
+    if (!small) D.balloon(c, 1, st.gate === "NAND" ? "Inverting bubble" : "Gate", gx + gw - 6, gy + 6, gx + gw + 30, gy - 30, "right");
+    if (st.gate === "XOR" && st.A && st.B) st.xorBoth = true; if (out) st.seen[st.gate] = 1;
+    relabel(["A", "B", "Gate", "Output", "Rule"]); ro("a", String(st.A)); ro("b", String(st.B)); ro("c", st.gate); ro("d", String(out), out ? "hot" : ""); ro("e", { AND: "both 1", OR: "either 1", XOR: "differ", NAND: "not both" }[st.gate]);
+    Lab.explain(explainNow());
+  Lab.status(`out = ${st.gate === "NAND" ? "!(A & B)" : st.gate === "AND" ? "A & B" : st.gate === "OR" ? "A | B" : "A ^ B"}`);
+  } else if (st.mode === "full") {
+    const A = st.A, B = st.B, Ci = st.Cin, s1 = A ^ B, sum = s1 ^ Ci, c1 = A & B, c2 = s1 & Ci, co = c1 | c2;
+    const gw = small ? 46 : 62, gh = small ? 32 : 42, x0 = small ? 40 : 64, xb = small ? W * 0.2 : W * 0.24, x1 = W * 0.36, x2 = W * 0.58, x3 = W * 0.78, yA = top + 10, yB = top + (small ? 34 : 44), yC = top + (small ? 58 : 78), yX1 = top + (small ? 2 : 4), yX2 = top + (small ? 50 : 66), yAn1 = top + (small ? 104 : 150), yAn2 = top + (small ? 150 : 216), yO = top + (small ? 124 : 180);
+    const X1 = gate(c, "XOR", x1, yX1, gw, gh, s1), X2 = gate(c, "XOR", x2, yX2, gw, gh, sum), N1 = gate(c, "AND", x1, yAn1, gw, gh, c1), N2 = gate(c, "AND", x2, yAn2, gw, gh, c2), O = gate(c, "OR", x3, yO, gw, gh, co);
+    sw(c, x0, yA, A, "A", () => flip("A")); sw(c, x0, yB, B, "B", () => flip("B")); sw(c, x0, yC, Ci, "Cin", () => flip("Cin"));
+    const ja = xb, jb = xb + 12, jc = xb + 24;
+    wire(c, [[x0 + 16, yA], [ja, yA], [ja, X1.in1[1]], X1.in1], A); wire(c, [[ja, yA], [ja, N1.in1[1]], N1.in1], A);
+    wire(c, [[x0 + 16, yB], [jb, yB], [jb, X1.in2[1]], X1.in2], B); wire(c, [[jb, yB], [jb, N1.in2[1]], N1.in2], B);
+    wire(c, [[x0 + 16, yC], [jc, yC], [jc, yC], [x2 - 30, yC], [x2 - 30, X2.in2[1]], X2.in2], Ci); wire(c, [[x2 - 30, X2.in2[1]], [x2 - 30, N2.in2[1]], N2.in2], Ci);
+    const mx = x2 - 16; wire(c, [X1.out, [mx, X1.out[1]], [mx, X2.in1[1]], X2.in1], s1); wire(c, [[mx, X2.in1[1]], [mx, N2.in1[1]], N2.in1], s1);
+    const ox = x3 - 14; wire(c, [N1.out, [ox, N1.out[1]], [ox, O.in1[1]], O.in1], c1); wire(c, [N2.out, [ox, N2.out[1]], [ox, O.in2[1]], O.in2], c2);
+    const lx = W - (small ? 26 : 40); wire(c, [X2.out, [lx - 12, X2.out[1]]], sum); wire(c, [O.out, [lx - 12, O.out[1]]], co);
+    lamp(c, lx, X2.out[1], sum, "sum"); lamp(c, lx, O.out[1], co, "cout");
+    [[X1, "s1"], [N1, "c1"], [N2, "c2"]].forEach(([g, n]) => D.text(c, n, g.out[0] + 6, g.out[1] - 9, { size: 10, font: "mono", color: C.ink2 }));
+    if (!small) D.balloon(c, 1, "Carry logic", x1 + 12, yAn1 + gh - 2, x1 - 70, yAn1 + gh + 34, "right");
+    if (A && B && Ci) st.seen.ones = 1;
+    relabel(["A", "B", "Carry in", "Sum", "Carry out"]); ro("a", String(A)); ro("b", String(B)); ro("c", String(Ci)); ro("d", String(sum), sum ? "hot" : ""); ro("e", String(co), co ? "hot" : "");
+    Lab.status(`${A} + ${B} + ${Ci} = ${co}${sum} in binary`);
+  } else {
+    const bits = 4, bw = small ? (W - 40) / 4 : (W - 120) / 4, x0 = small ? 20 : 70, yA = top + 10, yB = top + (small ? 40 : 46), yF = top + (small ? 80 : 104), fh = small ? 44 : 60, yS = yF + fh + (small ? 26 : 40);
+    const res = st.a + st.b, carries = [0]; for (let i = 0; i < bits; i++) carries.push((((st.a >> i) & 1) + ((st.b >> i) & 1) + carries[i]) >> 1);
+    if (!small) { D.text(c, "A", x0 - 30, yA, { size: 12, weight: 600 }); D.text(c, "B", x0 - 30, yB, { size: 12, weight: 600 }); }
+    for (let k = 0; k < bits; k++) {
+      const i = bits - 1 - k, x = x0 + k * bw + bw / 2, ab = (st.a >> i) & 1, bb = (st.b >> i) & 1, settled = st.rt > (i + 1) * DELAY, sb = (res >> i) & 1;
+      sw(c, x, yA, ab, small ? "" : "", () => { st.a ^= 1 << i; addAnim(); }); sw(c, x, yB, bb, "", () => { st.b ^= 1 << i; addAnim(); });
+      wire(c, [[x - 6, yA + 11], [x - 6, yF]], ab); wire(c, [[x + 6, yB + 11], [x + 6, yF]], bb);
+      const active = !settled && st.rt > i * DELAY;
+      D.box(c, x - bw * 0.36, yF, bw * 0.72, fh, { r: 6, fill: active ? "#fff4dc" : C.white, lw: 1.4 }); D.text(c, "FA", x, yF + fh / 2 - 6, { size: 13, align: "center", weight: 600 }); D.text(c, `bit ${i}`, x, yF + fh / 2 + 10, { size: 9.5, font: "mono", align: "center", color: C.ink2 });
+      const cOut = carries[i + 1], cSettled = st.rt > (i + 1) * DELAY;
+      if (k > 0) { const xl = x0 + (k - 1) * bw + bw / 2 + bw * 0.36; wire(c, [[x - bw * 0.36, yF + fh * 0.6], [xl, yF + fh * 0.6]], cSettled && cOut); if (cSettled && cOut) { const pp = (st.rt - (i + 1) * DELAY) * 2; if (pp < 1) D.circ(c, lerp(x - bw * 0.36, xl, pp), yF + fh * 0.6, 4, { fill: ON, stroke: null }); } }
+      wire(c, [[x, yF + fh], [x, yS - 10]], settled && sb);
+      if (settled) lamp(c, x, yS, sb, `s${i}`); else lamp(c, x, yS, 0, `s${i}`, Math.sin(T * 20) > 0);
+    }
+    const coSet = st.rt > bits * DELAY, co = carries[bits], cx = x0 - (small ? 4 : 26);
+    wire(c, [[x0 + bw * 0.14, yF + fh * 0.6], [cx + 10, yF + fh * 0.6]], coSet && co); lamp(c, cx, yF + fh * 0.6 - (small ? 0 : 0), coSet && co, small ? "c" : "cout");
+    if (!small) { D.text(c, `${st.a} + ${st.b} = ${coSet ? res : "…"}`, W - 24, yS + 46, { size: 15, font: "mono", align: "right", weight: 600 }); D.text(c, coSet ? `settled after ${bits} carry delays` : "carry rippling…", W - 24, yS + 68, { size: 10.5, font: "mono", align: "right", color: coSet ? C.ink2 : C.ochre }); D.balloon(c, 1, "Carry chain", x0 + bw * 1.5 - bw * 0.36 - 10, yF + fh * 0.6, x0 + bw, yF - 20, "left"); }
+    if (coSet && carries.slice(1, 4).every((x) => x)) st.ripple4 = true; if (coSet && co) st.seen.over = 1;
+    relabel(["A", "B", "Sum", "Carry out", "Status"]); ro("a", `${st.a} (${st.a.toString(2).padStart(4, "0")})`); ro("b", `${st.b} (${st.b.toString(2).padStart(4, "0")})`); ro("c", coSet ? String(res & 15) : "…"); ro("d", coSet ? String(co) : "…", coSet && co ? "hot" : ""); ro("e", coSet ? (co ? "overflow" : "settled") : "rippling", coSet ? (co ? "hot" : "ok") : "on");
+    Lab.status(coSet ? `${st.a.toString(2).padStart(4, "0")} + ${st.b.toString(2).padStart(4, "0")} = ${co}${(res & 15).toString(2).padStart(4, "0")}` : "Waiting for the carry…");
+  }
+});
+
+const STEPS = {
+  gate: [1, "One gate", "Flip A and B; the table highlights your row.", C.blue],
+  nand: [2, "NAND", "AND with the output inverted. Universal and cheap in CMOS.", C.ochre],
+  full: [3, "Full adder", "Two XORs make the sum, two ANDs and an OR make the carry.", C.red],
+  ripple: [4, "4-bit ripple", "Each stage waits for the carry from the one before.", C.blue],
+  timing: [5, "Timing", "The longest gate chain sets the fastest safe clock.", C.red],
+};
+function go(step) {
+  const map = { and: "gate", or: "gate", xor: "gate", ones: "full", rand: "ripple" }; const s = STEPS[map[step] || step]; if (!s) return; Lab.now(...s);
+  if (["and", "or", "xor", "nand", "gate"].includes(step)) { ui.gate.set(step === "gate" ? st.gate : step.toUpperCase()); setMode("gate"); }
+  if (step === "full") setMode("full");
+  if (step === "ones") { st.A = 1; st.B = 1; st.Cin = 1; setMode("full"); }
+  if (step === "ripple" || step === "timing") { st.a = 15; st.b = 1; setMode("four"); addAnim(); }
+  if (step === "rand") { st.a = Math.floor(Lab.rnd() * 16); st.b = Math.floor(Lab.rnd() * 16); setMode("four"); addAnim(); }
+}
+function explainNow() {
+  if (st.mode === "gate") { const out = G[st.gate](st.A, st.B), rule = { AND: "is 1 only when both inputs are 1", OR: "is 1 when either input is 1", XOR: "is 1 when the inputs are different", NAND: "is 0 only when both inputs are 1" }[st.gate]; return `${st.gate} ${rule}. With A = ${st.A} and B = ${st.B} the output is <b>${out}</b> (lamp ${out ? "on" : "off"}). Click the switches to try every row.`; }
+  if (st.mode === "full") { const s1 = st.A ^ st.B, sum = s1 ^ st.Cin, co = (st.A & st.B) | (s1 & st.Cin); return `${st.A} + ${st.B} + ${st.Cin} = ${st.A + st.B + st.Cin}, which is <b>${co}${sum}</b> in binary. Sum is 1 when an odd number of inputs are 1; carry is 1 when at least two are.`; }
+  const res = st.a + st.b;
+  if (st.rt <= 4 * DELAY) { const k = Math.min(3, Math.floor(st.rt / DELAY)); return `Adding ${st.a} + ${st.b}. Bit ${k} is waiting for the carry from ${k ? `bit ${k - 1}` : "the input"}. Amber lamps aren't ready yet.`; }
+  return `${st.a} + ${st.b} = <b>${res}</b>${res > 15 ? ", which needs 5 bits, so the carry out lights up (overflow for a 4-bit adder)" : ""}. The answer was ready only after the carry passed through all four stages.`;
+}
+Lab.follow(go);
+Lab.experiments("gates", [
+  { id: "and", text: "Light the AND gate's lamp", hint: "Both inputs to 1.", test: () => !!st.seen.AND },
+  { id: "xor", text: "Find the row where XOR and OR disagree", hint: "XOR gate with A = 1 and B = 1.", test: () => st.xorBoth },
+  { id: "ones", text: "Add 1 + 1 + 1 in the full adder", hint: "All three switches on: sum 1, carry 1.", test: () => !!st.seen.ones },
+  { id: "rip", text: "Make the carry ripple through all four stages", hint: "15 + 1 does it.", test: () => st.ripple4 },
+  { id: "over", text: "Overflow the 4-bit adder", hint: "Any sum above 15 lights carry out.", test: () => !!st.seen.over },
+]);
+Lab.drill([
+  ["Why is NAND called a universal gate?", "Any Boolean function can be built from NAND alone: NOT is NAND with its inputs tied, AND is NAND followed by NOT, and OR follows from De Morgan's law. In CMOS it's also small and fast, so libraries lean on it."],
+  ["Write the equations of a full adder.", "sum = a ⊕ b ⊕ cin, cout = a·b + cin·(a ⊕ b). Equivalently cout is the majority of the three inputs."],
+  ["What's wrong with a ripple-carry adder?", "Its delay grows linearly with width because each stage waits for the previous carry. A carry-lookahead or prefix adder computes carries in parallel from generate and propagate signals, so delay grows with log of the width."],
+  ["What limits the maximum clock frequency?", "The critical path between flip-flops: clock-to-Q delay, plus the slowest combinational logic, plus setup time (and clock skew) must fit inside one period. Static timing analysis checks every path."],
+  ["Blocking vs non-blocking assignment in Verilog?", "Blocking (=) executes in order, like software, and is used for combinational logic. Non-blocking (<=) schedules all updates for the end of the time step, which models flip-flops correctly in clocked always blocks."],
+  ["Setup and hold time?", "Setup: data must be stable for a minimum time before the clock edge. Hold: it must stay stable for a minimum time after. Setup violations are fixed by slowing the clock or shortening the path; hold violations by adding delay."],
+]);
+Lab.now(...STEPS.gate);
