@@ -47,6 +47,10 @@ describe("apply button", () => {
 });
 
 describe("what a listing is worth", () => {
+  it("never shows a prize too big to be real", () => {
+    for (const o of OPPORTUNITIES) if (/prize/i.test(o.stipend ?? "")) expect(worthINR(o), `${o.title}: ${o.stipend}`).toBeLessThanOrEqual(100_000_000);
+    expect(OPPORTUNITIES.find((o) => o.id === "techhybr-hackground-india-2-0-7cf5")?.stipend).toBe("₹50,000 prize");
+  });
   it("counts prizes, converts currencies and spreads stipends over the internship", () => {
     expect(worthINR({ ...base, stipend: "₹4,00,000 prize" })).toBe(400000);
     expect(worthINR({ ...base, stipend: "$1,000 prize" })).toBe(85000);

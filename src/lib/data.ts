@@ -191,9 +191,9 @@ export const payValue = (o: Opportunity) => Number((o.stipend ?? "").replace(/[^
 /** Rough rupee value of a listing for "what you lost" totals: a prize, or a monthly stipend over the internship (2 months when the length isn't given). */
 export function worthINR(o: Opportunity): number {
   const st = o.stipend ?? "";
-  const m = st.match(/([₹$€])\s?([\d,]+)/);
+  const m = st.match(/(CA\$|[₹$€])\s?([\d,]+)/);
   if (!m) return 0;
-  const amount = Number(m[2]!.replace(/,/g, "")) * (m[1] === "$" ? 85 : m[1] === "€" ? 90 : 1);
+  const amount = Number(m[2]!.replace(/,/g, "")) * (m[1] === "$" ? 85 : m[1] === "CA$" ? 62 : m[1] === "€" ? 90 : 1);
   if (/prize/i.test(st)) return amount;
   if (/month/i.test(st)) {
     const d = o.duration ?? "";

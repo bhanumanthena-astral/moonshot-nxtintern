@@ -278,6 +278,8 @@ def stipend(pay, cur, amount, category):
     if sym == "₹":
         amount = re.sub(r"\d[\d,]*", indian, amount)
     if pay == "Prize":
+        if int(re.sub(r"[^\d]", "", amount) or 0) * (85 if sym == "$" else 1) > MAX_PRIZE:
+            amount = ""
         return f"{sym}{amount} prize" if amount else "Prizes"
     if pay == "Paid":
         n = int(re.sub(r"[^\d]", "", amount) or 0)
@@ -311,6 +313,84 @@ OFFICIAL = {
     "https://www.elitmus.com/jobs/33274-fission-labs-associate-software-engineer-hyderabad?e_id=5328": {"url": "https://fclpl.keka.com/careers/jobdetails/45655"},
     "https://www.elitmus.com/jobs/33235-mountblue-technologies-software-engineer-trainee-bangalore-delhi-mumbai-pune-hyderabad-chennai?e_id=5326": {"url": "https://careers.mountblue.io/sde", "title": "Software Development Engineer (entry level)", "location": "Bengaluru"},
 }
+
+# Total prizes from our team's checked sheet, 17 Dec 2026. They win over the amounts in the upload.
+PRIZES = {
+    "https://www.techhybr.com/hackathon.html": "₹50,000 prize",
+    "https://intuition-v13-0-32403.devpost.com/": "$4,600 prize",
+    "https://ss-hacker-team-2-0.devpost.com/": "₹2,40,000 prize (non-cash)",
+    "https://qnh.quantumard.com/": "₹10,000 prize",
+    "https://hackathon.odoo.com/event/odoo-x-gitam-visakhapatnam-hackathon-27-43/register": "₹1,05,000 prize + goodies",
+    "https://hackathon.odoo.com/event/odoo-x-jg-university-hackathon-2027-41/register": "₹1,05,000 prize + goodies",
+    "https://www.mitindia.com/events/2027/indore/hackathon/": "₹51,00,000 prize pool (proposed)",
+    "https://makeathon-9.devfolio.co/": "$12,300 prize",
+    "https://hacktu-8.devfolio.co/": "₹1,70,000 prize",
+    "https://women-in-data-2026.devpost.com/": "€500 prize",
+    "https://ryzehacks.devpost.com/": "$3,260 prize (non-cash)",
+    "https://doubleslash5.devfolio.co/": "$550 prize",
+    "https://slayy-hacks.devpost.com/": "$4,500 prize",
+    "https://zyrelyx-global-ai-hackathon.devpost.com/": "$15,000 prize",
+    "https://pico-space-program.devpost.com/": "$65,000 prize",
+    "https://defy-27.devpost.com/": "₹1,00,000 prize",
+    "https://knightlytics.devpost.com/": "$100 prize",
+    "https://twilio.devpost.com/": "$30,000 prize",
+    "https://techacks.tech": "₹60,000 prize",
+    "https://inceptrix-hackathon.devpost.com/": "₹2,50,000 prize (shared)",
+    "https://syntax-hacks-2026.devpost.com/": "$9,420 prize",
+    "https://susegad-sprint-1.devfolio.co/": "$1,000 prize",
+    "https://sunnyhacks-jan-2027.devpost.com/": "Non-cash prizes",
+    "https://students-in-ai-build-challenge.devpost.com/": "Non-cash prizes",
+    "https://genhacks-open.devpost.com/": "CA$1,050 prize",
+    "https://larpathon1.devpost.com/": "Non-cash prizes",
+    "https://perceive-drawing-challenge.devpost.com/": "$50 prize",
+    "https://machineage.devpost.com/": "$10,000 prize",
+    "https://build-beyond.devpost.com/": "$5,000 prize",
+    "https://neuroai-hackathon.devpost.com/": "$50 prize",
+    "https://hackrise-26.devpost.com/": "₹1,000 prize",
+    "https://moss-inference-hackathon-blb.devpost.com/": "₹50,000 prize",
+    "https://launchlyapp.devpost.com/": "$1,500 prize",
+    "https://constructed-2026.devpost.com/": "$500 prize",
+    "https://janhacks-2027.devpost.com/": "$720 prize (non-cash)",
+    "https://interloop-ai-hackathon.devpost.com/": "₹65,000 prize",
+    "https://agentra-2k26.devpost.com/": "Non-cash prizes",
+    "https://innerve-11.devfolio.co/": "₹1,25,000 prize",
+    "https://morocco-dev-challenge-2027.devpost.com/": "Non-cash prizes",
+    "https://hacktitan.devpost.com/": "$10,000 prize",
+    "https://cracklehacks.devpost.com/": "$335 prize",
+    "https://evensonarisnord.devpost.com/": "$150 prize",
+    "https://hackstead.devpost.com/": "$2,930 prize",
+    "https://hackcelerate27.devfolio.co/": "₹1,00,000 prize",
+    "https://hack4service-neurohack.devpost.com/": "$35 prize",
+    "https://hack-with-gdg-s4.devfolio.co/": "Cash prizes",
+    "https://hack-nexus.devfolio.co/": "$52,242 prize",
+    "https://ai-agents-founders-hetic-26.devpost.com/": "€1,000 prize",
+    "https://brewing-codes-4-0.devpost.com/": "₹1,00,000 prize",
+    "https://hack-1736.devfolio.co/": "$1,000 prize",
+    "https://goa-buildathon.devfolio.co/": "₹10,00,000 prize",
+    "https://stem-for-tomorrow.devpost.com/": "$100 prize",
+    "https://gnec-hackathon-2027-winter.devpost.com/": "$700 prize",
+    "https://frost-byte.devpost.com/": "$525 prize",
+    "https://forgehacks-december-2026.devpost.com/": "$93 prize",
+    "https://diversion2k27.devfolio.co/": "$550 prize",
+    "https://devnexus-3.devfolio.co/": "$500 prize",
+    "https://cosmohacks.devpost.com/": "$705 prize",
+    "https://csaic-hackaithon.devpost.com/": "₹10,000 prize",
+    "https://cognizant-agenticweb.devpost.com/": "$10,000 prize",
+    "https://cloud9.devpost.com/": "$25,000 prize",
+    "https://checkpoint-1.devpost.com/": "$15,560 prize",
+    "https://checkpoint-x-lineage.devpost.com/": "$19,600 prize",
+    "https://csai-research-winter-26.devpost.com/": "$1,000 prize",
+    "https://burhacks.devpost.com/": "$4,590 prize (non-cash)",
+    "https://hackout-branchout.devpost.com/": "$3,000 prize",
+    "https://codegeist2026.devpost.com/": "$120,000 prize",
+    "https://arbiter-hacks-v1.devpost.com/": "$7,800 prize",
+    "https://awspartnerautomation.devpost.com/": "$40,000 prize",
+    "https://hackthefashion-global-26.devpost.com/": "$5,000 prize",
+    "https://accessed-hacks.devpost.com/": "$225 prize",
+    "https://aiforhumanimpact.devpost.com/": "$10,200 prize",
+    "https://skyvex.devfolio.co/": "₹1,00,000 prize",
+}
+MAX_PRIZE = 100_000_000  # ₹10 crore: anything above is a typing mistake, so show "Prizes" until someone checks it
 
 
 def middleman(url):
@@ -380,7 +460,7 @@ def main():
                 "title": title, "company": org, "category": category, "status": "Open now",
                 "mode": mode if mode in ("Remote", "On-site", "Hybrid") else "On-site",
                 "international": intl.strip().lower() == "yes", "years": years, "branches": branches,
-                **({"stipend": s} if (s := stipend(pay, cur, amt, category)) else {}),
+                **({"stipend": s} if (s := PRIZES.get(url) or stipend(pay, cur, amt, category)) else {}),
                 "deadline": dl_iso, "postedAt": listed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
                 "description": desc, "eligibility": eligibility(who, years, branches, degs),
                 "howToApply": "\n".join(step_list) or "Apply on the official page.",
